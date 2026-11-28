@@ -13,7 +13,7 @@ author: Michael
 paginate: true
 ---
 
-I built a [website(https://regional-fail.github.io/)] that keeps the score on SEPTA's regional rail.
+I built a [website](https://regional-fail.github.io/) that keeps the score on SEPTA's regional rail.
 
 SEPTA put up billboards on 95 aimed at drivers stuck on the highway. The message: "Traffic? lol."
 
