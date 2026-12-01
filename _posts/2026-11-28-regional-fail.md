@@ -17,6 +17,8 @@ I built a [website](https://regional-fail.github.io/) that keeps the score on SE
 
 SEPTA put up billboards on 95 aimed at drivers stuck on the highway. The message: "Traffic? lol."
 
+![SEPTA Billboard](https://res.cloudinary.com/dtf8hxbjn/image/upload/v1796150608/regional-fail/IMG_0007_nxzbru.jpg)
+
 It's a flagrantly ignorant and unaware line. Sure, the Schuylkill at 5:15pm on a weekday is a parking lot, but regional rail is no better.
 
 I commuted using Regional Rail. I know what it's like to stand on a platform watching the departure time change from "On Time" to "5 min late" to "12 min late" to nothing at all. The train just isn't there anymore. No honest announcement. No genuine apology.
