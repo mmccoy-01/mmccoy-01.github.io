@@ -1,6 +1,6 @@
 import './week-calendar.js';
 import { rangeLabel } from './week-calendar.js';
-import { escapeHtml as esc, safeUrl, areas, palette, filterRecords, selectGraphNodes, buildEdges } from './chemosciences-core.js';
+import { escapeHtml as esc, safeUrl, areas, palette, filterRecords, selectGraphNodes, buildEdges, connectionCounts } from './chemosciences-core.js';
 
 const root=document.getElementById('chemo-dashboard');
 const $=id=>root.querySelector(`#co-${id}`);
@@ -61,7 +61,8 @@ async function renderMap() {
     const selection=selectGraphNodes(network.nodes,mapWeeks(),$('map-archive').checked,topic,$('search').value,$('map-neighbors').checked,layer,Number($('map-limit').value),$('map-rank').value);
     const edges=buildEdges(selection.nodes,layer);
     map?.destroy();
-    map=graph.mountGraph($('network'),selection.nodes,edges,inspect);
+    const counts=connectionCounts(selection.nodes,layer);
+    map=graph.mountGraph($('network'),selection.nodes,edges,inspect,{sizeByDegree:true,weight:n=>counts.get(n.id)||0});
     $('inspector').innerHTML='<span class="co-eyebrow">LOOK CLOSER</span><h3>Choose a paper</h3><p>Drag to explore. Scroll to zoom. Select a node to inspect its connections.</p><p>Lines show shared concepts or author names, not citations.</p>';
     $('map-status').textContent=`${selection.nodes.length} papers · ${edges.length} ${layer==='author'?'author-overlap':'shared-biology'} links.${selection.total>selection.limit?` Showing the ${selection.limit} ${$('map-rank').value==='connected'?'most connected':'highest scored'} of ${selection.total}; narrow the weeks or topics, or raise the limit, to see others.`:''} ${$('map-neighbors').checked?'Faint nodes are earlier connections.':''} Links indicate similarity, not citations.`;
     $('map-accessible').innerHTML=`<p>${areas.map(([id,label])=>`<span style="color:${palette[id]};margin-right:14px">● ${label}</span>`).join('')}<span>Outlined: editor’s digest</span></p><details><summary>Browse the ${selection.nodes.length} visible papers as a list</summary>${selection.nodes.map(n=>`<button type="button" data-node="${esc(n.id)}">${esc(n.title)}</button>`).join('')}</details>`;
