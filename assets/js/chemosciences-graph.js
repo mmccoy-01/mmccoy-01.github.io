@@ -10,8 +10,12 @@ export function mountGraph(container,data,edges,onSelect,opts={}) {
   for(const n of nodes) n.degree=0;
   for(const e of links) { e.a.degree++; e.b.degree++; }
   // Sized against the most connected paper in view: unconnected dots are small, the hub is about 5x wider.
-  const maxDegree=Math.max(1,...nodes.map(n=>n.degree));
-  const radius=n=>opts.sizeByDegree?4+16*n.degree/maxDegree:6;
+  // opts.weight(n) can supply true connection counts (drawn lines are capped per paper).
+  const weightOf=n=>opts.weight?opts.weight(n):n.degree;
+  // Size by rank among the papers in view (ties share a rank), so differences stay visible even when most papers are densely linked.
+  const ranked=nodes.map(weightOf).sort((x,y)=>x-y);
+  const percentile=n=>{const w=weightOf(n),lo=ranked.indexOf(w),hi=ranked.lastIndexOf(w);return ranked.length>1?(lo+hi)/2/(ranked.length-1):0;};
+  const radius=n=>opts.sizeByDegree?4+16*percentile(n):6;
   // Settles once; no perpetual animation or background CPU usage.
   for(let step=0;step<160;step++) {
     const cooling=1-step/170;

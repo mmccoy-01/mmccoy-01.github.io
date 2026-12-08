@@ -1,4 +1,4 @@
-import { buildEdges, limitNodes, escapeHtml as esc, safeUrl } from './chemosciences-core.js';
+import { buildEdges, connectionCounts, limitNodes, escapeHtml as esc, safeUrl } from './chemosciences-core.js';
 
 // Concept terms that are broad enough that sharing one alone is not a meaningful link.
 const GENERIC = new Set(['development_homeostasis_continuity', 'preferred_methods', 'bridge_systems']);
@@ -35,7 +35,7 @@ function weekColor(index, count) {
 
 export async function mountPhdMap(ui, getNodes) {
   const graph = await import('./chemosciences-graph.js');
-  let map = null, ticket = 0, current = [];
+  let map = null, ticket = 0, current = [], counts = new Map();
   // Searching lights up matching papers and fades the rest; nothing is removed or re-laid out.
   function highlight() {
     const q = ui.search.value.trim().toLowerCase();
@@ -57,9 +57,10 @@ export async function mountPhdMap(ui, getNodes) {
     const color = byWeek ? n => weekColor(wk.indexOf(n.week), wk.length) : n => COLORS[cats.indexOf(n.category) % COLORS.length];
     current = nodes;
     const edges = buildEdges(nodes, layer);
+    counts = connectionCounts(nodes, layer);
     map?.destroy();
     if (!nodes.length) { ui.network.replaceChildren(); ui.status.textContent = 'No papers match the current filters.'; ui.inspector.innerHTML = '<h3>No matching papers</h3>'; return; }
-    map = graph.mountGraph(ui.network, nodes, edges, inspect, { color, sizeByDegree: true });
+    map = graph.mountGraph(ui.network, nodes, edges, inspect, { color, sizeByDegree: true, weight: n => counts.get(n.id) || 0 });
     highlight();
     ui.inspector.innerHTML = '<p class="pm-eyebrow">LOOK CLOSER</p><h3>Choose a paper</h3><p>Drag to explore. Scroll to zoom. Select a dot to inspect its connections. Bigger dots have more connections.</p><p>Lines show shared matched terms or author names, not citations.</p>';
     ui.status.textContent = `${pool.length > nodes.length ? `Showing the ${nodes.length} ${rank === 'connected' ? 'most connected' : 'highest scored'} of ${pool.length} papers` : `${nodes.length} papers`} · ${edges.length} ${layer === 'author' ? 'author-overlap' : 'shared-term'} links. Links indicate similarity, not citations.`;
@@ -69,7 +70,7 @@ export async function mountPhdMap(ui, getNodes) {
   function inspect(node, neighbors) {
     const layer = ui.layer.value;
     ui.inspector.innerHTML = `<p class="pm-eyebrow">${node.context ? 'EARLIER WEEK' : 'SELECTED PAPER'}</p><h3><a href="${esc(safeUrl(node.url))}" target="_blank" rel="noopener noreferrer">${esc(node.title)}</a></h3>` +
-      `<p>${esc(node.journal)}${node.preprint ? ' · PREPRINT' : ''} · Signal ${node.score}/100 · ${neighbors.length} connection${neighbors.length === 1 ? '' : 's'}</p><p>${esc(node.why)}</p>` +
+      `<p>${esc(node.journal)}${node.preprint ? ' · PREPRINT' : ''} · Signal ${node.score}/100 · ${counts.get(node.id) ?? neighbors.length} connection${(counts.get(node.id) ?? neighbors.length) === 1 ? '' : 's'}${neighbors.length < (counts.get(node.id) || 0) ? ` (${neighbors.length} strongest drawn)` : ''}</p><p>${esc(node.why)}</p>` +
       (neighbors.length ? `<p>Connected through ${layer === 'author' ? 'shared authors' : 'shared terms'}:</p><ul>${neighbors.map(({ edge, node: other }) => `<li><button type="button" data-node="${esc(other.id)}">${esc(other.title)}</button><small>${esc(edge.shared.map(c => c.label).join(' · '))}</small></li>`).join('')}</ul>` : '<p>No connections to the other papers shown.</p>');
   }
   ui.root.addEventListener('click', e => { const b = e.target.closest('[data-node]'); if (b) map?.select(b.dataset.node); });
