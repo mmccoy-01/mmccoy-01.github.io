@@ -1,11 +1,15 @@
 import { palette, topicOf } from './chemosciences-core.js';
 const NS='http://www.w3.org/2000/svg';
 function element(tag,attrs={}) { const e=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); return e; }
-export function mountGraph(container,data,edges,onSelect) {
+// opts.color(node) picks a dot colour; opts.sizeByDegree makes papers with more connections larger.
+export function mountGraph(container,data,edges,onSelect,opts={}) {
   const width=800,height=570;
   const nodes=data.map((n,i)=>({...n,x:width/2+Math.cos(i*2.39996)*Math.sqrt(i+1)*30,y:height/2+Math.sin(i*2.39996)*Math.sqrt(i+1)*24,vx:0,vy:0}));
   const byId=new Map(nodes.map(n=>[n.id,n]));
   const links=edges.map(e=>({...e,a:byId.get(e.source),b:byId.get(e.target)}));
+  for(const n of nodes) n.degree=0;
+  for(const e of links) { e.a.degree++; e.b.degree++; }
+  const radius=n=>opts.sizeByDegree?5+Math.min(12,3.4*Math.sqrt(n.degree)):6;
   // Settles once; no perpetual animation or background CPU usage.
   for(let step=0;step<160;step++) {
     const cooling=1-step/170;
@@ -33,7 +37,7 @@ export function mountGraph(container,data,edges,onSelect) {
   });
   const nodeEls=nodes.map(n=>{
     const g=element('g',{tabindex:'0',role:'button','aria-label':n.title,'data-id':n.id,cursor:'pointer'});
-    const circle=element('circle',{r:6,fill:palette[topicOf(n)]||'#b1e4ce',stroke:n.editor_weeks.length?'#fff2c5':'#102126','stroke-width':n.editor_weeks.length?2:1});
+    const circle=element('circle',{r:radius(n),fill:(opts.color?opts.color(n):palette[topicOf(n)])||'#b1e4ce',stroke:n.editor_weeks.length?'#fff2c5':'#102126','stroke-width':n.editor_weeks.length?2:1});
     const title=element('title'); title.textContent=n.title+(n.preprint?' · PREPRINT':''); circle.append(title); g.append(circle);
     const label=element('text',{x:12,y:4,fill:'#e2eee5','font-size':11,'pointer-events':'none',display:'none'});label.textContent=n.title.slice(0,48)+(n.title.length>48?'…':'');g.append(label);
     g.addEventListener('keydown',event=>{ if(event.key==='Enter'||event.key===' ') {event.preventDefault();select(n.id);} });
@@ -52,9 +56,9 @@ export function mountGraph(container,data,edges,onSelect) {
       g.setAttribute('opacity',active&&!neighbors.has(n.id)&&n.id!==active?'.15':n.context?'.4':'1');
       g.querySelector('text').setAttribute('display',n.id===active?'block':'none');
       g.querySelector('text').setAttribute('font-size',11/zoom);
-      g.querySelector('text').setAttribute('x',12/zoom);
+      g.querySelector('text').setAttribute('x',(radius(n)+6)/zoom);
       g.querySelector('text').setAttribute('y',4/zoom);
-      g.querySelector('circle').setAttribute('r',6/zoom);
+      g.querySelector('circle').setAttribute('r',radius(n)/zoom);
       g.querySelector('circle').setAttribute('stroke',n.id===active?'#fff':n.editor_weeks.length?'#fff2c5':'#102126');
       g.querySelector('circle').setAttribute('stroke-width',(n.id===active?3:n.editor_weeks.length?2:1)/zoom);
     });

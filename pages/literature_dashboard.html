@@ -644,6 +644,29 @@ permalink: /PhD_Dashboard/
     border-bottom-color: rgba(148, 163, 184, 0.16) !important;
   }
 
+  #phd-lit-dashboard .view-toggle { display:flex; gap:8px; margin:0 0 14px; }
+  #phd-lit-dashboard .view-toggle .btn[aria-pressed="true"] { background:#b1e4ce; color:#102b24; border-color:#b1e4ce; }
+  #phd-lit-dashboard.show-map #summarySection,
+  #phd-lit-dashboard.show-map #editorSection,
+  #phd-lit-dashboard.show-map #papersSection { display:none !important; }
+  #phd-lit-dashboard .pm-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:0 0 10px; }
+  #phd-lit-dashboard .pm-controls label { display:grid; gap:4px; font-size:12px; }
+  #phd-lit-dashboard .pm-status { font-size:13px; opacity:.8; margin-bottom:10px; }
+  #phd-lit-dashboard .pm-layout { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(240px,1fr); gap:14px; }
+  #phd-lit-dashboard .pm-network { position:relative; background:#0b191c; border:1px solid #2b4245; border-radius:16px; overflow:hidden; min-height:320px; }
+  #phd-lit-dashboard .pm-network svg { width:100%; height:auto; display:block; touch-action:none; cursor:grab; }
+  #phd-lit-dashboard .pm-network .co-zoom { position:absolute; bottom:14px; left:14px; display:flex; gap:6px; }
+  #phd-lit-dashboard .pm-network .co-zoom button { border:1px solid #2b4245; border-radius:8px; background:#193035; color:#eef3e9; width:34px; height:34px; cursor:pointer; }
+  #phd-lit-dashboard .pm-inspector { border:1px solid rgba(148,163,184,.3); border-radius:16px; padding:16px; max-height:600px; overflow:auto; }
+  #phd-lit-dashboard .pm-inspector ul { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
+  #phd-lit-dashboard .pm-inspector li small { display:block; opacity:.7; }
+  #phd-lit-dashboard .pm-eyebrow { font-size:11px; letter-spacing:1.6px; font-weight:700; opacity:.7; margin:0 0 6px; }
+  #phd-lit-dashboard .pm-inspector button, #phd-lit-dashboard .pm-list button { background:none; border:0; padding:0; text-align:left; color:inherit; text-decoration:underline; cursor:pointer; font:inherit; }
+  #phd-lit-dashboard .pm-legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; margin:12px 0; }
+  #phd-lit-dashboard .pm-legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  #phd-lit-dashboard .pm-list button { display:block; margin:6px 0; }
+  @media (max-width:800px) { #phd-lit-dashboard .pm-layout { grid-template-columns:1fr; } }
+
 </style>
 
 <div id="phd-lit-dashboard"><div class="dashboard-shell">
@@ -678,6 +701,11 @@ permalink: /PhD_Dashboard/
     <button class="btn" id="resetBtn" type="button">Reset filters</button>
   </div>
 
+  <div class="view-toggle" role="group" aria-label="Digest view">
+    <button class="btn" type="button" data-view="digest" aria-pressed="true">Weekly digest</button>
+    <button class="btn" type="button" data-view="map" aria-pressed="false">Connection map</button>
+  </div>
+
   <div id="status" class="status">Loading digest index from GitHub…</div>
 
   <section id="summarySection" hidden>
@@ -703,6 +731,27 @@ permalink: /PhD_Dashboard/
       </div>
     </div>
     <div class="paper-grid" id="paperGrid"></div>
+  </section>
+
+  <section id="phdMapSection" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Connection Map</h2>
+        <p class="section-subtitle">Papers that share matched terms or authors are linked; papers with more connections are drawn larger.</p>
+      </div>
+    </div>
+    <div class="pm-controls">
+      <label>Papers <select id="pmScope"><option value="week">This week</option><option value="recent">This week + 3 earlier</option></select></label>
+      <label>Link by <select id="pmLayer"><option value="concept">Shared terms</option><option value="author">Shared authors</option></select></label>
+      <button class="btn" type="button" id="pmReset">Fit network</button>
+    </div>
+    <div class="pm-status" id="pmStatus" role="status"></div>
+    <div class="pm-layout">
+      <div class="pm-network" id="pmNetwork"></div>
+      <aside class="pm-inspector" id="pmInspector"></aside>
+    </div>
+    <div class="pm-legend" id="pmLegend"></div>
+    <details class="pm-list" id="pmList"></details>
   </section>
 </div></div>
 
@@ -1008,16 +1057,20 @@ permalink: /PhD_Dashboard/
   }
 
   function filteredRecords() {
+    return records.filter(recordMatches);
+  }
+
+  function recordMatches(record) {
     const q = searchInput.value.trim().toLowerCase();
     const selectedLabel = labelFilter.value;
-    return records.filter(record => {
+    {
       if (selectedLabel !== "all" && label(record) !== selectedLabel) return false;
       if (!q) return true;
       const p = record.paper || {};
       const a = record.analysis || {};
       const blob = [p.title, p.journal, p.pubdate, (p.authors || []).join(" "), p.abstract, (a.tags || []).join(" "), JSON.stringify(a.matched_terms || {})].join(" ").toLowerCase();
       return blob.includes(q);
-    });
+    }
   }
 
   function renderPapers() {
@@ -1025,6 +1078,7 @@ permalink: /PhD_Dashboard/
     countLine.textContent = `${list.length} of ${records.length} papers shown.`;
     paperGrid.innerHTML = list.length ? list.map(renderPaper).join("") : `<div class="empty">No papers match the current filters.</div>`;
     papersSection.hidden = false;
+    if (view === "map" && mapApi) mapApi.render();
   }
 
   async function loadWeeks() {
@@ -1103,6 +1157,46 @@ permalink: /PhD_Dashboard/
       alert(`Action failed: ${err.message}`);
     }
   });
+
+  // Connection map (loaded on first use). Reuses the Chemosciences graph engine.
+  let view = "digest", mapApi = null;
+  const digestCache = new Map();
+  const mapHelpers = { paperUrl, score, firstSentence, isPreprint: isPreprintSignal };
+  async function earlierRecords(week) {
+    if (!digestCache.has(week)) {
+      const res = await fetch(`${RAW_BASE}/${week}/digest.json`);
+      if (!res.ok) throw new Error(`digest ${week}: ${res.status}`);
+      digestCache.set(week, (await res.json()).records || []);
+    }
+    return digestCache.get(week);
+  }
+  async function mapNodes(scope) {
+    const mod = await import("{{ '/assets/js/phd-map.js' | relative_url }}");
+    const nodes = records.filter(recordMatches).map(r => mod.toNode(r, mapHelpers));
+    if (scope === "recent") {
+      const i = weeks.indexOf(weekSelect.value);
+      const seen = new Set(nodes.map(n => n.id));
+      for (const w of weeks.slice(i + 1, i + 4)) {
+        try { for (const r of await earlierRecords(w)) { const n = mod.toNode(r, mapHelpers, true); if (!seen.has(n.id) && recordMatches(r)) { seen.add(n.id); nodes.push(n); } } } catch (_) {}
+      }
+    }
+    return nodes;
+  }
+  async function setView(next) {
+    view = next;
+    root.classList.toggle("show-map", next === "map");
+    root.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === next)));
+    const section = root.querySelector("#phdMapSection");
+    section.hidden = next !== "map";
+    if (next !== "map") return;
+    if (!mapApi) {
+      const mod = await import("{{ '/assets/js/phd-map.js' | relative_url }}");
+      const q = id => root.querySelector("#" + id);
+      mapApi = await mod.mountPhdMap({ root: section, scope: q("pmScope"), layer: q("pmLayer"), reset: q("pmReset"), status: q("pmStatus"), network: q("pmNetwork"), inspector: q("pmInspector"), legend: q("pmLegend"), list: q("pmList") }, mapNodes);
+    }
+    mapApi.render();
+  }
+  root.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 
   loadWeeks();
 })();
