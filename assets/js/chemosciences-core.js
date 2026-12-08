@@ -9,7 +9,7 @@ export function filterRecords(records, topic, text, archive = false) {
     (topic === 'all' || r.analysis.concepts.some(c => c.id === topic)) &&
     (!query || [r.paper.title,r.paper.abstract,r.paper.journal,...(r.paper.authors || []),...r.analysis.concepts.map(c => c.label)].join(' ').toLowerCase().includes(query)));
 }
-export function buildEdges(nodes, layer = 'concept') {
+export function buildEdges(nodes, layer = 'concept', maxPerNode = 6) {
   const buckets = new Map();
   for (const n of nodes) {
     const values = layer === 'author' ? [...new Set(n.authors.filter(a => a.trim().split(/\s+/).length > 1))].map(a => ({ id:a, label:a, specific:true })) : n.concepts.filter(c => c.linkable).map(c => ({ ...c, specific:c.kind === 'mechanism' }));
@@ -32,11 +32,23 @@ export function buildEdges(nodes, layer = 'concept') {
   // Keep the map legible as its archive grows: at most six strongest links per node.
   const degree = new Map();
   return eligible.filter(e => {
-    if ((degree.get(e.source)||0)>=6 || (degree.get(e.target)||0)>=6) return false;
+    if ((degree.get(e.source)||0)>=maxPerNode || (degree.get(e.target)||0)>=maxPerNode) return false;
     degree.set(e.source,(degree.get(e.source)||0)+1); degree.set(e.target,(degree.get(e.target)||0)+1); return true;
   });
 }
-export function selectGraphNodes(nodes, weeks, archive, topic, query, older, layer) {
+// How many other papers each paper links to (no per-paper cap), used to rank "most connected".
+export function connectionCounts(nodes, layer = 'concept') {
+  const counts = new Map(nodes.map(n => [n.id, 0]));
+  for (const e of buildEdges(nodes, layer, Infinity)) { counts.set(e.source, counts.get(e.source) + 1); counts.set(e.target, counts.get(e.target) + 1); }
+  return counts;
+}
+// Keep the highest scored or most connected papers so large maps stay quick to load and read.
+export function limitNodes(nodes, limit, rank, layer = 'concept') {
+  if (nodes.length <= limit) return nodes;
+  const counts = rank === 'connected' ? connectionCounts(nodes, layer) : null;
+  return nodes.slice().sort((a, b) => (counts ? counts.get(b.id) - counts.get(a.id) : 0) || b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit);
+}
+export function selectGraphNodes(nodes, weeks, archive, topic, query, older, layer, limit = 200, rank = 'score') {
   const weekSet = new Set(weeks);
   const q = query.trim().toLowerCase();
   const matches = n => (topic==='all'||n.concepts.some(c=>c.id===topic)) && (!q||[n.title,n.journal,...n.authors,...n.concepts.map(c=>c.label)].join(' ').toLowerCase().includes(q));
@@ -49,5 +61,6 @@ export function selectGraphNodes(nodes, weeks, archive, topic, query, older, lay
     result = pool.filter(n=>primary.has(n.id)||linked.has(n.id));
   }
   const sorted = result.slice().sort((a,b)=>Number(primary.has(b.id))-Number(primary.has(a.id))||b.score-a.score||a.id.localeCompare(b.id));
-  return { nodes:sorted.slice(0,200).map(n=>({...n,context:!primary.has(n.id)})), total:sorted.length, primary };
+  const kept = rank === 'connected' ? limitNodes(sorted, limit, rank, layer) : sorted.slice(0,limit);
+  return { nodes:kept.map(n=>({...n,context:!primary.has(n.id)})), total:sorted.length, primary, limit };
 }

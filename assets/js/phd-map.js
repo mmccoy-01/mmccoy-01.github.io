@@ -1,4 +1,4 @@
-import { buildEdges, escapeHtml as esc, safeUrl } from './chemosciences-core.js';
+import { buildEdges, limitNodes, escapeHtml as esc, safeUrl } from './chemosciences-core.js';
 
 // Concept terms that are broad enough that sharing one alone is not a meaningful link.
 const GENERIC = new Set(['development_homeostasis_continuity', 'preferred_methods', 'bridge_systems']);
@@ -32,8 +32,10 @@ export async function mountPhdMap(ui, getNodes) {
     const mine = ++ticket;
     ui.status.textContent = 'Building the connection map…';
     const layer = ui.layer.value;
-    const nodes = await getNodes(ui.scope.value);
+    const pool = await getNodes(ui.scope.value, text => { if (mine === ticket) ui.status.textContent = text; });
     if (mine !== ticket) return;
+    const limit = Number(ui.limit.value), rank = ui.rank.value;
+    const nodes = limitNodes(pool, limit, rank, layer);
     const cats = [...new Set(nodes.map(n => n.category))];
     const color = n => COLORS[cats.indexOf(n.category) % COLORS.length];
     const edges = buildEdges(nodes, layer);
@@ -41,7 +43,7 @@ export async function mountPhdMap(ui, getNodes) {
     if (!nodes.length) { ui.network.replaceChildren(); ui.status.textContent = 'No papers match the current filters.'; ui.inspector.innerHTML = '<h3>No matching papers</h3>'; return; }
     map = graph.mountGraph(ui.network, nodes, edges, inspect, { color, sizeByDegree: true });
     ui.inspector.innerHTML = '<p class="pm-eyebrow">LOOK CLOSER</p><h3>Choose a paper</h3><p>Drag to explore. Scroll to zoom. Select a dot to inspect its connections. Bigger dots have more connections.</p><p>Lines show shared matched terms or author names, not citations.</p>';
-    ui.status.textContent = `${nodes.length} papers · ${edges.length} ${layer === 'author' ? 'author-overlap' : 'shared-term'} links. Links indicate similarity, not citations.`;
+    ui.status.textContent = `${pool.length > nodes.length ? `Showing the ${nodes.length} ${rank === 'connected' ? 'most connected' : 'highest scored'} of ${pool.length} papers` : `${nodes.length} papers`} · ${edges.length} ${layer === 'author' ? 'author-overlap' : 'shared-term'} links. Links indicate similarity, not citations.`;
     ui.legend.innerHTML = cats.map(c => `<span><i style="background:${COLORS[cats.indexOf(c) % COLORS.length]}"></i>${esc(titleCase(c))}</span>`).join('') + '<span class="pm-outline">Outlined: must-read</span>';
     ui.list.innerHTML = `<summary>Browse the ${nodes.length} visible papers as a list</summary>` + nodes.map(n => `<button type="button" data-node="${esc(n.id)}">${esc(n.title)}</button>`).join('');
   }
@@ -53,6 +55,6 @@ export async function mountPhdMap(ui, getNodes) {
   }
   ui.root.addEventListener('click', e => { const b = e.target.closest('[data-node]'); if (b) map?.select(b.dataset.node); });
   ui.reset.addEventListener('click', () => map?.reset());
-  for (const el of [ui.layer, ui.scope]) el.addEventListener('change', render);
+  for (const el of [ui.layer, ui.scope, ui.limit, ui.rank]) el.addEventListener('change', render);
   return { render };
 }

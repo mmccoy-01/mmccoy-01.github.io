@@ -58,12 +58,12 @@ async function renderMap() {
     if(!network) network=await json(`${source}/network.json`);
     if(activeTab!=='map'||ticket!==mapRequestId) return;
     const layer=$('map-layer').value;
-    const selection=selectGraphNodes(network.nodes,mapWeeks(),$('map-archive').checked,topic,$('search').value,$('map-neighbors').checked,layer);
+    const selection=selectGraphNodes(network.nodes,mapWeeks(),$('map-archive').checked,topic,$('search').value,$('map-neighbors').checked,layer,Number($('map-limit').value),$('map-rank').value);
     const edges=buildEdges(selection.nodes,layer);
     map?.destroy();
     map=graph.mountGraph($('network'),selection.nodes,edges,inspect);
     $('inspector').innerHTML='<span class="co-eyebrow">LOOK CLOSER</span><h3>Choose a paper</h3><p>Drag to explore. Scroll to zoom. Select a node to inspect its connections.</p><p>Lines show shared concepts or author names, not citations.</p>';
-    $('map-status').textContent=`${selection.nodes.length} papers · ${edges.length} ${layer==='author'?'author-overlap':'shared-biology'} links.${selection.total>200?` Showing 200 of ${selection.total}; narrow the weeks or topics to see others.`:''} ${$('map-neighbors').checked?'Faint nodes are earlier connections.':''} Links indicate similarity, not citations.`;
+    $('map-status').textContent=`${selection.nodes.length} papers · ${edges.length} ${layer==='author'?'author-overlap':'shared-biology'} links.${selection.total>selection.limit?` Showing the ${selection.limit} ${$('map-rank').value==='connected'?'most connected':'highest scored'} of ${selection.total}; narrow the weeks or topics, or raise the limit, to see others.`:''} ${$('map-neighbors').checked?'Faint nodes are earlier connections.':''} Links indicate similarity, not citations.`;
     $('map-accessible').innerHTML=`<p>${areas.map(([id,label])=>`<span style="color:${palette[id]};margin-right:14px">● ${label}</span>`).join('')}<span>Outlined: editor’s digest</span></p><details><summary>Browse the ${selection.nodes.length} visible papers as a list</summary>${selection.nodes.map(n=>`<button type="button" data-node="${esc(n.id)}">${esc(n.title)}</button>`).join('')}</details>`;
     if(!selection.nodes.length) $('inspector').innerHTML='<h3>No matching papers</h3><p>Choose a week or clear a filter to explore.</p>';
     if(root.dataset.focus) { const id=root.dataset.focus; delete root.dataset.focus; map.select(id); }
@@ -91,7 +91,7 @@ $('search').addEventListener('input',render);
 $('archive').addEventListener('change',render);
 $('topics').addEventListener('click',event=>{ const button=event.target.closest('[data-topic]'); if(button) { topic=button.dataset.topic; render(); $('topics').querySelector(`[data-topic="${topic}"]`)?.focus(); } });
 $('reset').addEventListener('click',()=>{ topic='all'; $('search').value=''; $('archive').checked=false; render(); });
-for(const id of ['map-layer','map-archive','map-neighbors']) $(id).addEventListener('change',renderMap);
+for(const id of ['map-layer','map-archive','map-neighbors','map-limit','map-rank']) $(id).addEventListener('change',renderMap);
 $('map-range').addEventListener('change',()=>{ $('map-weeks').hidden=$('map-range').value!=='custom'; renderMap(); });
 $('map-weeks').addEventListener('change',renderMap);
 $('map-reset').addEventListener('click',()=>map?.reset());
