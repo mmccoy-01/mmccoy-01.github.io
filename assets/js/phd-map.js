@@ -10,7 +10,7 @@ export function topCategory(record) {
   return Object.entries(pos).filter(([, v]) => Number(v) > 0).sort((a, b) => Number(b[1]) - Number(a[1]))[0]?.[0] || 'other';
 }
 
-export function toNode(record, helpers, context = false) {
+export function toNode(record, helpers, context = false, week = '') {
   const p = record.paper || {}, a = record.analysis || {};
   const concepts = [];
   for (const [category, terms] of Object.entries(a.matched_terms || {})) {
@@ -22,12 +22,27 @@ export function toNode(record, helpers, context = false) {
     authors: p.authors || [], concepts, score: Math.round(helpers.score(record)), preprint: helpers.isPreprint(record),
     why: helpers.firstSentence(a.why_it_matters || a.one_paragraph_summary), category: topCategory(record), context,
     editor_weeks: a.recommendation_label === 'must-read' ? ['pick'] : [],
+    week,
+    blob: [p.title, p.journal, (p.authors || []).join(' '), p.abstract, (a.tags || []).join(' '), JSON.stringify(a.matched_terms || {})].join(' ').toLowerCase(),
   };
+}
+
+// Newest week is bright mint; older weeks shift toward violet and dim.
+function weekColor(index, count) {
+  const t = count > 1 ? index / (count - 1) : 0;
+  return `hsl(${Math.round(160 + t * 105)} ${Math.round(55 - t * 15)}% ${Math.round(72 - t * 26)}%)`;
 }
 
 export async function mountPhdMap(ui, getNodes) {
   const graph = await import('./chemosciences-graph.js');
-  let map = null, ticket = 0;
+  let map = null, ticket = 0, current = [];
+  // Searching lights up matching papers and fades the rest; nothing is removed or re-laid out.
+  function highlight() {
+    const q = ui.search.value.trim().toLowerCase();
+    map?.setDim(q ? n => !n.blob.includes(q) : null);
+    const hits = q ? current.filter(n => n.blob.includes(q)).length : 0;
+    ui.match.textContent = q ? `${hits} of ${current.length} papers match "${ui.search.value.trim()}"` : '';
+  }
   async function render() {
     const mine = ++ticket;
     ui.status.textContent = 'Building the connection map…';
@@ -36,15 +51,19 @@ export async function mountPhdMap(ui, getNodes) {
     if (mine !== ticket) return;
     const limit = Number(ui.limit.value), rank = ui.rank.value;
     const nodes = limitNodes(pool, limit, rank, layer);
+    const byWeek = ui.color.value === 'week';
     const cats = [...new Set(nodes.map(n => n.category))];
-    const color = n => COLORS[cats.indexOf(n.category) % COLORS.length];
+    const wk = [...new Set(nodes.map(n => n.week))].sort().reverse();
+    const color = byWeek ? n => weekColor(wk.indexOf(n.week), wk.length) : n => COLORS[cats.indexOf(n.category) % COLORS.length];
+    current = nodes;
     const edges = buildEdges(nodes, layer);
     map?.destroy();
     if (!nodes.length) { ui.network.replaceChildren(); ui.status.textContent = 'No papers match the current filters.'; ui.inspector.innerHTML = '<h3>No matching papers</h3>'; return; }
     map = graph.mountGraph(ui.network, nodes, edges, inspect, { color, sizeByDegree: true });
+    highlight();
     ui.inspector.innerHTML = '<p class="pm-eyebrow">LOOK CLOSER</p><h3>Choose a paper</h3><p>Drag to explore. Scroll to zoom. Select a dot to inspect its connections. Bigger dots have more connections.</p><p>Lines show shared matched terms or author names, not citations.</p>';
     ui.status.textContent = `${pool.length > nodes.length ? `Showing the ${nodes.length} ${rank === 'connected' ? 'most connected' : 'highest scored'} of ${pool.length} papers` : `${nodes.length} papers`} · ${edges.length} ${layer === 'author' ? 'author-overlap' : 'shared-term'} links. Links indicate similarity, not citations.`;
-    ui.legend.innerHTML = cats.map(c => `<span><i style="background:${COLORS[cats.indexOf(c) % COLORS.length]}"></i>${esc(titleCase(c))}</span>`).join('') + '<span class="pm-outline">Outlined: must-read</span>';
+    ui.legend.innerHTML = (byWeek ? wk.map((w, i) => `<span><i style="background:${weekColor(i, wk.length)}"></i>${esc(w)}${i === 0 ? ' (newest)' : ''}</span>`) : cats.map(c => `<span><i style="background:${COLORS[cats.indexOf(c) % COLORS.length]}"></i>${esc(titleCase(c))}</span>`)).join('') + '<span class="pm-outline">Outlined: must-read</span>';
     ui.list.innerHTML = `<summary>Browse the ${nodes.length} visible papers as a list</summary>` + nodes.map(n => `<button type="button" data-node="${esc(n.id)}">${esc(n.title)}</button>`).join('');
   }
   function inspect(node, neighbors) {
@@ -55,6 +74,7 @@ export async function mountPhdMap(ui, getNodes) {
   }
   ui.root.addEventListener('click', e => { const b = e.target.closest('[data-node]'); if (b) map?.select(b.dataset.node); });
   ui.reset.addEventListener('click', () => map?.reset());
-  for (const el of [ui.layer, ui.scope, ui.limit, ui.rank]) el.addEventListener('change', render);
-  return { render };
+  for (const el of [ui.layer, ui.scope, ui.limit, ui.rank, ui.color]) el.addEventListener('change', render);
+  ui.search.addEventListener('input', highlight);
+  return { render, highlight };
 }

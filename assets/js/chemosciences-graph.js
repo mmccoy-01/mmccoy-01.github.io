@@ -53,7 +53,7 @@ export function mountGraph(container,data,edges,onSelect,opts={}) {
     });
     nodes.forEach((n,i)=>{
       const g=nodeEls[i];g.setAttribute('transform',`translate(${n.x} ${n.y})`);
-      g.setAttribute('opacity',active&&!neighbors.has(n.id)&&n.id!==active?'.15':n.context?'.4':'1');
+      g.setAttribute('opacity',active&&!neighbors.has(n.id)&&n.id!==active?'.15':opts.dim?.(n)?'.12':n.context?'.4':'1');
       g.querySelector('text').setAttribute('display',n.id===active?'block':'none');
       g.querySelector('text').setAttribute('font-size',11/zoom);
       g.querySelector('text').setAttribute('x',(radius(n)+6)/zoom);
@@ -86,5 +86,5 @@ export function mountGraph(container,data,edges,onSelect,opts={}) {
   const controls=document.createElement('div');controls.className='co-zoom';
   for(const [text,label,fn] of [['+','Zoom in',()=>magnify(1.3)],['−','Zoom out',()=>magnify(1/1.3)],['↺','Fit network',reset]]) {const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',label);b.addEventListener('click',fn);controls.append(b);}container.append(controls);
   reset();
-  return {select,reset,destroy(){container.replaceChildren();}};
+  return {select,reset,setDim(fn){opts.dim=fn;draw();},destroy(){container.replaceChildren();}};
 }

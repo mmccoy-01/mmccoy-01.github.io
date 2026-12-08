@@ -737,7 +737,7 @@ permalink: /PhD_Dashboard/
     <div class="section-head">
       <div>
         <h2>Connection Map</h2>
-        <p class="section-subtitle">Papers that share matched terms or authors are linked; papers with more connections are drawn larger.</p>
+        <p class="section-subtitle">Papers that share matched terms or authors are linked; papers with more connections are drawn larger. Typing in the search box above lights up matching papers.</p>
       </div>
     </div>
     <div class="pm-controls">
@@ -745,9 +745,11 @@ permalink: /PhD_Dashboard/
       <label>Show <select id="pmLimit"><option value="50">Top 50</option><option value="100" selected>Top 100</option><option value="200">Top 200</option></select></label>
       <label>Rank by <select id="pmRank"><option value="score">Highest scored</option><option value="connected">Most connections</option></select></label>
       <label>Link by <select id="pmLayer"><option value="concept">Shared terms</option><option value="author">Shared authors</option></select></label>
+      <label>Colour by <select id="pmColor"><option value="topic">Topic</option><option value="week">Week found</option></select></label>
       <button class="btn" type="button" id="pmReset">Fit network</button>
     </div>
     <div class="pm-status" id="pmStatus" role="status"></div>
+    <div class="pm-status" id="pmMatch" role="status"></div>
     <div class="pm-layout">
       <div class="pm-network" id="pmNetwork"></div>
       <aside class="pm-inspector" id="pmInspector"></aside>
@@ -1062,11 +1064,14 @@ permalink: /PhD_Dashboard/
     return records.filter(recordMatches);
   }
 
+  function labelMatches(record) {
+    return labelFilter.value === "all" || label(record) === labelFilter.value;
+  }
+
   function recordMatches(record) {
     const q = searchInput.value.trim().toLowerCase();
-    const selectedLabel = labelFilter.value;
     {
-      if (selectedLabel !== "all" && label(record) !== selectedLabel) return false;
+      if (!labelMatches(record)) return false;
       if (!q) return true;
       const p = record.paper || {};
       const a = record.analysis || {};
@@ -1080,7 +1085,6 @@ permalink: /PhD_Dashboard/
     countLine.textContent = `${list.length} of ${records.length} papers shown.`;
     paperGrid.innerHTML = list.length ? list.map(renderPaper).join("") : `<div class="empty">No papers match the current filters.</div>`;
     papersSection.hidden = false;
-    if (view === "map" && mapApi) mapApi.render();
   }
 
   async function loadWeeks() {
@@ -1126,6 +1130,7 @@ permalink: /PhD_Dashboard/
       renderFilters();
       renderEditors();
       renderPapers();
+      if (view === "map" && mapApi) mapApi.render();
     } catch (err) {
       if (requestId === digestRequestId) status.textContent = `Could not load digest for ${week}: ${err.message}`;
     }
@@ -1133,11 +1138,12 @@ permalink: /PhD_Dashboard/
 
   weekSelect.addEventListener("change", () => loadDigest(weekSelect.value));
   searchInput.addEventListener("input", renderPapers);
-  labelFilter.addEventListener("change", renderPapers);
+  labelFilter.addEventListener("change", () => { renderPapers(); if (view === "map" && mapApi) mapApi.render(); });
   resetBtn.addEventListener("click", () => {
     searchInput.value = "";
     labelFilter.value = "all";
     renderPapers();
+    if (view === "map" && mapApi) { mapApi.render(); }
   });
 
   paperGrid.addEventListener("click", async (event) => {
@@ -1174,14 +1180,14 @@ permalink: /PhD_Dashboard/
   }
   async function mapNodes(scope, progress = () => {}) {
     const mod = await import("{{ '/assets/js/phd-map.js' | relative_url }}");
-    const nodes = records.filter(recordMatches).map(r => mod.toNode(r, mapHelpers));
+    const nodes = records.filter(labelMatches).map(r => mod.toNode(r, mapHelpers, false, weekSelect.value));
     if (scope === "recent" || scope === "all") {
       const i = weeks.indexOf(weekSelect.value);
       const seen = new Set(nodes.map(n => n.id));
       const older = scope === "all" ? weeks.slice(i + 1) : weeks.slice(i + 1, i + 4);
       let done = 0;
       const take = async w => {
-        try { for (const r of await earlierRecords(w)) { const n = mod.toNode(r, mapHelpers, true); if (!seen.has(n.id) && recordMatches(r)) { seen.add(n.id); nodes.push(n); } } } catch (_) {}
+        try { for (const r of await earlierRecords(w)) { const n = mod.toNode(r, mapHelpers, true, w); if (!seen.has(n.id) && labelMatches(r)) { seen.add(n.id); nodes.push(n); } } } catch (_) {}
         progress(`Loading earlier weeks… ${++done} of ${older.length}`);
       };
       // A few weeks at a time: all weeks are several MB, and each one is cached after its first load.
@@ -1199,7 +1205,7 @@ permalink: /PhD_Dashboard/
     if (!mapApi) {
       const mod = await import("{{ '/assets/js/phd-map.js' | relative_url }}");
       const q = id => root.querySelector("#" + id);
-      mapApi = await mod.mountPhdMap({ root: section, scope: q("pmScope"), layer: q("pmLayer"), reset: q("pmReset"), limit: q("pmLimit"), rank: q("pmRank"), status: q("pmStatus"), network: q("pmNetwork"), inspector: q("pmInspector"), legend: q("pmLegend"), list: q("pmList") }, mapNodes);
+      mapApi = await mod.mountPhdMap({ root: section, scope: q("pmScope"), layer: q("pmLayer"), reset: q("pmReset"), color: q("pmColor"), search: searchInput, match: q("pmMatch"), limit: q("pmLimit"), rank: q("pmRank"), status: q("pmStatus"), network: q("pmNetwork"), inspector: q("pmInspector"), legend: q("pmLegend"), list: q("pmList") }, mapNodes);
     }
     mapApi.render();
   }
