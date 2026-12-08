@@ -9,7 +9,9 @@ export function mountGraph(container,data,edges,onSelect,opts={}) {
   const links=edges.map(e=>({...e,a:byId.get(e.source),b:byId.get(e.target)}));
   for(const n of nodes) n.degree=0;
   for(const e of links) { e.a.degree++; e.b.degree++; }
-  const radius=n=>opts.sizeByDegree?5+Math.min(12,3.4*Math.sqrt(n.degree)):6;
+  // Sized against the most connected paper in view: unconnected dots are small, the hub is about 5x wider.
+  const maxDegree=Math.max(1,...nodes.map(n=>n.degree));
+  const radius=n=>opts.sizeByDegree?4+16*n.degree/maxDegree:6;
   // Settles once; no perpetual animation or background CPU usage.
   for(let step=0;step<160;step++) {
     const cooling=1-step/170;
