@@ -3,7 +3,7 @@ import MarkdownIt from 'markdown-it'
 import { parse } from 'yaml'
 
 const folder = new URL('./content/', import.meta.url)
-const read = name => readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n')
+const read = (name) => readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n')
 
 // Local, author-controlled Markdown includes videos and book tables.
 const md = new MarkdownIt({ html: true, linkify: true })
@@ -18,7 +18,11 @@ md.renderer.rules.image = (tokens, index, ...args) => {
 }
 
 function plainText(html) {
-  return unescapeAll(html.replace(/<\/?(?:em|strong|a|small|code)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return unescapeAll(
+    html.replace(/<\/?(?:em|strong|a|small|code)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function renderPost(source, toc) {
@@ -28,7 +32,12 @@ function renderPost(source, toc) {
   for (const [index, token] of tokens.entries()) {
     if (token.type !== 'heading_open') continue
     const label = plainText(md.renderInline(tokens[index + 1].content))
-    const slug = label.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-') || 'section'
+    const slug =
+      label
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .trim()
+        .replace(/\s+/g, '-') || 'section'
     let id = slug
     for (let n = 1; anchors.has(id); n++) id = slug + '-' + n
     token.attrSet('id', id)
@@ -37,13 +46,14 @@ function renderPost(source, toc) {
   }
   const body = md.renderer.render(tokens, md.options, {})
   const firstParagraph = body.match(/<p>([\s\S]*?)<\/p>/)?.[1]
-  const contents = toc && sections.length
-    ? '<details><summary>Table of Contents</summary><ul>' + sections.join('') + '</ul></details>'
-    : ''
+  const contents =
+    toc && sections.length
+      ? '<details><summary>Table of Contents</summary><ul>' + sections.join('') + '</ul></details>'
+      : ''
   return {
     html: contents + body,
     excerpt: plainText(firstParagraph ?? ''),
-    text: plainText(body)
+    text: plainText(body),
   }
 }
 
@@ -63,17 +73,17 @@ function readPost(file) {
     date: meta.date.slice(0, 10),
     url: '/' + slug + '/',
     category: meta.category || 'blog',
-    minutes: Math.max(1, Math.ceil(body.text.split(/\s+/).length / 225))
+    minutes: Math.max(1, Math.ceil(body.text.split(/\s+/).length / 225)),
   }
 }
 
 export const posts = readdirSync(new URL('posts/', folder))
-  .filter(file => file.endsWith('.md'))
+  .filter((file) => file.endsWith('.md'))
   .map(readPost)
   .filter(Boolean)
   .sort((a, b) => b.date.localeCompare(a.date))
 
-if (new Set(posts.map(post => post.url)).size !== posts.length) {
+if (new Set(posts.map((post) => post.url)).size !== posts.length) {
   throw new Error('Each published post needs a unique slug')
 }
 

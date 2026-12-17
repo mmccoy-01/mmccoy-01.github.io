@@ -14,7 +14,7 @@ for (const table of document.querySelectorAll('details .table-scroll table')) {
       const descending = header.getAttribute('aria-sort') === 'ascending'
       for (const cell of headers) cell.removeAttribute('aria-sort')
       header.setAttribute('aria-sort', descending ? 'descending' : 'ascending')
-      const value = row => row.cells[header.cellIndex].textContent.trim()
+      const value = (row) => row.cells[header.cellIndex].textContent.trim()
       const rows = Array.from(body.rows)
       rows.sort((a, b) => {
         const left = value(a)
