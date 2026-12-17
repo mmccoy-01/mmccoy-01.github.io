@@ -1,0 +1,121 @@
+import { cpSync, readFileSync } from 'node:fs'
+import { arrow, escape, page } from './templates.mjs'
+
+const read = (file) => readFileSync('content/book/' + file, 'utf8')
+const sections = JSON.parse(read('contents.json')).map((entry) => ({
+  ...entry,
+  url: '/book/' + entry.file,
+}))
+const partLabels = new Map([
+  ['Copyright', 'Opening pages'],
+  ['Navigating Self and Circumstance', 'Part I'],
+  ['The Struggle Against Disruption', 'Part II'],
+  ['Integration and Transcendence', 'Part III'],
+  ['Conclusion', 'Closing pages'],
+])
+const script = '<script src="/book.js" defer></script>'
+function introduction() {
+  const store = 'https://www.lulu.com/shop/michael-mccoy/kat%C3%A2leps%C4%81ra/'
+  return page(
+    'The book',
+    'Book',
+    `<section class="jacket" id="katâlepsāra">
+    <img src="/sanctuary.webp" alt="An illuminated marble sanctuary rises from the pages of an open book.">
+    <div class="book-copy">
+      <div class="label"><i></i>Ninth edition</div>
+      <h1>Katâlepsāra</h1>
+      <div class="byline">Michael F. McCoy III</div>
+      <p>A modern philosophical treatise on purpose, resilience, and self-mastery.</p>
+      <div class="actions" id="read-online">
+        <a class="primary" href="${sections[0].url}"><span>Read for free</span> ${arrow}</a>
+        <a href="#contents" class="secondary">Contents</a>
+      </div>
+      <div class="print-links">In print <a id="hardcover" href="${store}hardcover/product-e7q45vn.html">Hardcover ↗</a>
+      <a id="paperback" href="${store}paperback/product-579gnqw.html">Paperback ↗</a></div>
+    </div>
+  </section>
+  <section class="wrap" id="contents">
+    <div class="section-heading"><h2>Contents</h2><input type="search" id="book-search" aria-label="Search the book" placeholder="Search the book" hidden></div>
+    <div id="book-results" aria-live="polite" hidden></div>
+    <div class="chapters">${sections
+      .map(
+        (section) => `
+      ${section.part ? `<h3 class="label">${section.part}</h3>` : ''}
+      <a href="${section.url}">${escape(section.title)} ${arrow}</a>`,
+      )
+      .join('')}
+    </div>
+  </section>${script}`,
+    'A modern philosophical treatise on purpose, resilience, and self-mastery. Read the complete book online for free.',
+  )
+}
+
+function chapter(section, index, body) {
+  const headings = Array.from(
+    body.matchAll(/<section id="([^"]+)">\s*<h[23][^>]*>(.*?)<\/h[23]>/gs),
+    (match) => ({ id: match[1], title: match[2].replace(/<[^>]+>/g, '') }),
+  )
+  const contents =
+    headings.length > 1
+      ? '<details class="subcontents"><summary>In this chapter</summary>' +
+        headings.map(({ id, title }) => '<a href="#' + id + '">' + escape(title) + '</a>').join('') +
+        '</details>'
+      : ''
+  const previous = sections[index - 1]
+  const next = sections[index + 1]
+  return page(
+    section.title,
+    'Book',
+    `<div class="reading-bar">
+    <a href="/book/">Katâlepsāra</a>
+    <a href="/book/#contents">Contents</a>
+    <span hidden class="type-tools">
+      <button aria-label="Decrease text size">A−</button>
+      <button aria-label="Increase text size">A+</button>
+    </span>
+    <div class="progress"></div>
+  </div>
+  <article class="reader chapter">
+    <div class="label">${section.group}</div>
+    <h1>${escape(section.title)}</h1>
+    ${contents}<div class="prose">${body}</div>
+    <aside>
+      <div class="label">${next ? 'Next' : 'Return to'}</div>
+      <h2><a href="${next?.url ?? '/book/'}">${escape(next?.title ?? 'Katâlepsāra')} ${arrow}</a></h2>
+      <a class="secondary" href="${previous?.url ?? '/book/'}">← ${escape(previous?.title ?? 'Book cover')}</a>
+    </aside>
+  </article>${script}`,
+  )
+}
+
+export function buildBook(write) {
+  cpSync('content/book/images', 'dist/book/images', { recursive: true })
+  const search = []
+  let group
+  sections.forEach((section, index) => {
+    section.part = partLabels.get(section.title)
+    group = section.part || group
+    section.group = group
+    let number = 0
+    const body = read(section.file)
+      .replace(
+        /<img src="([^"]+)"[^>]*>/g,
+        (image, url) =>
+          '<a href="' + url + '" aria-label="Open full-size illustration">' + image + '</a>',
+      )
+      .replace(/<(p|h[23]|li|dt|dd)>(.*?)<\/\1>/gs, (block, tag, content) => {
+        const text = content
+          .replace(/<[^>]*>/g, '')
+          .replaceAll('&amp;', '&')
+          .replace(/\s+/g, ' ')
+          .trim()
+        if (!text) return block
+        const id = 'passage-' + ++number
+        search.push({ index, id, text })
+        return `<${tag} id="${id}">${content}</${tag}>`
+      })
+    write(section.url, chapter(section, index, body))
+  })
+  write('/book/', introduction())
+  write('/book/search.json', JSON.stringify(search))
+}

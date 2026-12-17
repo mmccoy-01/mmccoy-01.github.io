@@ -11,6 +11,8 @@ const types = {
   '.xml': 'application/rss+xml',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.json': 'application/json',
   '.zip': 'application/zip',
 }

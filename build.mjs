@@ -4,6 +4,8 @@ import { build } from 'esbuild'
 import { posts } from './content.mjs'
 import { page, home, archive, current, about, wedding, map, icon, essay, escape } from './templates.mjs'
 
+import { buildBook } from './book.mjs'
+
 const origin = 'https://katalepsara.com'
 const output = new URL('./dist/', import.meta.url)
 rmSync(output, { recursive: true, force: true })
@@ -35,6 +37,7 @@ await build({
   loader: { '.woff2': 'file', '.woff': 'file' },
   legalComments: 'eof',
 })
+buildBook(write)
 write('/lotus.svg', icon)
 write('/', home(false))
 write('/live/', home(true))

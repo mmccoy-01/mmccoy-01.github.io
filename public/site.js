@@ -10,7 +10,7 @@ try {
 }
 const dialog = document.querySelector('dialog')
 if (dialog) {
-  const here = Array.from(dialog.querySelectorAll('.plan a')).find(
+  const here = Array.from(dialog.querySelectorAll('a')).find(
     (link) => link.textContent === document.body.dataset.section,
   )
   here?.setAttribute('aria-current', 'location')

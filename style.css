@@ -1,4 +1,5 @@
 @import '@fontsource-variable/dancing-script';
+@import './book.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/cormorant-garamond';
 @import '@fontsource-variable/cormorant-garamond/wght-italic.css';
@@ -966,16 +967,6 @@ dialog h2,
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-  .hero[data-scene='cinematic'] picture,
-  .front {
-    view-transition-name: courtyard;
-  }
-  header {
-    view-transition-name: masthead;
-  }
   :root {
     scroll-behavior: smooth;
   }

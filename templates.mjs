@@ -18,7 +18,7 @@ const date = (value) =>
   })
 const svg = (content, viewBox = '0 0 24 24') =>
   `<svg aria-hidden="true" viewBox="${viewBox}" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`
-const arrow = svg('<path d="M3 12h18m-7-7 7 7-7 7"/>')
+export const arrow = svg('<path d="M3 12h18m-7-7 7 7-7 7"/>')
 const compass = svg(
   '<circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/><path fill="currentColor" d="M17 7l-7 3 4 4z"/>',
 )
@@ -31,6 +31,7 @@ const lotus = svg(
 const brand = `<a class="brand" href="/" aria-label="${site} home">${lotus}${site}</a>`
 const links = [
   ['/archive/', 'Writing'],
+  ['/book/', 'Book'],
   ['/now/', 'Now'],
   ['/about/', 'About'],
   ['/map/', 'Map'],
@@ -38,13 +39,13 @@ const links = [
 const destinations = [
   ['/', 'Home'],
   links[0],
-  links[1],
   links[2],
+  links[3],
   ['/timeline/', 'Timeline'],
   ['/wedding/', 'Wedding'],
 ]
 const extras = [
-  ['https://katalepsara.com/book/', 'Book'],
+  links[1],
   ['https://katalepsara.com/PhD_Dashboard/', 'PhD dashboard'],
   ['https://mmccoy-01.github.io/cv/cv-mfm.pdf', 'CV (PDF)'],
   ['mailto:michael@katalepsara.com', 'Contact'],
