@@ -116,7 +116,22 @@ if (hero) {
       if (error.name !== 'AbortError') audio.querySelector('span').textContent = 'Retry sound'
     }
   }
-  let scene
+  let scene, shallows, loadingWater
+  const foreground = document.querySelector('.shallows canvas')
+  const approach = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting || paused || loadingWater) return
+    loadingWater = true
+    approach.disconnect()
+    try {
+      const { mount } = await import('/light.js')
+      shallows = await mount(foreground, true)
+      if (!paused) shallows.resume()
+    } catch {
+      // Leave the full-resolution water photograph in place without WebGL.
+    } finally {
+      loadingWater = false
+    }
+  })
   let paused = reduce.matches || Boolean(navigator.connection?.saveData)
   async function setPaused(value) {
     paused = value
@@ -124,6 +139,8 @@ if (hero) {
     try {
       if (paused) {
         scene?.pause()
+        shallows?.pause()
+        approach.disconnect()
       } else {
         if (!scene) {
           const module = await import(live ? '/live.js' : '/light.js')
@@ -131,7 +148,11 @@ if (hero) {
           canvas.classList.add('ready')
         }
         if (paused) scene.pause()
-        else scene.resume()
+        else {
+          scene.resume()
+          if (shallows) shallows.resume()
+          else if (foreground) approach.observe(foreground)
+        }
       }
       motion.classList.toggle('paused', paused)
       motion.setAttribute('aria-label', paused ? 'Play motion' : 'Pause motion')

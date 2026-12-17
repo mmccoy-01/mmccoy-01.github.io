@@ -1,16 +1,11 @@
+import { rockDove } from './dove.js'
+import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
+import { canopy, foliageVertex } from './foliage.js'
 import { bannerGLSL } from './banner.js'
 import { airGLSL } from './air.js'
 import { reservoir, side, waveGLSL } from './water.js'
 
-const vertex = `#version 300 es
-out vec2 screen;
-void main() {
-  vec2 corner = vec2((gl_VertexID<<1)&2,gl_VertexID&2);
-  screen = vec2(corner.x,1.-corner.y);
-  gl_Position = vec4(corner*2.-1.,0.,1.);
-}`
-
-const fragment = `#version 300 es
+const common = `#version 300 es
 precision highp float;
 uniform sampler2D plate;
 uniform sampler2D waveField;
@@ -21,6 +16,13 @@ uniform bool tall;
 in vec2 screen;
 out vec4 result;
 ${waveGLSL}
+${petalsGLSL}
+`
+const fragment =
+  common +
+  `
+in vec2 materialUV;
+in float dapple;
 
 float hash(vec2 p) {
   vec3 h = fract(p.xyx*vec3(.093,.097,.109));
@@ -118,7 +120,7 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
 void main() {
   vec2 p = screen*crop.xy+crop.zw;
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
-  vec3 base = texture(plate,p).rgb;
+  vec3 base = texture(plate,materialUV).rgb*(1.+dapple);
   vec3 standard = tall ? vec3(.619,.215,.036) : vec3(.714,.192,.092);
   float pixel = fwidth(p.y);
   vec3 color = vexillum(base,p,camera.x,standard,clock,pixel);
@@ -126,6 +128,13 @@ void main() {
     float mask = poolMask(p);
     if(mask<.005 && p.y>camera.w+.085) discard;
     color = mix(base,pool(p,base,sun.x,standard,pixel),mask);
+    if (tall) {
+      color = afloat(color,p,vec2(.491,.45),.0115,1.2,pixel);
+      color = afloat(color,p,vec2(.779,.463),.008,4.4,pixel);
+    } else {
+      color = afloat(color,p,vec2(.715,.808),.019,4.7,pixel);
+      color = afloat(color,p,vec2(.833,.692),.012,1.3,pixel);
+    }
   }
   if (p.y<camera.w+.085) {
     // Trace toward the solar disc. The exposed sky and dark stone of the
@@ -137,8 +146,29 @@ void main() {
       vec3 incident=texture(plate,sampleUV).rgb;
       visible+=smoothstep(.37,.85,incident.r*.55+incident.g*.45);
     }
+    // Backlit leaves filter the photographed sunbeam, too. Vary the
+    // transmitted light smoothly across its path, keeping the sun fixed.
+    float dist = length(delta);
+    float filterWeight = smoothstep(.07,.24,dist)*(1.-smoothstep(.55,.92,dist));
+    filterWeight *= smoothstep(.0,.10,delta.y)*(1.-smoothstep(camera.w-.1,camera.w,p.y));
+    // Sample a soft aperture across the leaves on the far side of the
+    // sun. Filtering the canopy keeps individual leaves from drawing stripes.
+    vec2 dir = delta / max(.05,dist);
+    vec2 axis = vec2(camera.x,1.);
+    float breeze = .69*sin(.49*clock-4.1)+.31*sin(.83*clock-2.75);
+    vec2 swaying = vec2(breeze, .25*sin(clock*.63)) * (tall ? .0022 : .005);
+    float through = 0.;
+    for (int i=0; i<4; i++) {
+      float r = (.09+.027*float(i))*(tall ? .32 : 1.);
+      vec2 gapUV = sun-(dir*r+swaying)/axis;
+      float leaf = textureLod(plate,gapUV,3.7).g;
+      through += smoothstep(.26,.93,leaf);
+    }
+    float lightThrough = .55*canopyLight(delta,clock)+.45*through*.25;
+    color *= 1.+filterWeight*(lightThrough-.5)*.23;
     float haze=scatter(p,sun,camera.x,camera.w,clock,visible/9.);
-    float glow=(.075+.021*sin(clock*.67))*exp(-length(delta)*15.);
+    haze *= .77+.46*lightThrough;
+    float glow=(.048+.016*visible/9.)*exp(-length(delta)*15.);
     color=mix(color,vec3(1.,.817,.52),haze*(1.-base.g*.7));
     color+=vec3(1.,.63,.31)*glow;
   }
@@ -153,24 +183,38 @@ function shader(gl, type, source) {
   return stage
 }
 
-export async function mount(canvas) {
-  const photo = canvas.parentElement.querySelector('picture img')
+export async function mount(canvas, near = false) {
+  const photo = canvas.parentElement.querySelector('img')
   await photo.decode()
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false })
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: false,
+    antialias: false,
+  })
   if (!gl) throw new Error('Pool lighting requires WebGL 2')
   const program = gl.createProgram()
-  gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, vertex))
-  gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, fragment))
+  gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, near ? shallowsVertex : foliageVertex))
+  gl.attachShader(
+    program,
+    shader(gl, gl.FRAGMENT_SHADER, near ? common + shallowsFragment : fragment),
+  )
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
+  const dove = near ? null : rockDove(canvas.parentElement)
+  const trees = near ? null : canopy(gl, program)
   const location = (name) => gl.getUniformLocation(program, name)
   function bind(unit, name, filter) {
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      unit === 0 && !near ? gl.LINEAR_MIPMAP_LINEAR : filter,
+    )
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
     gl.uniform1i(location(name), unit)
   }
@@ -181,7 +225,7 @@ export async function mount(canvas) {
   let crop, camera, playing, request, source
   let elapsed = 0
   let previous = 0
-  let visible = true
+  let visible = !near
 
   const waves = reservoir(canvas, (x, y) => {
     const px = x * crop[0] + crop[2]
@@ -195,7 +239,9 @@ export async function mount(canvas) {
     gl.uniform1f(time, elapsed)
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, side, side, gl.RG, gl.UNSIGNED_BYTE, waves.bytes)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    if (near) gl.drawArrays(gl.TRIANGLES, 0, 3)
+    else trees.draw()
+    dove?.draw(elapsed)
   }
 
   function resize() {
@@ -209,6 +255,7 @@ export async function mount(canvas) {
     if (source !== photo.currentSrc) {
       gl.activeTexture(gl.TEXTURE0)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo)
+      if (!near) gl.generateMipmap(gl.TEXTURE_2D)
       gl.activeTexture(gl.TEXTURE1)
       source = photo.currentSrc
     }
@@ -217,17 +264,24 @@ export async function mount(canvas) {
     const displayWidth = Math.max(width, height * aspect)
     const sx = width / displayWidth
     const sy = (height * aspect) / displayWidth
-    crop = [sx, sy, 0.63 * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
-    camera = tall ? [aspect, 0.245, 0.61, 0.37] : [aspect, 0.407, 0.91, 0.617]
+    const horizontal = near ? (matchMedia('(max-width: 730px)').matches ? 0.85 : 0.55) : 0.63
+    crop = [sx, sy, horizontal * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
+    camera = near
+      ? [aspect, -0.34, 1.72, -1]
+      : tall
+        ? [aspect, 0.245, 0.61, 0.37]
+        : [aspect, 0.407, 0.91, 0.617]
     gl.uniform4fv(location('crop'), crop)
     gl.uniform4fv(location('camera'), camera)
     gl.uniform1i(location('tall'), tall)
+    trees?.fit(tall)
+    dove?.fit(tall, crop)
     render()
   }
 
   function tick(now) {
     request = requestAnimationFrame(tick)
-    if (now - previous < 31) return
+    if (now - previous < (near ? 48 : 31)) return
     const dt = Math.min(0.075, (now - previous) / 1000)
     elapsed += dt
     previous = now
@@ -243,10 +297,13 @@ export async function mount(canvas) {
     }
   }
   new ResizeObserver(resize).observe(canvas)
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
-    schedule()
-  }).observe(canvas)
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio > 0
+      schedule()
+    },
+    { threshold: 0.001 },
+  ).observe(near ? canvas.closest('#recent') : canvas)
   document.addEventListener('visibilitychange', schedule)
   photo.addEventListener('load', resize)
   resize()

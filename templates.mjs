@@ -151,9 +151,16 @@ export function home(live) {
       </div>
     </div>
   </section>
-  <section id="recent" class="wrap"><h2>Recent writing</h2>
-    <ul class="entries">${posts.slice(0, 4).map(entry).join('')}</ul>
-    <a class="secondary" href="/archive/">All writing ${arrow}</a>
+  <section id="recent" aria-labelledby="recent-title">
+    <div class="shallows" aria-hidden="true">
+      <img src="/shallows.webp" alt="" fetchpriority="low" loading="lazy">
+      <canvas></canvas>
+    </div>
+    <div class="wrap">
+      <h2 id="recent-title">Recent <em>writing</em></h2>
+      <ul class="entries">${posts.slice(0, 4).map(entry).join('')}</ul>
+      <a class="secondary" href="/archive/">All writing ${arrow}</a>
+    </div>
   </section>`,
     feature.excerpt,
   )

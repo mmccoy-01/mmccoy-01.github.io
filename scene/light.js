@@ -218,7 +218,7 @@ export function pool(view, mirror) {
                 c = vexillum(c,point,-aspect,standard,clock,pixel);
                 vec2 lightPos=vec2(sunUV.x,1.-sunUV.y);
                 float haze=scatter(point,lightPos,aspect,1.-horizon+.066,clock,shafts/12.);
-                c += vec3(1.,.57,.21)*shafts*.019*exp(-length(toSun)*2.);
+                c += vec3(1.,.57,.21)*shafts*.009*exp(-length(toSun)*2.);
                 c = mix(c,vec3(1.,.79,.47),haze*(1.-.6*clamp(c.g,0.,1.)));
                 c += vec3(.58,.33,.12)*exp(-length(toSun)*14.);
                 c = (c-.19)*1.095+.17;

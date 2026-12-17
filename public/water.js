@@ -57,7 +57,7 @@ export function reservoir(canvas, project) {
     disturb(x, y, tap ? 0.095 : event.buttons ? 0.015 : 0.004)
     lastPoint = event.timeStamp
   }
-  const hero = canvas.parentElement
+  const hero = canvas.closest?.('#recent') ?? canvas.parentElement
   const controller = new AbortController()
   for (const type of ['pointermove', 'pointerdown']) {
     hero.addEventListener(type, ripple, { passive: true, signal: controller.signal })
@@ -68,7 +68,8 @@ export function reservoir(canvas, project) {
     const courant = 0.2
     for (let i = side + 1; i < current.length - side - 1; i++) {
       const h = current[i]
-      const laplace = current[i - 1] + current[i + 1] + current[i - side] + current[i + side] - 4 * h
+      const laplace =
+        current[i - 1] + current[i + 1] + current[i - side] + current[i + side] - 4 * h
       previous[i] = h + (h - previous[i] + courant * courant * laplace) * damping[i]
     }
     const swap = previous
