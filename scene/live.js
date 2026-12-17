@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { courtyard } from './stone.js'
 import { lotus } from './lotus.js'
 import { pool } from './light.js'
+import { reservoir, side } from '../public/water.js'
 
 // A deterministic layout keeps the shadows and foliage in place on revisits.
 function gardenSeed() {
@@ -33,6 +34,16 @@ export async function mount(canvas) {
   frame.frustumCulled = false
   const still = new THREE.Camera()
   const uniforms = surface.uniforms
+  const waves = reservoir(canvas, (x, y) => {
+    const horizon = 1 - uniforms.horizon.value
+    if (y < horizon + 0.02) return
+    return { x, y: Math.max(y, horizon + 0.155), horizon, focal: 0.86, aspect: uniforms.aspect.value }
+  })
+  const field = new THREE.DataTexture(waves.bytes, side, side, THREE.RGFormat)
+  field.minFilter = THREE.LinearFilter
+  field.magFilter = THREE.LinearFilter
+  field.needsUpdate = true
+  uniforms.waveField.value = field
 
   let width, height
   let lastScroll = -1
@@ -100,14 +111,21 @@ export async function mount(canvas) {
   function update(time) {
     request = requestAnimationFrame(update)
     if (time - previous < 1000 / 32) return
-    elapsed += Math.min(0.07, (time - previous) * 0.001)
+    const delta = Math.min(0.07, (time - previous) * 0.001)
+    elapsed += delta
+    waves.advance(delta)
+    field.needsUpdate = true
     previous = time
     draw()
   }
 
   function schedule() {
     cancelAnimationFrame(request)
-    if (playing && visible && !document.hidden) request = requestAnimationFrame(update)
+    waves.pause()
+    if (playing && visible && !document.hidden) {
+      waves.start()
+      request = requestAnimationFrame(update)
+    }
   }
 
   const resizeWatch = new ResizeObserver(resize)
@@ -142,6 +160,8 @@ export async function mount(canvas) {
         if (node.isInstancedMesh) node.dispose()
       })
       view.dispose()
+      field.dispose()
+      waves.dispose()
       mirror.dispose()
       frame.geometry.dispose()
       surface.dispose()

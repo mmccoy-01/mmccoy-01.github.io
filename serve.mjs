@@ -14,9 +14,11 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.json': 'application/json',
+  '.mp3': 'audio/mpeg',
   '.zip': 'application/zip',
 }
 const server = createServer(async (request, response) => {
+  response.setHeader('Cache-Control', 'no-cache')
   try {
     const url = new URL(request.url, 'http://localhost')
     const file = resolve(root, '.' + decodeURIComponent(url.pathname))
@@ -27,6 +29,27 @@ const server = createServer(async (request, response) => {
     }
     const target = extname(file) ? file : resolve(file, 'index.html')
     const content = await readFile(target)
+    if (extname(target) === '.mp3') {
+      response.setHeader('Accept-Ranges', 'bytes')
+      const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+      if (range && (range[1] || range[2])) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, content.length - Number(range[2]))
+        const end =
+          range[1] && range[2] ? Math.min(Number(range[2]), content.length - 1) : content.length - 1
+        if (start > end) {
+          response.writeHead(416, { 'Content-Range': 'bytes */' + content.length }).end()
+          return
+        }
+        response
+          .writeHead(206, {
+            'Content-Type': 'audio/mpeg',
+            'Content-Range': 'bytes ' + start + '-' + end + '/' + content.length,
+            'Content-Length': end - start + 1,
+          })
+          .end(content.subarray(start, end + 1))
+        return
+      }
+    }
     response
       .writeHead(200, { 'Content-Type': types[extname(target)] || 'application/octet-stream' })
       .end(content)

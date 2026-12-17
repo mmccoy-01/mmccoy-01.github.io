@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { posts, now, aboutHtml } from './content.mjs'
 
 const site = 'Katâlepsāra'
@@ -28,7 +29,8 @@ const lotus = svg(
   <path d="M9 24 1 22q6 19 25 17m17-15 8-2Q45 41 26 39M12 42q7 3 14-3 7 6 14 3"/>`,
   '0 0 52 48',
 )
-const brand = `<a class="brand" href="/" aria-label="${site} home">${lotus}${site}</a>`
+const wordmark = readFileSync('wordmark.svg', 'utf8')
+const brand = `<a class="brand" href="/" aria-label="${site} home">${lotus}${wordmark}</a>`
 const links = [
   ['/archive/', 'Writing'],
   ['/book/', 'Book'],
@@ -48,7 +50,7 @@ const extras = [
   links[1],
   ['https://katalepsara.com/PhD_Dashboard/', 'PhD dashboard'],
   ['https://mmccoy-01.github.io/cv/cv-mfm.pdf', 'CV (PDF)'],
-  ['mailto:michael@katalepsara.com', 'Contact'],
+  ['/contact/', 'Contact'],
   ['/feed.xml', 'RSS feed'],
 ]
 
@@ -70,6 +72,7 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 <meta name="theme-color" content="#101e19">
 <link rel="icon" href="/lotus.svg">
 <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="${site}">
+<script>try { if(localStorage.getItem('reading-theme')==='light')document.documentElement.dataset.theme='light' } catch {}</script>
 <link rel="stylesheet" href="/style.css"><script src="/site.js" defer></script>
 </head>
 <body class="${home ? 'home' : ''}" data-section="${active}">
@@ -79,8 +82,8 @@ export function page(title, active, body, description = 'Essays and notes by Mic
   <a class="menu" href="/map/">${compass}Menu</a>
 </div></header>
 <main id="main">${body}</main>
-<footer><div class="foot">${brand}<div><a href="mailto:michael@katalepsara.com">Contact</a><a href="/feed.xml">RSS</a><a href="${support}">Support</a></div>
-<small>© Michael McCoy</small></div></footer>
+<footer><div class="foot">${brand}<div><a href="/contact/">Contact</a><a href="/feed.xml">RSS</a><a href="${support}">Support</a></div>
+<small>© Michael McCoy</small>${themeControl}</div></footer>
 ${
   active === 'Map'
     ? ''
@@ -94,8 +97,30 @@ ${
 export const icon = lotus
   .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
   .replace('currentColor', '#c29859')
+function cover(post, small = false) {
+  if (!post.image) return ''
+  const url = escape(post.image)
+  const transform = small ? 'c_fill,w_208,h_144,q_auto,f_auto' : 'c_limit,w_1440,q_auto,f_auto'
+  const optimized = url.includes('res.cloudinary.com/')
+    ? url.replace('/upload/', '/upload/' + transform + '/')
+    : url
+  const image =
+    '<img alt="" src="' +
+    optimized +
+    '" data-original="' +
+    url +
+    '" ' +
+    (small ? 'loading="lazy" width="104" height="72"' : 'class="front" fetchpriority="high"') +
+    '>'
+  return small
+    ? image
+    : '<a class="cover" href="' + url + '" aria-label="Open full-size cover image">' + image + '</a>'
+}
+
+const themeControl = '<button type="button" class="theme" hidden>Light mode</button>'
+
 function entry(post) {
-  return `<li data-year="${post.date.slice(0, 4)}"><a href="${post.url}"><time datetime="${post.date}">${date(post.date)}</time>
+  return `<li data-year="${post.date.slice(0, 4)}"><a href="${post.url}">${cover(post, true)}<time datetime="${post.date}">${date(post.date)}</time>
     <span>${escape(post.title)}</span><small>${post.minutes} min read</small>${arrow}</a></li>`
 }
 
@@ -120,7 +145,8 @@ export function home(live) {
     <div class="base">
       <a href="#recent">${arrow} Recent writing</a>
       <div class="controls">
-        <button class="audio" aria-pressed="false">${svg('<path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/>')}<span>Sound off</span></button>
+        <audio id="pool-sound" preload="none" src="/courtyard.mp3" loop playsinline></audio>
+        <button class="audio" aria-pressed="false" aria-label="Courtyard sound">${svg('<path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/>')}<span>Play sound</span></button>
         <button class="motion" hidden aria-label="Pause motion">${svg('<path d="M9 6v12m6-12v12"/>')}${svg('<path d="m8 5 11 7-11 7z"/>')}</button>
       </div>
     </div>
@@ -167,11 +193,16 @@ export function essay(post, index) {
   return page(
     post.title,
     'Writing',
-    `<article class="reader"><div class="meta"><a href="/archive/">Writing</a> · ${date(post.date)} · ${post.minutes} min read</div>
+    `<article class="reader essay"><div class="meta"><a href="/archive/">Writing</a> · ${date(post.date)} · ${post.minutes} min read</div>
     <h1>${escape(post.title)}</h1>
-    <div class="author">Michael McCoy</div>
-    ${post === feature ? '<img class="front" src="/courtyard.webp" alt="">' : ''}
+    <div class="author">Michael McCoy ${themeControl} <a href="#comments">Comments ↓</a></div>
+    ${cover(post)}
     <div class="prose">${post.html}</div>
+    <section id="comments">
+      <h2>Comments</h2>
+      <div class="giscus"></div>
+      <a class="discussion-link" href="https://github.com/mmccoy-01/mmccoy-01.github.io/discussions/categories/comments">Open discussions on GitHub ↗</a>
+    </section>
     <aside><div class="label">Read next</div>
     <h2><a href="${next.url}">${escape(next.title)}</a></h2>
     <a class="secondary" href="/archive/">All writing ${arrow}</a></aside>
@@ -179,6 +210,22 @@ export function essay(post, index) {
     post.excerpt,
   )
 }
+
+export const contact = page(
+  'Contact',
+  'Contact',
+  `<article class="reader">
+  <h1>Contact</h1>
+  <form class="contact" method="post" action="https://formspree.io/f/mleyzkqk">
+    <input type="hidden" name="_subject" value="Katâlepsāra · Contact">
+    <input class="trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label>Your name<input name="name" required maxlength="120" autocomplete="name"></label>
+    <label>Email address<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+    <label>Message<textarea name="message" rows="7" required maxlength="8000"></textarea></label>
+    <button class="primary" type="submit">Send message ${arrow}</button>
+  </form>
+</article>`,
+)
 
 export const about = page(
   'About',

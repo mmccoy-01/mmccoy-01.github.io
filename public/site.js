@@ -94,20 +94,26 @@ if (hero) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const live = hero.dataset.scene === 'live'
   const audio = hero.querySelector('.audio')
-  if (!window.AudioContext) audio.hidden = true
-  let sound
+  const poolSound = hero.querySelector('#pool-sound')
+  function showSoundState() {
+    const enabled = !poolSound.paused
+    audio.setAttribute('aria-pressed', String(enabled))
+    audio.querySelector('span').textContent = enabled ? 'Sound on' : 'Play sound'
+  }
+  poolSound.addEventListener('playing', showSoundState)
+  poolSound.addEventListener('pause', showSoundState)
   audio.onclick = async () => {
-    audio.disabled = true
+    if (!poolSound.paused) {
+      poolSound.pause()
+      return
+    }
+    // Start playback within the original gesture, including on mobile Safari.
     try {
-      sound ??= (await import('/ambience.js')).createAmbience()
-      const enabled = audio.getAttribute('aria-pressed') !== 'true'
-      await sound.toggle(enabled)
-      audio.setAttribute('aria-pressed', String(enabled))
-      audio.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off'
-    } catch {
-      audio.querySelector('span').textContent = 'Sound unavailable'
-    } finally {
-      audio.disabled = false
+      audio.querySelector('span').textContent = 'Starting…'
+      await poolSound.play()
+      showSoundState()
+    } catch (error) {
+      if (error.name !== 'AbortError') audio.querySelector('span').textContent = 'Retry sound'
     }
   }
   let scene
@@ -153,4 +159,86 @@ if (hero) {
   })
   canvas.addEventListener('webglcontextrestored', () => canvas.classList.add('ready'))
   setPaused(paused)
+}
+
+for (const image of document.querySelectorAll('img[data-original]')) {
+  function fallback() {
+    if (image.src !== image.dataset.original) image.src = image.dataset.original
+    else image.hidden = true
+  }
+  image.addEventListener('error', fallback)
+  if (image.complete && !image.naturalWidth) fallback()
+}
+
+const pageTheme = document.documentElement
+const controls = document.querySelectorAll('.theme')
+const comments = document.querySelector('.giscus')
+function giscusTheme() {
+  return pageTheme.dataset.theme === 'light' ? 'light' : 'dark_dimmed'
+}
+function updateControls() {
+  for (const button of controls) {
+    button.hidden = false
+    button.textContent = pageTheme.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'
+  }
+  comments
+    ?.querySelector('iframe')
+    ?.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: giscusTheme() } } },
+      'https://giscus.app',
+    )
+}
+for (const button of controls) {
+  button.onclick = () => {
+    pageTheme.dataset.theme = pageTheme.dataset.theme === 'light' ? 'dark' : 'light'
+    try {
+      localStorage.setItem('reading-theme', pageTheme.dataset.theme)
+    } catch {}
+    updateControls()
+  }
+}
+window.addEventListener('pageshow', () => {
+  try {
+    pageTheme.dataset.theme = localStorage.getItem('reading-theme') === 'light' ? 'light' : 'dark'
+  } catch {}
+  updateControls()
+})
+updateControls()
+if (comments) {
+  const showComments = () => {
+    const client = document.createElement('script')
+    client.src = 'https://giscus.app/client.js'
+    client.crossOrigin = 'anonymous'
+    client.async = true
+    Object.assign(client.dataset, {
+      repo: 'mmccoy-01/mmccoy-01.github.io',
+      repoId: 'R_kgDOKlJ4Yw',
+      category: 'Comments',
+      categoryId: 'DIC_kwDOKlJ4Y84Caq_x',
+      mapping: 'pathname',
+      strict: '0',
+      reactionsEnabled: '1',
+      inputPosition: 'top',
+      emitMetadata: '0',
+      lang: 'en',
+      theme: giscusTheme(),
+    })
+    client.onerror = () => {
+      comments.textContent = 'Comments could not load. You can open the discussion on GitHub.'
+    }
+    comments.append(client)
+  }
+  // Giscus returns from GitHub sign-in with a session in the page URL.
+  if (new URLSearchParams(location.search).has('giscus')) showComments()
+  else {
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        watcher.disconnect()
+        showComments()
+      },
+      { rootMargin: '650px' },
+    )
+    watcher.observe(comments)
+  }
 }

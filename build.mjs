@@ -2,7 +2,19 @@ import { mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build } from 'esbuild'
 import { posts } from './content.mjs'
-import { page, home, archive, current, about, wedding, map, icon, essay, escape } from './templates.mjs'
+import {
+  contact,
+  page,
+  home,
+  archive,
+  current,
+  about,
+  wedding,
+  map,
+  icon,
+  essay,
+  escape,
+} from './templates.mjs'
 
 import { buildBook } from './book.mjs'
 
@@ -45,6 +57,7 @@ write('/now/', current)
 write('/archive/', archive(false))
 write('/timeline/', archive(true))
 write('/about/', about)
+write('/contact/', contact)
 write('/wedding/', wedding)
 write('/map/', map)
 write(
@@ -71,7 +84,7 @@ ${posts
   .map(
     (post) => `<item><title>${escape(post.title)}</title><link>${origin}${post.url}</link>
 <guid>${origin}${post.url}</guid><pubDate>${new Date(post.date).toUTCString()}</pubDate>
-<description>${escape(post.html.replaceAll('href="/', 'href="' + origin + '/').replaceAll('src="/', 'src="' + origin + '/'))}</description></item>`,
+<description>${escape((post.image ? '<img src="' + escape(post.image) + '" alt="">' : '') + post.html.replaceAll('href="/', 'href="' + origin + '/').replaceAll('src="/', 'src="' + origin + '/'))}</description></item>`,
   )
   .join('\n')}
 </channel></rss>`,

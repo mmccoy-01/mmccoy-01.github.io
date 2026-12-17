@@ -1,4 +1,6 @@
+import { airGLSL } from '../public/air.js'
 import * as THREE from 'three'
+import { waveGLSL } from '../public/water.js'
 
 const noise = `
 float hash(vec2 p) {
@@ -139,6 +141,7 @@ export function pool(view, mirror) {
   return new THREE.ShaderMaterial({
     uniforms: {
       sceneTex: { value: view.texture },
+      waveField: { value: null },
       reflection: { value: mirror.texture },
       clock: { value: 0 },
       sunUV: { value: new THREE.Vector2() },
@@ -154,10 +157,12 @@ export function pool(view, mirror) {
             }`,
     fragmentShader: `
             varying vec2 tex;
-            uniform sampler2D sceneTex, reflection;
+            uniform sampler2D sceneTex, reflection, waveField;
+            ${waveGLSL}
             uniform float clock, horizon, aspect, centre;
             uniform vec2 sunUV;
             ${noise}
+            ${airGLSL}
             void main() {
                 vec4 above = texture2D(sceneTex,tex);
                 vec2 toSun = (sunUV-tex)*vec2(aspect,1.);
@@ -170,6 +175,9 @@ export function pool(view, mirror) {
                     float b = noise2(p*vec2(4.,9.)-vec2(t,t*.63));
                     float r = noise2(p*vec2(6.,14.)+vec2(.3*t,-1.3*t));
                     vec2 slope = vec2(a-b,.78*a+.6*b+.47*r-.925);
+                    vec2 point = surfaceUV(vec2(tex.x,1.-tex.y),aspect,1.-horizon,.86);
+                    vec2 ripple = wake(waveField,point);
+                    slope += 4.8*ripple;
                     vec2 uv = vec2(tex.x,1.-tex.y) + slope*vec2(.018/aspect,.066);
                     vec3 reflected = texture2D(reflection,uv).rgb;
                     vec3 water = reflected*vec3(.82,.82,.77) + vec3(.00,.042,.046);
@@ -177,6 +185,7 @@ export function pool(view, mirror) {
                     water += vec3(.012,.029,.039)*r*depth;
                     float shimmer = exp(-abs(toSun.x+slope.x*.25)*21.);
                     water += vec3(1.,.79,.44) * shimmer * smoothstep(.28,.48,slope.y);
+                    water += vec3(1.,.77,.38)*max(0.,ripple.y)*1.7;
                     c += water*(1.-above.a);
                 }
                 float shafts = 0.;
@@ -186,7 +195,11 @@ export function pool(view, mirror) {
                     vec3 s = texture2D(sceneTex,sampleUV).rgb;
                     shafts += smoothstep(.67,1.,s.g);
                 }
-                c += vec3(1.,.57,.21)*shafts*.031*exp(-length(toSun)*2.);
+                vec2 point=vec2(tex.x,1.-tex.y);
+                vec2 lightPos=vec2(sunUV.x,1.-sunUV.y);
+                float haze=scatter(point,lightPos,aspect,1.-horizon+.066,clock,shafts/12.);
+                c += vec3(1.,.57,.21)*shafts*.019*exp(-length(toSun)*2.);
+                c = mix(c,vec3(1.,.79,.47),haze*(1.-.6*clamp(c.g,0.,1.)));
                 c += vec3(.58,.33,.12)*exp(-length(toSun)*14.);
                 c = (c-.19)*1.095+.17;
                 c *= 1.04-.44*dot(tex-.5,tex-.5);

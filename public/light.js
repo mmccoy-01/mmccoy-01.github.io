@@ -1,81 +1,244 @@
-// Overlay glints from the sun's reflection and dust suspended in the shafts of light.
-export function mount(canvas) {
-  const ctx = canvas.getContext('2d')
-  const portrait = matchMedia('(max-aspect-ratio: 9/10)')
-  const motes = Array.from({ length: 105 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    phase: Math.random() * Math.PI * 2,
-    size: 0.4 + Math.random(),
-    rate: 0.5 + Math.random(),
-  }))
-  let width,
-    height,
-    playing,
-    frame,
-    last = 0,
-    elapsed = 0,
-    inView = true
-  function render() {
-    const tall = portrait.matches
-    const scale = tall ? Math.max(width, (height * 864) / 1824) : Math.max(width, 2 * height)
-    const x = (t) => (t - 0.63) * scale + 0.63 * width
-    const y = (t) =>
-      tall ? ((t - 0.4) * scale * 1824) / 864 + 0.4 * height : (t - 0.5) * scale * 0.5 + 0.5 * height
-    const source = tall ? 0.764 : 0.836
-    ctx.clearRect(0, 0, width, height)
-    ctx.globalCompositeOperation = 'lighter'
-    for (const mote of motes) {
-      const phase = mote.phase + elapsed * mote.rate
-      const cx = x(0.37 + mote.x * 0.5) + Math.cos(phase * 0.25) * 24
-      const cy = y((tall ? 0.16 : 0.2) + mote.y * (tall ? 0.19 : 0.34)) + Math.sin(phase * 0.33) * 13
-      ctx.fillStyle = 'rgba(255,209,118,' + (0.12 + 0.26 * Math.sin(phase * 0.8) ** 4) + ')'
-      ctx.beginPath()
-      ctx.arc(cx, cy, mote.size, 0, Math.PI * 2)
-      ctx.fill()
-      const depth = mote.y
-      const px = x(source + (mote.x - 0.5) * (0.04 + 0.13 * depth) + Math.sin(phase) * 0.005)
-      const py = y(tall ? 0.45 + 0.22 * depth : 0.632 + 0.36 * depth)
-      const intensity = Math.max(0, Math.sin(phase * 1.8)) ** 9
-      if (intensity < 0.03) continue
-      const size = (1 + depth * 4) * mote.size
-      ctx.fillStyle = 'rgba(255,201,115,' + intensity * 0.82 + ')'
-      ctx.beginPath()
-      ctx.ellipse(px, py, size * 1.6, 0.4 + depth * 0.88, 0, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    const glow = ctx.createRadialGradient(x(source), y(0.215), 0, x(source), y(0.215), scale * 0.15)
-    glow.addColorStop(0, 'rgba(255,178,76,' + (0.08 + 0.05 * Math.sin(0.7 * elapsed)) + ')')
-    glow.addColorStop(1, 'rgba(255,183,83,0)')
-    ctx.fillStyle = glow
-    ctx.fillRect(0, 0, width, height)
+import { airGLSL } from './air.js'
+import { reservoir, side, waveGLSL } from './water.js'
+
+const vertex = `#version 300 es
+out vec2 screen;
+void main() {
+  vec2 corner = vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  screen = vec2(corner.x,1.-corner.y);
+  gl_Position = vec4(corner*2.-1.,0.,1.);
+}`
+
+const fragment = `#version 300 es
+precision highp float;
+uniform sampler2D plate;
+uniform sampler2D waveField;
+uniform float clock;
+uniform vec4 crop;
+uniform vec4 camera;
+uniform bool tall;
+in vec2 screen;
+out vec4 result;
+${waveGLSL}
+
+float hash(vec2 p) {
+  vec3 h = fract(p.xyx*vec3(.093,.097,.109));
+  h += dot(h,h.yzx+19.19);
+  return fract((h.x+h.y)*h.z);
+}
+
+${airGLSL}
+float clearArea(vec2 p, vec2 center, vec2 radius) {
+  return smoothstep(.90,1.08,length((p-center)/radius));
+}
+
+// Hold out the real pool rim, plants, and stonework. All coordinates are in
+// uncropped image space so the silhouettes stay registered as the window resizes.
+float poolMask(vec2 p) {
+  if (tall) {
+    float m = smoothstep(.357+.015*p.x,.365+.015*p.x,p.y);
+    m *= clearArea(p,vec2(.02,.354),vec2(.101,.05));
+    m *= clearArea(p,vec2(.645,.406),vec2(.066,.022));
+    m *= clearArea(p,vec2(.213,.412),vec2(.079,.007));
+    m *= clearArea(p,vec2(.468,.407),vec2(.128,.011));
+    m *= clearArea(p,vec2(.367,.427),vec2(.128,.012));
+    m *= clearArea(p,vec2(.839,.400),vec2(.101,.009));
+    m *= clearArea(p,vec2(.966,.391),vec2(.085,.008));
+    m *= clearArea(p,vec2(.876,.434),vec2(.172,.018));
+    m *= clearArea(p,vec2(.349,.482),vec2(.135,.016));
+    m *= clearArea(p,vec2(.958,.49),vec2(.218,.026));
+    return m;
   }
+  float m = smoothstep(.60+.018*p.x,.61+.018*p.x,p.y);
+  m *= clearArea(p,vec2(.01,.63),vec2(.104,.098));
+  m *= clearArea(p,vec2(.746,.714),vec2(.035,.048));
+  m *= clearArea(p,vec2(.35,.691),vec2(.062,.012));
+  m *= clearArea(p,vec2(.67,.692),vec2(.062,.011));
+  m *= clearArea(p,vec2(.638,.746),vec2(.085,.03));
+  m *= clearArea(p,vec2(.867,.745),vec2(.084,.030));
+  m *= clearArea(p,vec2(.988,.669),vec2(.08,.04));
+  m *= clearArea(p,vec2(.401,.91),vec2(.132,.058));
+  m *= clearArea(p,vec2(.631,1.015),vec2(.219,.094));
+  m *= clearArea(p,vec2(.988,.965),vec2(.187,.121));
+  return m;
+}
+
+// A deep-water wave's angular frequency scales with the square root of
+// its wavenumber. Sum the analytic surface derivatives across wind directions.
+vec2 wind(vec2 p, vec2 heading, float k, float strength, float phase) {
+  return heading*strength*cos(dot(p,heading)*k - clock*sqrt(1.45*k) + phase);
+}
+
+vec3 pool(vec2 p, vec3 base, float sun) {
+  float aspect = camera.x;
+  float horizon = camera.y;
+  float focal = camera.z;
+  vec2 uv = surfaceUV(p,aspect,horizon,focal);
+  vec2 world = (uv-vec2(.5,0.))*9.;
+  vec2 pulse = wake(waveField,uv);
+  vec2 slope = wind(world,vec2(.38,.925),11.,.008,.9)
+             + wind(world,vec2(-.23,.973),19.,.009,1.9)
+             + wind(world,vec2(.68,.733),29.,.004,3.5)
+             + wind(world,vec2(-.744,.669),46.,.003,5.15)
+             + wind(world,vec2(.09,.996),57.,.003,1.3);
+  slope += .135*pulse;
+  vec3 eyeRay = normalize(vec3((p.x-.5)*aspect,horizon-p.y,focal));
+  vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
+  vec3 reflected = reflect(eyeRay,normal);
+  vec3 calm = reflect(eyeRay,vec3(0.,1.,0.));
+  vec2 reflectedDir = focal*reflected.xy/max(.1,reflected.z);
+  vec2 calmDir = focal*calm.xy/calm.z;
+  float fresnel = .02+.98*pow(1.-clamp(-dot(eyeRay,normal),0.,1.),5.);
+  // The water in the still captures scenery outside the camera frustum.
+  // Use it as a radiance probe for the calm reflection, plus an elevated
+  // view of the portico for rays which turn towards the horizon.
+  vec2 lookup = p + (reflectedDir-calmDir)*vec2(.44/aspect,.51);
+  float valid = poolMask(lookup);
+  vec3 radiance = texture(plate,lookup).rgb;
+  vec3 water = mix(base,radiance,.79*valid);
+  vec2 arches = vec2(.5+reflectedDir.x/aspect,camera.w-.79*reflectedDir.y);
+  vec3 indirect = texture(plate,arches).rgb;
+  water += (indirect-base)*(.07+.20*fresnel);
+  float path = exp(-abs(arches.x-sun)*aspect*18.);
+  float sparkle = smoothstep(.002,.016,slope.y+.003*sin(world.x*37.));
+  float ridge = max(0.,pulse.y-.2*pulse.x);
+  water += vec3(1.,.72,.32)*(.48*path*sparkle+ridge*.91);
+  water *= 1.+clamp(1.7*pulse.y,-.52,.48);
+  return water;
+}
+
+void main() {
+  vec2 p = screen*crop.xy+crop.zw;
+  vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
+  vec3 base = texture(plate,p).rgb;
+  vec3 color = base;
+  if(p.y>camera.w-.022) {
+    float mask = poolMask(p);
+    if(mask<.005 && p.y>camera.w+.085) discard;
+    color = mix(base,pool(p,base,sun.x),mask);
+  }
+  if (p.y<camera.w+.085) {
+    // Trace toward the solar disc. The exposed sky and dark stone of the
+    // photograph define the openings that illuminate each ray.
+    vec2 delta = (p-sun)*vec2(camera.x,1.);
+    float visible = 0.;
+    for(int i=0;i<9;i++) {
+      vec2 sampleUV=mix(p,sun,.19+.085*float(i));
+      vec3 incident=texture(plate,sampleUV).rgb;
+      visible+=smoothstep(.37,.85,incident.r*.55+incident.g*.45);
+    }
+    float haze=scatter(p,sun,camera.x,camera.w,clock,visible/9.);
+    float glow=(.075+.021*sin(clock*.67))*exp(-length(delta)*15.);
+    color=mix(color,vec3(1.,.817,.52),haze*(1.-base.g*.7));
+    color+=vec3(1.,.63,.31)*glow;
+  }
+  result=vec4(color,1.);
+}`
+
+function shader(gl, type, source) {
+  const stage = gl.createShader(type)
+  gl.shaderSource(stage, source)
+  gl.compileShader(stage)
+  if (!gl.getShaderParameter(stage, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(stage))
+  return stage
+}
+
+export async function mount(canvas) {
+  const photo = canvas.parentElement.querySelector('picture img')
+  await photo.decode()
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false })
+  if (!gl) throw new Error('Pool lighting requires WebGL 2')
+  const program = gl.createProgram()
+  gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, vertex))
+  gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, fragment))
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  const location = (name) => gl.getUniformLocation(program, name)
+  function bind(unit, name, filter) {
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+    gl.uniform1i(location(name), unit)
+  }
+  bind(0, 'plate', gl.LINEAR)
+  bind(1, 'waveField', gl.LINEAR)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, side, side, 0, gl.RG, gl.UNSIGNED_BYTE, null)
+  const time = location('clock')
+  let crop, camera, playing, request, source
+  let elapsed = 0
+  let previous = 0
+  let visible = true
+
+  const waves = reservoir(canvas, (x, y) => {
+    const px = x * crop[0] + crop[2]
+    const py = y * crop[1] + crop[3]
+    const [aspect, horizon, focal, rim] = camera
+    if (py < rim - 0.01) return
+    return { x: px, y: py, aspect, horizon, focal }
+  })
+
+  function render() {
+    gl.uniform1f(time, elapsed)
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, side, side, gl.RG, gl.UNSIGNED_BYTE, waves.bytes)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+
   function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    const density = Math.min(1.5, devicePixelRatio)
-    canvas.width = width * density
-    canvas.height = height * density
-    ctx.scale(density, density)
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    if (!width || !height || !photo.naturalWidth) return
+    const density = Math.min(devicePixelRatio, Math.sqrt(1800000 / (width * height)))
+    canvas.width = Math.round(width * density)
+    canvas.height = Math.round(height * density)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    if (source !== photo.currentSrc) {
+      gl.activeTexture(gl.TEXTURE0)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo)
+      gl.activeTexture(gl.TEXTURE1)
+      source = photo.currentSrc
+    }
+    const aspect = photo.naturalWidth / photo.naturalHeight
+    const tall = aspect < 1
+    const displayWidth = Math.max(width, height * aspect)
+    const sx = width / displayWidth
+    const sy = (height * aspect) / displayWidth
+    crop = [sx, sy, 0.63 * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
+    camera = tall ? [aspect, 0.245, 0.61, 0.37] : [aspect, 0.407, 0.91, 0.617]
+    gl.uniform4fv(location('crop'), crop)
+    gl.uniform4fv(location('camera'), camera)
+    gl.uniform1i(location('tall'), tall)
     render()
   }
-  function tick(time) {
-    frame = requestAnimationFrame(tick)
-    if (time - last < 40) return
-    elapsed += Math.min(0.1, (time - last) / 1000)
-    last = time
+
+  function tick(now) {
+    request = requestAnimationFrame(tick)
+    if (now - previous < 31) return
+    const dt = Math.min(0.075, (now - previous) / 1000)
+    elapsed += dt
+    previous = now
+    waves.advance(dt)
     render()
   }
   function schedule() {
-    cancelAnimationFrame(frame)
-    if (inView && playing && !document.hidden) frame = requestAnimationFrame(tick)
+    cancelAnimationFrame(request)
+    waves.pause()
+    if (playing && visible && !document.hidden) {
+      waves.start()
+      request = requestAnimationFrame(tick)
+    }
   }
   new ResizeObserver(resize).observe(canvas)
   new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting
+    visible = entry.isIntersecting
     schedule()
   }).observe(canvas)
   document.addEventListener('visibilitychange', schedule)
+  photo.addEventListener('load', resize)
   resize()
   return {
     resume() {

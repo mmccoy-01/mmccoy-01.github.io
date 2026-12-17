@@ -20,7 +20,7 @@ function introduction() {
     'The book',
     'Book',
     `<section class="jacket" id="katâlepsāra">
-    <img src="/sanctuary.webp" alt="An illuminated marble sanctuary rises from the pages of an open book.">
+    <img src="/clothbound.webp" alt="Evening light falls on a green linen book embossed with a gold lotus.">
     <div class="book-copy">
       <div class="label"><i></i>Ninth edition</div>
       <h1>Katâlepsāra</h1>

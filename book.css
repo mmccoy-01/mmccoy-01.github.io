@@ -1,8 +1,8 @@
 body[data-section='Book'] {
-  --forest: #091926;
+  --forest: #0c1819;
 }
 body:has(.jacket) header {
-  background: #061423;
+  background: #0c1819;
 }
 .jacket {
   display: flex;
@@ -10,7 +10,7 @@ body:has(.jacket) header {
   padding: 72px 8.4vw;
   position: relative;
   isolation: isolate;
-  background: #04111f;
+  background: #0c1819;
   color: #f9efdb;
   min-height: clamp(590px, 50vw, 990px);
 }
@@ -222,10 +222,10 @@ body:has(.jacket) header {
     margin-left: calc(-1 * var(--gutter));
     width: 100vw;
     height: min(86vw, 48svh);
-    object-position: 93% 50%;
+    object-position: 98% 50%;
   }
   .jacket:after {
-    background: linear-gradient(transparent 70%, #04111f);
+    background: linear-gradient(transparent 70%, #0c1819);
     height: min(86vw, 48svh);
   }
   .book-copy {

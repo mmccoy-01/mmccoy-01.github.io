@@ -1,4 +1,3 @@
-@import '@fontsource-variable/dancing-script';
 @import './book.css';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/cormorant-garamond';
@@ -136,11 +135,9 @@ nav a,
 }
 .brand {
   gap: 13px;
-  font:
-    600 36px/1.2 'Dancing Script Variable',
-    cursive;
+  font-size: 36px;
 }
-.brand svg {
+.brand svg:first-child {
   width: 46px;
   height: 44px;
   color: var(--brass);
@@ -729,7 +726,7 @@ dialog h2,
     gap: 7px;
     font-size: clamp(25px, 6.8vw, 31px);
   }
-  .brand svg {
+  .brand svg:first-child {
     width: 32px;
     height: 36px;
   }
@@ -955,7 +952,7 @@ dialog h2,
   .brand {
     font-size: 26px;
   }
-  .brand svg {
+  .brand svg:first-child {
     width: 30px;
   }
   .label {
@@ -975,4 +972,180 @@ dialog h2,
   * {
     transition: none !important;
   }
+}
+
+:root:not([data-theme='light']) {
+  color-scheme: dark;
+  --line: #364640;
+  --muted: #b0bcb4;
+  background: #0e1715;
+  color: #f3ede0;
+}
+:root:not([data-theme='light']) :is(.prose, .search input, .search select) {
+  color: #e4e3d9;
+}
+:root:not([data-theme='light']) :is(.reading-bar, .search select, .skip) {
+  background: #12211e;
+}
+:root:not([data-theme='light'])
+  :is(
+    .label,
+    .prose a,
+    .subcontents a,
+    .meta a,
+    .reading-bar a:hover,
+    .secondary:hover,
+    .entries a:hover,
+    .reader aside a:hover,
+    .chapters a:hover,
+    #book-results a:hover
+  ) {
+  color: var(--brass);
+}
+:root:not([data-theme='light']) .chapter .prose > p:first-child:first-letter {
+  color: var(--brass);
+}
+:root:not([data-theme='light']) :is(#book-results mark, .chapter .prose :target) {
+  background: #61491c;
+  color: #fff8df;
+}
+:root:not([data-theme='light']) .prose a:hover {
+  color: #fff6df;
+}
+:root:not([data-theme='light']) .search :is(input, select) {
+  border-color: #62746e;
+}
+.essay .author {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 26px;
+}
+.author .theme {
+  margin-left: auto;
+}
+.theme,
+.discussion-link,
+.author a {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-decoration-color: #b9945e;
+  text-underline-offset: 4px;
+  padding-block: 9px;
+}
+.theme:hover,
+.author a:hover,
+.discussion-link:hover {
+  color: #bd904d;
+}
+.cover {
+  display: block;
+  cursor: zoom-in;
+}
+.front {
+  display: block;
+  width: 100%;
+  max-height: 64svh;
+  object-fit: contain;
+}
+.entries a:has(img) {
+  grid-template-columns: 104px 152px 1fr 90px 26px;
+}
+.entries img {
+  border-radius: 4px;
+  object-fit: cover;
+  width: 100%;
+  background: var(--line);
+}
+#comments {
+  margin-top: 72px;
+  border-top: 1px solid var(--line);
+}
+.giscus {
+  min-height: 150px;
+  margin-bottom: 16px;
+}
+.contact {
+  display: grid;
+  gap: 22px;
+}
+.contact label {
+  display: grid;
+  gap: 8px;
+}
+.contact input,
+.contact textarea {
+  font: inherit;
+  color: inherit;
+  padding: 14px;
+  border: 1px solid #718579;
+  border-radius: 6px;
+  background: transparent;
+  width: 100%;
+}
+.contact textarea {
+  resize: vertical;
+}
+.contact .trap {
+  display: none;
+}
+.contact button {
+  justify-self: start;
+}
+.audio[aria-pressed='true'] svg {
+  stroke-width: 2.4;
+}
+@media (max-width: 930px) {
+  .entries a:has(img) {
+    grid-template-columns: 82px 1fr auto;
+    gap: 6px 14px;
+  }
+  .entries a:has(img) img {
+    grid-row: 1/3;
+  }
+  .entries a:has(img) small {
+    grid-area: 1/3;
+  }
+  .entries a:has(img) span {
+    grid-column: 2/-1;
+  }
+  .entries a:has(img) svg {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  .entries a:has(img) {
+    grid-template-columns: 70px 1fr;
+    gap: 8px 14px;
+  }
+  .entries a:has(img) small {
+    display: none;
+  }
+  .entries img {
+    height: 60px;
+  }
+  .entries a:has(img) span {
+    font-size: 24px;
+  }
+  .essay .author {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .essay .author > * {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .essay .author .theme {
+    margin-left: 0;
+  }
+}
+
+.brand .wordmark {
+  width: 4.37em;
+  height: 1.006em;
+  display: block;
 }
