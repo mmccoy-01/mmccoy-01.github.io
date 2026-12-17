@@ -7,7 +7,7 @@ vec3 afloat(vec3 water, vec2 p, vec2 centre, float size, float seed, float aa) {
   vec2 d = (p-pos)*vec2(camera.x,1.)/size;
   if (abs(d.x)>2. || abs(d.y)>1.55) return water;
   vec2 local = surfaceUV(pos,camera.x,camera.y,camera.z);
-  vec2 tilt = wake(waveField,local);
+  vec2 tilt = wake(local);
   float roll = .07*sin(2.7*t)+.48*tilt.x;
   float pitch = .11*sin(2.27*t)+.53*tilt.y;
   d -= vec2(.24*tilt.x,.052*sin(2.27*t)+.36*tilt.y);
@@ -49,15 +49,11 @@ void main() {
   vec2 p = screen*crop.xy+crop.zw;
   float pixel = fwidth(p.y);
   vec2 uv = surfaceUV(p,camera.x,camera.y,camera.z);
-  vec2 pulse = wake(waveField,uv);
-  // The low swell reflects the bright gaps between cypresses.
+  vec2 pulse = wake(uv);
   float t = clock*.32;
-  vec2 a = uv*vec2(165.,235.);
-  float swell = .57*sin(a.y+t+.58*sin(a.x*.8+t*.37))+.33*cos(1.81*a.y-.38*a.x-1.25*t);
-  vec2 slope = vec2(.52*cos(.71*a.x+.57*t+a.y),swell);
   float openWater = smoothstep(.07,.13,p.x)*(1.-smoothstep(.45,.54,p.y)*smoothstep(.84,.91,p.x));
   openWater *= 1.-smoothstep(.66,.78,p.y)*smoothstep(.55,.68,p.x);
-  vec2 offset = slope*vec2(.00053,.00118)+pulse*.010;
+  vec2 offset = pulse*vec2(.012,.022);
   // The larger fallen petals ride the low swell as rigid bodies, each at
   // its own phase. Their shaded contact rings move with them.
   vec2 a0 = (p-vec2(.732,.706))*vec2(camera.x,1.);
@@ -68,7 +64,9 @@ void main() {
   offset += first*vec2(.0038*sin(.46*t),.0017*sin(1.6*t));
   offset += second*vec2(.004*cos(.71*t),.0012*sin(1.7*t+.62));
   vec3 color = texture(plate,p+offset).rgb;
-  color *= 1.+openWater*(swell*.052+.14*pulse.y);
+  float ridge=dot(pulse,vec2(.46,.89));
+  color *= 1.-.33*smoothstep(.006,.095,-ridge)*openWater;
+  color += vec3(.13,.096,.056)*openWater*smoothstep(.02,.14,ridge);
   color = afloat(color,p,vec2(.805,.38),.015,4.7,pixel);
   color = afloat(color,p,vec2(.146,.57),.013,1.2,pixel);
   result = vec4(color,1.);

@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { courtyard } from './stone.js'
 import { lotus } from './lotus.js'
 import { pool } from './light.js'
-import { reservoir, side } from '../public/water.js'
+import { hangingCloth } from '../public/banner.js'
+import { reservoir } from '../public/water.js'
 
 // A deterministic layout keeps the shadows and foliage in place on revisits.
 function gardenSeed() {
@@ -17,7 +18,14 @@ export async function mount(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: 'low-power' })
   const scene = new THREE.Scene()
   const random = gardenSeed()
-  const bust = await new THREE.TextureLoader().loadAsync('/marble.webp')
+  const loader = new THREE.TextureLoader()
+  const [bust, wool] = await Promise.all([
+    loader.loadAsync('/marble.webp'),
+    loader.loadAsync('/standard.webp'),
+  ])
+  wool.flipY = false
+  wool.premultiplyAlpha = true
+  const cloth = hangingCloth()
   courtyard(scene, random, bust)
   lotus(scene, random)
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 120)
@@ -38,13 +46,17 @@ export async function mount(canvas) {
   const waves = reservoir(canvas, (x, y) => {
     const horizon = 1 - uniforms.horizon.value
     if (y < horizon + 0.02) return
-    return { x, y: Math.max(y, horizon + 0.155), horizon, focal: 0.86, aspect: uniforms.aspect.value }
+    return {
+      x,
+      y: Math.max(y, horizon + 0.155),
+      horizon,
+      focal: 0.86,
+      aspect: uniforms.aspect.value,
+    }
   })
-  const field = new THREE.DataTexture(waves.bytes, side, side, THREE.RGFormat)
-  field.minFilter = THREE.LinearFilter
-  field.magFilter = THREE.LinearFilter
-  field.needsUpdate = true
-  uniforms.waveField.value = field
+  uniforms.impacts.value = waves.impacts
+  uniforms.drape.value = cloth.shape
+  uniforms.wool.value = wool
 
   let width, height
   let lastScroll = -1
@@ -121,7 +133,7 @@ export async function mount(canvas) {
     const delta = Math.min(0.07, (time - previous) * 0.001)
     elapsed += delta
     waves.advance(delta)
-    field.needsUpdate = true
+    cloth.advance(delta)
     previous = time
     draw()
   }
@@ -168,7 +180,7 @@ export async function mount(canvas) {
       })
       bust.dispose()
       view.dispose()
-      field.dispose()
+      wool.dispose()
       waves.dispose()
       mirror.dispose()
       frame.geometry.dispose()

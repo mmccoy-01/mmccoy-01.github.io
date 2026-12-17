@@ -151,7 +151,9 @@ export function pool(view, mirror) {
   return new THREE.ShaderMaterial({
     uniforms: {
       sceneTex: { value: view.texture },
-      waveField: { value: null },
+      impacts: { value: null },
+      drape: { value: null },
+      wool: { value: null },
       reflection: { value: mirror.texture },
       clock: { value: 0 },
       sunUV: { value: new THREE.Vector2() },
@@ -169,7 +171,7 @@ export function pool(view, mirror) {
             }`,
     fragmentShader: `
             varying vec2 tex;
-            uniform sampler2D sceneTex, reflection, waveField;
+            uniform sampler2D sceneTex, reflection;
             ${waveGLSL}
             uniform float clock, horizon, aspect, centre;
             uniform vec2 sunUV;
@@ -186,14 +188,11 @@ export function pool(view, mirror) {
                 if(above.a<.999) {
                     float depth = max(.06,horizon-tex.y);
                     vec2 p = vec2((tex.x-centre)*aspect,1.) / depth;
-                    float t = clock*.115;
-                    float a = noise2(p*vec2(2.,4.)+vec2(t,-t));
-                    float b = noise2(p*vec2(4.,9.)-vec2(t,t*.63));
-                    float r = noise2(p*vec2(6.,14.)+vec2(.3*t,-1.3*t));
-                    vec2 slope = vec2(a-b,.78*a+.6*b+.47*r-.925);
+                    float r=noise2(p*vec2(6.,14.));
                     vec2 point = surfaceUV(vec2(tex.x,1.-tex.y),aspect,1.-horizon,.86);
-                    vec2 ripple = wake(waveField,point);
-                    slope = .38*slope + .64*ripple/(1.+2.*length(ripple));
+                    vec2 ripple = wake(point);
+                    vec2 slope = .095*vec2(r-.5,noise2(p*vec2(4.,9.))-.5)
+                               + .78*ripple/(1.+length(ripple));
                     vec2 uv = vec2(tex.x,1.-tex.y) + slope*vec2(.018/aspect,.066);
                     vec3 reflected = texture2D(reflection,uv).rgb;
                     vec2 inverted = vec2(uv.x,2.*mirrorLine-uv.y);
@@ -204,7 +203,7 @@ export function pool(view, mirror) {
                     water += vec3(.012,.029,.039)*r*depth;
                     float shimmer = exp(-abs(toSun.x+slope.x*.25)*21.);
                     water += vec3(1.,.79,.44) * shimmer * .37 * smoothstep(.12,.24,slope.y);
-                    water += vec3(1.,.77,.38)*max(0.,ripple.y)*(.12+.2*shimmer);
+                    water += vec3(1.,.77,.38)*max(0.,ripple.y)*(.32+.48*shimmer);
                     c += water*(1.-above.a);
                 }
                 float shafts = 0.;

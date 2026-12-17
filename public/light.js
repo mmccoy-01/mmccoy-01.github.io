@@ -1,14 +1,13 @@
 import { rockDove } from './dove.js'
 import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
 import { canopy, foliageVertex } from './foliage.js'
-import { bannerGLSL } from './banner.js'
+import { bannerGLSL, hangingCloth } from './banner.js'
 import { airGLSL } from './air.js'
-import { reservoir, side, waveGLSL } from './water.js'
+import { reservoir, waveGLSL } from './water.js'
 
 const common = `#version 300 es
 precision highp float;
 uniform sampler2D plate;
-uniform sampler2D waveField;
 uniform float clock;
 uniform vec4 crop;
 uniform vec4 camera;
@@ -67,26 +66,17 @@ float poolMask(vec2 p) {
   return m;
 }
 
-// A deep-water wave's angular frequency scales with the square root of
-// its wavenumber. Sum the analytic surface derivatives across wind directions.
-vec2 wind(vec2 p, vec2 heading, float k, float strength, float phase) {
-  return heading*strength*cos(dot(p,heading)*k - clock*.24*sqrt(1.45*k) + phase);
-}
-
 vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float aspect = camera.x;
   float horizon = camera.y;
   float focal = camera.z;
   vec2 uv = surfaceUV(p,aspect,horizon,focal);
-  vec2 world = (uv-vec2(.5,0.))*9.;
-  vec2 pulse = wake(waveField,uv);
-  vec2 slope = wind(world,vec2(.38,.925),11.,.0017,.9)
-             + wind(world,vec2(-.23,.973),19.,.0014,1.9)
-             + wind(world,vec2(.68,.733),29.,.00065,3.5)
-             + wind(world,vec2(-.744,.669),46.,.00032,5.15)
-             + wind(world,vec2(.09,.996),57.,.00018,1.3);
-  // Bound reflection travel even where multiple wave fronts meet.
-  slope += .024*pulse/(1.+2.*length(pulse));
+  vec2 pulse = wake(uv);
+  // Quiet water outside each packet. Just enough microtexture to
+  // break up the glancing solar reflections along the far bank.
+  vec2 grain = vec2(hash(floor(uv*54.)),hash(floor(uv*46.)+7.))-.5;
+  vec2 slope = .039*pulse/(1.+1.6*length(pulse));
+  slope += grain*.00022*sin(clock*.64+uv.x+uv.y);
   vec3 eyeRay = normalize(vec3((p.x-.5)*aspect,horizon-p.y,focal));
   vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
   vec3 reflected = reflect(eyeRay,normal);
@@ -99,8 +89,8 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   // view of the portico for rays which turn towards the horizon.
   vec2 lookup = p + (reflectedDir-calmDir)*vec2(.44/aspect,.51);
   float valid = poolMask(lookup);
-  vec3 radiance = texture(plate,lookup).rgb;
-  vec3 water = mix(base,radiance,.79*valid);
+  vec3 radiance = textureLod(plate,lookup,0.).rgb;
+  vec3 water = mix(base,radiance,.93*valid);
   vec2 arches = vec2(.5+reflectedDir.x/aspect,camera.w-.79*reflectedDir.y);
   vec3 indirect = texture(plate,arches).rgb;
   // A broken trace of crimson in the reflection, behind the lily pads.
@@ -108,12 +98,17 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   reflectedPoint.x += (.005*sin(p.y*736.+slope.y*190.)+.002*sin(p.y*1310.))/aspect;
   vec3 cloth = vexillum(water,reflectedPoint,aspect,standard,clock,pixel*2.);
   water = mix(water,cloth,.12+.12*fresnel);
-  water += (indirect-base)*(.07+.20*fresnel);
+  water += (indirect-base)*(.036+.09*fresnel);
   float path = exp(-abs(arches.x-sun)*aspect*18.);
-  float sparkle = smoothstep(.0003,.0045,slope.y+.001*sin(world.x*37.));
-  float ridge = max(0.,pulse.y-.2*pulse.x);
-  water += vec3(1.,.72,.32)*(.11*path*sparkle+ridge*(.09+.25*path));
-  water *= 1.+clamp(.25*pulse.y,-.08,.08);
+  float ridge = dot(pulse,normalize(vec2(.43,1.)));
+  // Tight moving highlights appear only on facets turned toward the
+  // open sky. The opposite slope sees the dark cypresses.
+  float crest = smoothstep(.006,.099,ridge);
+  float trough = smoothstep(.006,.095,-ridge);
+  vec3 sky = vec3(.98,.78,.49)*(.55+.45*path);
+  water *= 1.-.33*trough;
+  water = mix(water,sky,(.24+.21*path)*crest*crest);
+  water += vec3(.075,.058,.028)*smoothstep(.017,.13,abs(pulse.x));
   return water;
 }
 
@@ -121,7 +116,7 @@ void main() {
   vec2 p = screen*crop.xy+crop.zw;
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
   vec3 base = texture(plate,materialUV).rgb*(1.+dapple);
-  vec3 standard = tall ? vec3(.619,.215,.036) : vec3(.714,.192,.092);
+  vec3 standard = tall ? vec3(.617,.216,.035) : vec3(.710,.194,.087);
   float pixel = fwidth(p.y);
   vec3 color = vexillum(base,p,camera.x,standard,clock,pixel);
   if(p.y>camera.w-.022) {
@@ -185,7 +180,11 @@ function shader(gl, type, source) {
 
 export async function mount(canvas, near = false) {
   const photo = canvas.parentElement.querySelector('img')
-  await photo.decode()
+  const wool = new Image()
+  const atlas = new Image()
+  if (!near) atlas.src = '/doves.webp'
+  if (!near) wool.src = '/standard.webp'
+  await Promise.all([photo.decode(), near ? null : Promise.all([wool.decode(), atlas.decode()])])
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: false,
@@ -202,7 +201,7 @@ export async function mount(canvas, near = false) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  const dove = near ? null : rockDove(canvas.parentElement)
+  const dove = near ? null : rockDove(canvas.parentElement, atlas)
   const trees = near ? null : canopy(gl, program)
   const location = (name) => gl.getUniformLocation(program, name)
   function bind(unit, name, filter) {
@@ -219,8 +218,17 @@ export async function mount(canvas, near = false) {
     gl.uniform1i(location(name), unit)
   }
   bind(0, 'plate', gl.LINEAR)
-  bind(1, 'waveField', gl.LINEAR)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, side, side, 0, gl.RG, gl.UNSIGNED_BYTE, null)
+  const cloth = near ? null : hangingCloth()
+  const drape = location('drape[0]')
+  if (cloth) {
+    bind(1, 'wool', gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wool)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.generateMipmap(gl.TEXTURE_2D)
+  }
+  const impacts = location('impacts[0]')
   const time = location('clock')
   let crop, camera, playing, request, source
   let elapsed = 0
@@ -237,7 +245,8 @@ export async function mount(canvas, near = false) {
 
   function render() {
     gl.uniform1f(time, elapsed)
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, side, side, gl.RG, gl.UNSIGNED_BYTE, waves.bytes)
+    gl.uniform4fv(impacts, waves.impacts)
+    if (cloth) gl.uniform4fv(drape, cloth.shape)
     gl.clear(gl.COLOR_BUFFER_BIT)
     if (near) gl.drawArrays(gl.TRIANGLES, 0, 3)
     else trees.draw()
@@ -286,6 +295,7 @@ export async function mount(canvas, near = false) {
     elapsed += dt
     previous = now
     waves.advance(dt)
+    cloth?.advance(dt)
     render()
   }
   function schedule() {

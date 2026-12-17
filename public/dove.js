@@ -1,164 +1,300 @@
-// A rock dove on the far step. Positions are in the same two cameras as
-// the garden. The bird has no separate timer: pause, scroll and tab hiding
-// all stop its clock along with the water.
-const between = (lo, hi) => lo + Math.random() * (hi - lo)
-const ease = (t) => t * t * (3 - 2 * t)
-const tau = 2 * Math.PI
+// Bounds and anatomical registration points in the 752px plumage atlas.
+// On foot the origin is the toes. In flight it follows the breastbone,
+// so the changing wingspan doesn't pull the body up and down.
+const poses = [
+  [13, 16, 170, 168, 122, 179, 1],
+  [200, 34, 162, 149, 307, 178, 1],
+  [426, 16, 98, 170, 475, 180, 1],
+  [588, 15, 125, 168, 649, 178, 1],
+  [7, 206, 176, 155, 123, 357, 1],
+  [191, 209, 180, 153, 304, 357, 1],
+  [377, 212, 179, 148, 480, 355, 1],
+  [565, 245, 177, 114, 677, 354, 1],
+  [6, 433, 180, 120, 114, 545, 1],
+  [196, 376, 162, 177, 286, 495, 1.22],
+  [375, 420, 185, 67, 472, 454, 1.24],
+  [572, 410, 172, 140, 670, 445, 1.25],
+  [11, 567, 159, 165, 97, 689, 1.29],
+  [189, 609, 182, 99, 291, 641, 1.22],
+  [382, 609, 170, 127, 473, 641, 1.24],
+  [570, 566, 166, 181, 659, 688, 1.27],
+]
+const range = (a, b) => a + Math.random() * (b - a)
+const smooth = (t) => t * t * (3 - 2 * t)
+const clamp = (t) => Math.max(0, Math.min(1, t))
+const lerp = (a, b, t) => a + (b - a) * t
 
-export function rockDove(hero) {
+// Outlines follow the actual shaft, moulding and plinth in each view.
+const masonry = [
+  [
+    [-0.019, 0],
+    [-0.019, 0.496],
+    [-0.022, 0.501],
+    [-0.02, 0.511],
+    [-0.024, 0.519],
+    [-0.024, 0.526],
+    [-0.031, 0.526],
+    [-0.031, 0.543],
+    [0.031, 0.543],
+    [0.031, 0.526],
+    [0.025, 0.526],
+    [0.025, 0.518],
+    [0.021, 0.512],
+    [0.023, 0.5],
+    [0.019, 0.495],
+    [0.019, 0],
+  ],
+  [
+    [-0.025, 0],
+    [-0.025, 0.316],
+    [-0.031, 0.321],
+    [-0.028, 0.324],
+    [-0.035, 0.327],
+    [-0.04, 0.328],
+    [-0.04, 0.335],
+    [0.04, 0.335],
+    [0.04, 0.328],
+    [0.035, 0.327],
+    [0.028, 0.324],
+    [0.03, 0.321],
+    [0.025, 0.317],
+    [0.025, 0],
+  ],
+]
+
+export function rockDove(hero, atlas) {
   const sprite = document.createElement('canvas')
   sprite.className = 'dove ready'
   sprite.setAttribute('aria-hidden', 'true')
-  sprite.width = 320
-  sprite.height = 200
+  sprite.width = 384
+  sprite.height = 320
   hero.append(sprite)
   const g = sprite.getContext('2d')
-  const gradient = (...colors) => {
-    const paint = g.createLinearGradient(0, -57, 0, -7)
-    colors.forEach((color, i) => paint.addColorStop(i / (colors.length - 1), color))
-    return paint
-  }
-  const feathers = gradient('#ffdfaa', '#988776', '#676361', '#342a25')
-  const mantle = gradient('#ddbc8b', '#65574a', '#404644', '#2b211c')
-  const head = g.createLinearGradient(0, -9, 0, 5)
-  head.addColorStop(0, '#b59873')
-  head.addColorStop(0.27, '#625852')
-  head.addColorStop(1, '#413d38')
-  const wing = g.createLinearGradient(0, -12, 0, 10)
-  wing.addColorStop(0, '#cbb092')
-  wing.addColorStop(0.44, '#817973')
-  wing.addColorStop(1, '#413831')
-  function oval(x, y, rx, ry, color, angle = 0) {
-    g.beginPath()
-    g.ellipse(x, y, rx, ry, angle, 0, tau)
-    g.fillStyle = color
-    g.fill()
-  }
-  function shape(data, color) {
-    g.fillStyle = color
-    g.fill(new Path2D(data))
-  }
+  g.imageSmoothingQuality = 'high'
+  const shadow = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+  shadow.addColorStop(0, '#160d05e0')
+  shadow.addColorStop(1, '#26140200')
 
-  let position = between(0.15, 0.84)
-  let heading = Math.random() < 0.5 ? 0 : Math.PI
-  let lane, left, unit
-  let action = { kind: 'rest', start: 0, duration: between(1.7, 6) }
+  let tall, width, height, originX, originY, centre, extent, bird
+  let track = (Math.random() < 0.5 ? -1 : 1) * range(0.64, 0.84)
+  let face = -Math.sign(track)
+  let near = Math.random() < 0.42 ? 1 : 0
+  let lastFlight = 0
+  let drawnRest = false
+  let action = { kind: 'rest', start: 0, duration: range(1.8, 4.5) }
+  let nextWalk = range(3, 7)
+  let departure = range(19, 42)
+  let stepsBeforeHop = Math.random() < 0.56 ? 1 : 2
+  function fit(portrait, crop) {
+    drawnRest = false
+    tall = portrait
+    width = hero.clientWidth / crop[0]
+    height = hero.clientHeight / crop[1]
+    originX = width * crop[2]
+    originY = height * crop[3]
+    centre = tall ? 0.702 : 0.783
+    extent = tall ? 0.096 : 0.074
+    bird = width * (tall ? 0.042 : 0.0168)
+    sprite.style.width = bird * 3.4 + 'px'
+  }
   function choose(time) {
-    const roll = Math.random()
-    const sign = Math.cos(heading)
-    const space = heading ? position : 1 - position
-    const next = { start: time, kind: 'rest', duration: between(2, 8) }
-    if (roll < (action.kind === 'rest' ? 0.48 : 0.36)) {
-      next.kind = 'look'
-      next.angle = between(-0.34, 0.53)
-      next.duration = between(0.55, 1.85)
-    } else if (roll < 0.6) {
-      next.kind = 'peck'
-      next.duration = between(0.57, 0.83)
-    } else if (roll < 0.87 && action.kind !== 'walk') {
-      if (space < 0.18 || (action.kind !== 'turn' && Math.random() < 0.24)) {
-        next.kind = 'turn'
-        next.duration = between(0.6, 1.12)
-        next.from = heading
-        heading = Math.PI - heading
-      } else {
-        next.kind = 'walk'
-        next.steps = Math.min(Math.floor(space / 0.052), Math.floor(between(2, 6)))
-        next.duration = next.steps * between(0.33, 0.51)
-        next.from = position
-        position += sign * next.steps * between(0.034, 0.052)
+    const previous = action.kind
+    function start(kind, duration, props) {
+      action = { kind, duration, start: time, ...props }
+    }
+    if (previous === 'leave') {
+      lastFlight = time
+      return start('away', range(8, 24))
+    }
+    if (previous === 'away') {
+      track = (Math.random() < 0.5 ? -1 : 1) * range(0.65, 0.86)
+      near = Math.random() < 0.5 ? 0 : 1
+      face = -Math.sign(track)
+      departure = time + range(32, 72)
+      nextWalk = time + range(5, 10)
+      return start('land', range(1.45, 2.14), { arc: range(0.75, 1.1) })
+    }
+    if (previous === 'land' || previous === 'hop' || previous === 'walk') {
+      return start('rest', range(1.35, 4.25))
+    }
+    if (previous === 'turn') face = -face
+    if (time > departure && time - lastFlight > 15) {
+      if (face !== Math.sign(track)) return start('turn', range(0.38, 0.65))
+      return start('leave', range(1.34, 2.06), { arc: range(0.78, 1.18) })
+    }
+    if (time >= nextWalk) {
+      if (face === Math.sign(track)) return start('turn', range(0.47, 0.75))
+      if (stepsBeforeHop <= 0) {
+        stepsBeforeHop = 1 + Math.floor(Math.random() * 3)
+        const from = near
+        near = 1 - near
+        nextWalk = time + range(3, 9)
+        return start('hop', 0.62, { from })
       }
-    } else if (Math.random() < 0.38) next.duration = between(9, 24)
-    action = next
+      // Never stop inside the stone. Alternate the upper terrace with
+      // the step in front, preserving the correct occlusion on each pass.
+      const from = track
+      track = face * range(0.66, 0.94)
+      const steps = Math.max(
+        4,
+        Math.round((Math.abs(track - from) * extent * width) / (bird * 0.36)),
+      )
+      const duration = steps * range(0.2, 0.29)
+      nextWalk = time + duration + range(7, 19)
+      stepsBeforeHop--
+      return start('walk', duration, { from, steps })
+    }
+    if (previous !== 'rest') return start('rest', range(1.8, 5.4))
+    const pick = Math.random()
+    if (pick < 0.36) return start('peck', range(0.58, 0.86))
+    if (pick < 0.55) return start('preen', range(1.7, 3.6))
+    return start('look', range(0.73, 1.75))
   }
 
   function draw(time) {
-    if (time - action.start >= action.duration) choose(time)
-    const { kind, start, duration, steps, from, angle } = action
-    const t = (time - start) / duration
-    const progress = kind === 'walk' ? t * steps : 0
-    const yaw = kind === 'turn' ? from + (heading - from) * ease(t) : heading
-    const face = Math.cos(yaw)
-    const side = Math.abs(face)
-    const walk = Math.sin(Math.PI * progress)
-    const nod = kind === 'peck' ? Math.sin(Math.PI * t) ** 3 : 0
-    const look = kind === 'look' ? angle * ease(Math.min(1, t * 6, (1 - t) * 4)) : 0
-    const x = kind === 'walk' ? from + (position - from) * t : position
-    sprite.style.left = left + lane * x + 'px'
-    g.setTransform(1, 0, 0, 1, 0, 0)
-    g.clearRect(0, 0, 320, 200)
-    g.setTransform(2, 0, 0, 2, 160, 160)
-    oval(-15, 0, 46, 3, '#1a100c40')
-    oval(-3, -1, 19, 2.5, '#190e08ac')
-    g.scale(face < 0 ? -1 : 1, 1)
-    // Hold the bearing foot on the step as the other foot swings through.
-    const stride = steps ? (Math.abs(position - from) * lane) / (steps * unit) : 0
-    const step = Math.floor(progress)
-    const phase = progress - step
-    for (const s of [-1, 1]) {
-      const moving = s < 0 === (step % 2 === 0)
-      const reach = (k) => (k === 0 || k === steps ? 5 : stride / 2)
-      const slide = moving
-        ? ease(phase) * (reach(step) + stride + reach(step + 1)) - reach(step)
-        : reach(step)
-      const foot = stride ? slide - stride * phase : s * 5
-      const lift = moving ? Math.abs(walk) * 5.5 : 0
-      g.strokeStyle = '#623720'
-      g.lineWidth = 2.7
-      g.beginPath()
-      g.moveTo(s * 5, -16)
-      g.lineTo(foot, -1 - lift)
-      g.lineTo(foot + 6, -1 - lift)
-      g.stroke()
+    if (time >= action.start + action.duration) choose(time)
+    const { kind, duration, start, from, steps, arc } = action
+    const t = clamp((time - start) / duration)
+    // Most of the time the bird is either perched or out of frame.
+    // Reuse the previous exposure in both cases.
+    const still = kind === 'rest' || kind === 'away'
+    if (still && drawnRest === action) return
+    drawnRest = still ? action : null
+    const ctx = g
+    if (kind === 'away') {
+      ctx.clearRect(0, 0, 384, 320)
+      return
     }
-    g.translate(0, -1.3 * walk * walk - 0.36 * Math.sin(time * 2.1) + nod * 3)
-    // Tail and folded barred wing foreshorten when the bird turns.
-    g.save()
-    g.translate(0, -21)
-    g.scale(0.1 + 0.9 * side, 1)
-    g.rotate(0.33 * nod)
-    shape('M-9 -8 L-53 7 L-48 12 L-8 5Z', '#3a322c')
-    g.restore()
-    oval(0, -22, 16 + 9 * side, 15, feathers, -0.25 * side + 0.46 * nod)
-    const bob = 3 * Math.sin(tau * progress)
-    const hx = (19 + bob + 14 * nod - 4 * look) * side
-    const hy = -47 + 31 * nod + look * 5
-    g.save()
-    g.translate(12 * side, -27)
-    g.rotate(Math.atan2(hx - 12 * side, -27 - hy))
-    shape('M-14 4 Q-10 -10 -7 -21 L7 -21 Q14 -3 9 8 Q-4 19 -14 4', mantle)
-    g.restore()
-    g.save()
-    g.translate(hx, hy)
-    g.rotate(look + nod * 0.78)
-    g.scale(0.86 + 0.14 * side, 1)
-    g.save()
-    g.scale(side, 1)
-    shape('M5 -2 Q15 -2 19 4 L4 3Z', '#302219')
-    g.restore()
-    oval(0, 0, 9.1, 8.8, head)
-    oval(3, -1, 1.85, 1.85, '#c28446')
-    oval(3, -1, 1.26, 1.26, '#160e09')
-    g.restore()
-    g.save()
-    g.translate(0, -22)
-    g.scale(Math.max(0.1, side), 1)
-    g.rotate(0.32 * nod)
-    shape('M12 -9 Q-4 -19 -24 -4 L-40 9 Q-13 9 6 4 Q16 0 12 -9', wing)
-    shape('M-22 -6 L-15 7 L-20 7 L-26 -3Z M-15 -9 L-8 6 L-12 6 L-19 -8Z', '#463930')
-    shape('M-26 -2 Q-4 -19 11 -9 Q-4 -15 -26 -2', '#edc18a')
-    g.restore()
-  }
+    let x = track,
+      z = near,
+      lift = 0,
+      heading = face,
+      size = 1,
+      opacity = 1
+    let frame = 0,
+      alt = 0,
+      blend = 0
+    function posesAt(sequence, phase, wrapping = false) {
+      const k = Math.floor(phase)
+      const index = (i) => (wrapping ? i % sequence.length : Math.min(i, sequence.length - 1))
+      frame = sequence[index(k)]
+      alt = sequence[index(k + 1)]
+      blend = smooth(clamp((phase - k - 0.48) / 0.52))
+    }
+    if (kind === 'walk') {
+      const phase = t * steps
+      x = lerp(from, track, t)
+      lift = 0.018 * Math.abs(Math.sin(phase * Math.PI))
+      posesAt([5, 4, 5, 6], phase * 2, true)
+    } else if (kind === 'turn') {
+      heading = t < 0.5 ? face : -face
+      posesAt([0, 5, 2, 2, 5, 0], t * 5)
+    } else if (kind === 'hop') {
+      z = lerp(from, near, smooth(t))
+      lift = 0.68 * 4 * t * (1 - t)
+      posesAt([0, 8, 8, 8, 5, 0], t * 5)
+    } else if (kind === 'peck' || kind === 'look' || kind === 'preen') {
+      const middle = kind === 'look' ? 2 : kind === 'preen' ? 1 : 7
+      frame = 0
+      alt = middle
+      blend = smooth(clamp(Math.min(t, 1 - t) * duration * 6))
+    }
+    const flight = kind === 'land' || kind === 'leave'
+    let air = 0
+    if (flight) {
+      const u = kind === 'land' ? 1 - t : t
+      const f = clamp((u - 0.12) / 0.88)
+      air = smooth(clamp((u - 0.09) / 0.13))
+      x +=
+        Math.sign(track) *
+        (track < 0 ? (tall ? 8.4 : 9.2) : tall ? 4.4 : 3.5) *
+        f *
+        f *
+        (1.38 - 0.38 * f)
+      size = 1 + 0.15 * Math.sin(f * Math.PI) - 0.55 * f * f
+      lift = (tall ? 6.5 : 8.2) * arc * f * (1.28 - 0.28 * f)
+      if (u < 0.19) posesAt([0, 8, 8, kind === 'land' ? 15 : 9], (u / 0.19) * 3)
+      else if (kind === 'land' && u < 0.33) frame = 15
+      else {
+        const phase = (time - start) * wingRate(arc)
+        posesAt([12, 9, 10, 14, 11, 13, 10, 9], phase, true)
+        lift += 0.044 * Math.sin((phase * Math.PI) / 4)
+      }
+      opacity = 1 - smooth(clamp((f - 0.9) / 0.1))
+    }
+    const px = centre + extent * x
+    const floor = tall
+      ? lerp(0.333 - 0.00065 * x, 0.3428 - 0.00035 * x, z)
+      : lerp(0.5405 - 0.002 * x, 0.5695 - 0.00065 * x, z)
+    const scale = (0.92 + 0.16 * z) * size
+    const left = px * width - originX
+    const top = floor * height - originY - lift * bird
+    // Move a small, high-density drawing surface, keeping its texture
+    // at native device resolution even during takeoff.
+    const unit = 384 / (bird * 3.4)
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, 384, 320)
+    sprite.style.left = left + 'px'
+    sprite.style.top = top + 'px'
+    ctx.save()
+    ctx.translate(192, 256)
+    if (z < 0.46 && !flight && Math.abs(x) < 0.86) {
+      ctx.beginPath()
+      ctx.rect(-192, -256, 384, 320)
+      for (const [i, [cx, cy]] of masonry[Number(tall)].entries()) {
+        const dx = (centre + cx - px) * width * unit
+        const dy = (cy * height - originY - top) * unit
+        if (i === 0) ctx.moveTo(dx, dy)
+        else ctx.lineTo(dx, dy)
+      }
+      ctx.closePath()
+      ctx.clip('evenodd')
+    }
+    if (lift < 0.9) {
+      ctx.save()
+      ctx.translate(-21, lift * bird * unit)
+      ctx.scale(88 * scale, 7 * scale)
+      ctx.globalAlpha = (1 - lift / 0.9) * 0.92
+      ctx.fillStyle = shadow
+      ctx.fillRect(-1, -1, 2, 2)
+      ctx.restore()
+    }
+    ctx.scale((heading * scale * 384) / (3.4 * 162), (scale * 384) / (3.4 * 162))
 
-  function fit(tall, crop) {
-    const [sx, sy, ox, oy] = crop
-    const scale = hero.clientWidth / sx
-    lane = (tall ? 0.234 : 0.165) * scale
-    left = ((tall ? 0.592 : 0.693) - ox) * scale
-    const width = scale * (tall ? 0.083 : 0.042)
-    unit = width / 160
-    sprite.style.width = width + 'px'
-    sprite.style.top = (((tall ? 0.331 : 0.542) - oy) / sy) * 100 + '%'
+    // Blend only adjacent photographic exposures; no body stretching.
+    sprite.style.filter =
+      'sepia(51%) saturate(94%) contrast(87%) brightness(' +
+      (0.79 + 0.1 * z + 0.14 * air) +
+      ') blur(' +
+      Math.max(0.24, bird * 0.017) +
+      'px)'
+    function expose(index, weight) {
+      if (weight <= 0) return
+      const [sx, sy, w, h, ax, ay, m] = poses[index]
+      ctx.globalAlpha = opacity * weight
+      ctx.drawImage(
+        atlas,
+        sx,
+        sy,
+        w,
+        h,
+        (sx - ax) * m,
+        (sy - ay) * m - (index >= 9 ? 81 : 0),
+        w * m,
+        h * m,
+      )
+    }
+    expose(frame, 1 - blend)
+    if (blend > 0) {
+      ctx.globalCompositeOperation = 'lighter'
+      expose(alt, blend)
+    }
+    ctx.restore()
   }
   return { draw, fit }
+}
+
+// About four wingbeats per second, varying with the flight path.
+function wingRate(arc) {
+  return 30 + 6 * (arc - 1)
 }
