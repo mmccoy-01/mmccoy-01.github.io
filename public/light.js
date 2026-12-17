@@ -1,3 +1,4 @@
+import { bannerGLSL } from './banner.js'
 import { airGLSL } from './air.js'
 import { reservoir, side, waveGLSL } from './water.js'
 
@@ -28,6 +29,7 @@ float hash(vec2 p) {
 }
 
 ${airGLSL}
+${bannerGLSL}
 float clearArea(vec2 p, vec2 center, vec2 radius) {
   return smoothstep(.90,1.08,length((p-center)/radius));
 }
@@ -66,22 +68,23 @@ float poolMask(vec2 p) {
 // A deep-water wave's angular frequency scales with the square root of
 // its wavenumber. Sum the analytic surface derivatives across wind directions.
 vec2 wind(vec2 p, vec2 heading, float k, float strength, float phase) {
-  return heading*strength*cos(dot(p,heading)*k - clock*sqrt(1.45*k) + phase);
+  return heading*strength*cos(dot(p,heading)*k - clock*.24*sqrt(1.45*k) + phase);
 }
 
-vec3 pool(vec2 p, vec3 base, float sun) {
+vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float aspect = camera.x;
   float horizon = camera.y;
   float focal = camera.z;
   vec2 uv = surfaceUV(p,aspect,horizon,focal);
   vec2 world = (uv-vec2(.5,0.))*9.;
   vec2 pulse = wake(waveField,uv);
-  vec2 slope = wind(world,vec2(.38,.925),11.,.008,.9)
-             + wind(world,vec2(-.23,.973),19.,.009,1.9)
-             + wind(world,vec2(.68,.733),29.,.004,3.5)
-             + wind(world,vec2(-.744,.669),46.,.003,5.15)
-             + wind(world,vec2(.09,.996),57.,.003,1.3);
-  slope += .135*pulse;
+  vec2 slope = wind(world,vec2(.38,.925),11.,.0017,.9)
+             + wind(world,vec2(-.23,.973),19.,.0014,1.9)
+             + wind(world,vec2(.68,.733),29.,.00065,3.5)
+             + wind(world,vec2(-.744,.669),46.,.00032,5.15)
+             + wind(world,vec2(.09,.996),57.,.00018,1.3);
+  // Bound reflection travel even where multiple wave fronts meet.
+  slope += .024*pulse/(1.+2.*length(pulse));
   vec3 eyeRay = normalize(vec3((p.x-.5)*aspect,horizon-p.y,focal));
   vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
   vec3 reflected = reflect(eyeRay,normal);
@@ -98,12 +101,17 @@ vec3 pool(vec2 p, vec3 base, float sun) {
   vec3 water = mix(base,radiance,.79*valid);
   vec2 arches = vec2(.5+reflectedDir.x/aspect,camera.w-.79*reflectedDir.y);
   vec3 indirect = texture(plate,arches).rgb;
+  // A broken trace of crimson in the reflection, behind the lily pads.
+  vec2 reflectedPoint = vec2(lookup.x,(tall ? .696 : 1.154)-lookup.y);
+  reflectedPoint.x += (.005*sin(p.y*736.+slope.y*190.)+.002*sin(p.y*1310.))/aspect;
+  vec3 cloth = vexillum(water,reflectedPoint,aspect,standard,clock,pixel*2.);
+  water = mix(water,cloth,.12+.12*fresnel);
   water += (indirect-base)*(.07+.20*fresnel);
   float path = exp(-abs(arches.x-sun)*aspect*18.);
-  float sparkle = smoothstep(.002,.016,slope.y+.003*sin(world.x*37.));
+  float sparkle = smoothstep(.0003,.0045,slope.y+.001*sin(world.x*37.));
   float ridge = max(0.,pulse.y-.2*pulse.x);
-  water += vec3(1.,.72,.32)*(.48*path*sparkle+ridge*.91);
-  water *= 1.+clamp(1.7*pulse.y,-.52,.48);
+  water += vec3(1.,.72,.32)*(.11*path*sparkle+ridge*(.09+.25*path));
+  water *= 1.+clamp(.25*pulse.y,-.08,.08);
   return water;
 }
 
@@ -111,11 +119,13 @@ void main() {
   vec2 p = screen*crop.xy+crop.zw;
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
   vec3 base = texture(plate,p).rgb;
-  vec3 color = base;
+  vec3 standard = tall ? vec3(.619,.215,.036) : vec3(.714,.192,.092);
+  float pixel = fwidth(p.y);
+  vec3 color = vexillum(base,p,camera.x,standard,clock,pixel);
   if(p.y>camera.w-.022) {
     float mask = poolMask(p);
     if(mask<.005 && p.y>camera.w+.085) discard;
-    color = mix(base,pool(p,base,sun.x),mask);
+    color = mix(base,pool(p,base,sun.x,standard,pixel),mask);
   }
   if (p.y<camera.w+.085) {
     // Trace toward the solar disc. The exposed sky and dark stone of the

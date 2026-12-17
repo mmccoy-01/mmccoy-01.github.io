@@ -26,8 +26,9 @@ export function reservoir(canvas, project) {
   }
   let running = false
   let remaining = 0
-  let nextDrop = 0.4
-  let lastPoint = 0
+  let nextDrop = 7 + Math.random() * 6
+  let lastPoint = -Infinity
+  let lastTap = -Infinity
 
   function disturb(x, y, amplitude) {
     const camera = project(x, y)
@@ -39,7 +40,7 @@ export function reservoir(canvas, project) {
       for (let col = Math.floor(u) - 5; col <= u + 5; col++) {
         if (row < 1 || col < 1 || row >= side - 1 || col >= side - 1) continue
         const r2 = (col - u) ** 2 + (row - v) ** 2
-        previous[row * side + col] += amplitude * Math.exp(-r2 / 4.6)
+        previous[row * side + col] += amplitude * Math.exp(-r2 / 6.5)
       }
     }
   }
@@ -47,11 +48,13 @@ export function reservoir(canvas, project) {
   function ripple(event) {
     if (!running || event.target.closest('a,button,input,select,summary')) return
     const tap = event.type === 'pointerdown'
-    if (!tap && event.timeStamp - lastPoint < 64) return
+    // A moving hand leaves a soft wake. Cap the impulse rate for rapid taps.
+    if (event.timeStamp - (tap ? lastTap : lastPoint) < (tap ? 95 : 165)) return
+    if (tap) lastTap = event.timeStamp
     const bounds = canvas.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width
     const y = (event.clientY - bounds.top) / bounds.height
-    disturb(x, y, tap ? 2.6 : event.buttons ? 0.59 : 0.21)
+    disturb(x, y, tap ? 0.095 : event.buttons ? 0.015 : 0.004)
     lastPoint = event.timeStamp
   }
   const hero = canvas.parentElement
@@ -61,11 +64,12 @@ export function reservoir(canvas, project) {
   }
 
   function step() {
-    // Centered second differences. The Courant number stays below 1/sqrt(2).
+    // Each crest crosses a fifth of a cell per tick, about 0.52 m/s.
+    const courant = 0.2
     for (let i = side + 1; i < current.length - side - 1; i++) {
       const h = current[i]
       const laplace = current[i - 1] + current[i + 1] + current[i - side] + current[i + side] - 4 * h
-      previous[i] = h + (h - previous[i] + 0.36 * laplace) * damping[i]
+      previous[i] = h + (h - previous[i] + courant * courant * laplace) * damping[i]
     }
     const swap = previous
     previous = current
@@ -78,16 +82,19 @@ export function reservoir(canvas, project) {
       const tall = matchMedia('(max-aspect-ratio: 9/10)').matches
       const x = 0.39 + 0.55 * Math.random()
       const y = tall ? 0.44 + 0.16 * Math.random() : 0.68 + 0.23 * Math.random()
-      disturb(x, y, 0.38 + 0.43 * Math.random())
-      nextDrop = 1.02 + Math.random() * 2.3
+      disturb(x, y, 0.01 + 0.012 * Math.random())
+      nextDrop = 8 + Math.random() * 9
     }
     while (remaining >= 1 / 60) {
       step()
       remaining -= 1 / 60
     }
     for (let i = side; i < current.length - side; i++) {
-      bytes[2 * i] = Math.max(0, Math.min(255, 128 + 210 * (current[i + 1] - current[i - 1])))
-      bytes[2 * i + 1] = Math.max(0, Math.min(255, 128 + 210 * (current[i + side] - current[i - side])))
+      // Round both signs so a fading ripple settles at exactly neutral.
+      const dx = Math.round(210 * (current[i + 1] - current[i - 1]))
+      const dy = Math.round(210 * (current[i + side] - current[i - side]))
+      bytes[2 * i] = Math.max(0, Math.min(255, 128 + dx))
+      bytes[2 * i + 1] = Math.max(0, Math.min(255, 128 + dy))
     }
   }
   return {

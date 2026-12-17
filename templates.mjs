@@ -132,7 +132,7 @@ export function home(live) {
     `
   <section class="hero" data-scene="${live ? 'live' : 'cinematic'}">
     <picture><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
-      <img fetchpriority="high" src="/courtyard.webp" alt="A pink lotus catches evening light in a colonnaded reflecting pool.">
+      <img fetchpriority="high" src="/courtyard.webp" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
     </picture>
     <canvas aria-hidden="true"></canvas>
     <div class="intro">

@@ -156,7 +156,14 @@ function trees(scene, random) {
   scene.add(new THREE.Mesh(geometry, leaf()))
 }
 
-export function courtyard(scene, random) {
+export function courtyard(scene, random, bust) {
+  // Cut out the marble against both cameras, preserving the pool mask in alpha.
+  const sculpture = new THREE.Mesh(
+    new THREE.PlaneGeometry((2.12 * bust.image.width) / bust.image.height, 2.12),
+    new THREE.MeshBasicMaterial({ map: bust, alphaTest: 0.45 }),
+  )
+  sculpture.position.set(7.05, 1.22, -13.35)
+  scene.add(sculpture)
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(90, 48, 32), landscape()))
   const stone = marble()
   const bay = arcade()

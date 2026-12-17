@@ -17,7 +17,8 @@ export async function mount(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: 'low-power' })
   const scene = new THREE.Scene()
   const random = gardenSeed()
-  courtyard(scene, random)
+  const bust = await new THREE.TextureLoader().loadAsync('/marble.webp')
+  courtyard(scene, random, bust)
   lotus(scene, random)
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 120)
   const waterMask = new THREE.Mesh(
@@ -84,6 +85,12 @@ export async function mount(canvas) {
     uniforms.centre.value = centre
     uniforms.horizon.value = horizon
     uniforms.aspect.value = aspect
+    uniforms.mirrorLine.value = 1 - horizon + eye / (14 * spanY)
+    uniforms.standard.value.set(
+      centre + (2.68 - pan) / (14 * spanX),
+      1 - horizon - (3.41 - eye) / (14 * spanY),
+      0.83 / (14 * spanY),
+    )
     uniforms.sunUV.value.set(centre + 0.326 / spanX, horizon + 0.154 / spanY)
     lastScroll = scroll
   }
@@ -159,6 +166,7 @@ export async function mount(canvas) {
         node.material?.dispose()
         if (node.isInstancedMesh) node.dispose()
       })
+      bust.dispose()
       view.dispose()
       field.dispose()
       waves.dispose()

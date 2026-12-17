@@ -23,6 +23,7 @@ float suspendedDust(vec2 point, float time, float frequency, float blur) {
 }
 
 float scatter(vec2 p, vec2 sun, float width, float rim, float time, float visibility) {
+  time *= .58;
   vec2 delta = (p-sun)*vec2(width,1.);
   float distanceToSun = length(delta);
   float band = 1.-smoothstep(.012,.085,p.y-rim);

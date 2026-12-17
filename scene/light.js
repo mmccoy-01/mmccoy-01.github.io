@@ -1,3 +1,4 @@
+import { bannerGLSL } from '../public/banner.js'
 import { airGLSL } from '../public/air.js'
 import * as THREE from 'three'
 import { waveGLSL } from '../public/water.js'
@@ -70,6 +71,15 @@ export function landscape() {
                 c *= .7+.4*ridge+.22*clouds(angle*56.);
             }
         }
+        // Distant masonry arcade fades into the valley on either side.
+        float top = .097+.018*(angle.x-.4);
+        vec2 bay = vec2(mod(angle.x,.031)-.0155,angle.y-top+.021);
+        float arch = length(vec2(bay.x,max(bay.y,0.)))-.012;
+        float rock = smoothstep(-.0008,.0008,min(arch,top-angle.y));
+        float haze = smoothstep(.036,.070,angle.y)*(1.-smoothstep(.12,.30,abs(angle.x-.4)));
+        vec3 pier = vec3(.41,.325,.25)+.083*noise2(angle*260.);
+        pier += .24*smoothstep(top-.004,top-.001,angle.y);
+        c = mix(c,pier,rock*haze*.67);
         c += vec3(1.,.6,.25)*exp(-radius*5.)*.61;
         c += vec3(1.,.76,.43)*exp(-radius*30.)*.62;
         c += 1.-smoothstep(.018,.020,radius);
@@ -148,6 +158,8 @@ export function pool(view, mirror) {
       horizon: { value: 0 },
       aspect: { value: 1 },
       centre: { value: 0 },
+      standard: { value: new THREE.Vector3() },
+      mirrorLine: { value: 0 },
     },
     vertexShader: `
             varying vec2 tex;
@@ -163,29 +175,36 @@ export function pool(view, mirror) {
             uniform vec2 sunUV;
             ${noise}
             ${airGLSL}
+            ${bannerGLSL}
+            uniform vec3 standard;
+            uniform float mirrorLine;
             void main() {
+                float pixel = fwidth(tex.y);
                 vec4 above = texture2D(sceneTex,tex);
                 vec2 toSun = (sunUV-tex)*vec2(aspect,1.);
                 vec3 c = above.rgb;
                 if(above.a<.999) {
                     float depth = max(.06,horizon-tex.y);
                     vec2 p = vec2((tex.x-centre)*aspect,1.) / depth;
-                    float t = clock*.53;
+                    float t = clock*.115;
                     float a = noise2(p*vec2(2.,4.)+vec2(t,-t));
                     float b = noise2(p*vec2(4.,9.)-vec2(t,t*.63));
                     float r = noise2(p*vec2(6.,14.)+vec2(.3*t,-1.3*t));
                     vec2 slope = vec2(a-b,.78*a+.6*b+.47*r-.925);
                     vec2 point = surfaceUV(vec2(tex.x,1.-tex.y),aspect,1.-horizon,.86);
                     vec2 ripple = wake(waveField,point);
-                    slope += 4.8*ripple;
+                    slope = .38*slope + .64*ripple/(1.+2.*length(ripple));
                     vec2 uv = vec2(tex.x,1.-tex.y) + slope*vec2(.018/aspect,.066);
                     vec3 reflected = texture2D(reflection,uv).rgb;
+                    vec2 inverted = vec2(uv.x,2.*mirrorLine-uv.y);
+                    vec3 cloth = vexillum(reflected,inverted,-aspect,standard,clock,2.*pixel);
+                    reflected = mix(reflected,cloth,.68);
                     vec3 water = reflected*vec3(.82,.82,.77) + vec3(.00,.042,.046);
                     water *= 1.-.63*depth;
                     water += vec3(.012,.029,.039)*r*depth;
                     float shimmer = exp(-abs(toSun.x+slope.x*.25)*21.);
-                    water += vec3(1.,.79,.44) * shimmer * smoothstep(.28,.48,slope.y);
-                    water += vec3(1.,.77,.38)*max(0.,ripple.y)*1.7;
+                    water += vec3(1.,.79,.44) * shimmer * .37 * smoothstep(.12,.24,slope.y);
+                    water += vec3(1.,.77,.38)*max(0.,ripple.y)*(.12+.2*shimmer);
                     c += water*(1.-above.a);
                 }
                 float shafts = 0.;
@@ -196,6 +215,7 @@ export function pool(view, mirror) {
                     shafts += smoothstep(.67,1.,s.g);
                 }
                 vec2 point=vec2(tex.x,1.-tex.y);
+                c = vexillum(c,point,-aspect,standard,clock,pixel);
                 vec2 lightPos=vec2(sunUV.x,1.-sunUV.y);
                 float haze=scatter(point,lightPos,aspect,1.-horizon+.066,clock,shafts/12.);
                 c += vec3(1.,.57,.21)*shafts*.019*exp(-length(toSun)*2.);
