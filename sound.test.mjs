@@ -37,17 +37,15 @@ test('leaving the pool fades only the water and preserves scheduled notes', () =
     destination: node(),
     createGain: () => ({ ...node(), gain: param() }),
     createStereoPanner: () => ({ ...node(), pan: param() }),
-    createOscillator: () => ({
-      ...node(),
-      frequency: param(),
-      start(at) {
-        notes.push(at)
-      },
-      stop() {},
-    }),
     createConvolver: node,
     createBuffer: (_, size) => ({ getChannelData: () => new Float32Array(size) }),
-    createBufferSource: () => ({ ...node(), start() {} }),
+    createBufferSource: () => ({
+      ...node(),
+      playbackRate: param(),
+      start(at) {
+        if (at !== undefined) notes.push(at)
+      },
+    }),
     createBiquadFilter: () => ({ ...node(), frequency: param(), Q: param() }),
   }
   const band = ensemble(ctx, true)

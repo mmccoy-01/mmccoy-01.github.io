@@ -24,6 +24,43 @@ const fragment =
 in vec2 materialUV;
 in float dapple;
 
+uniform sampler2D landscape;
+uniform bool planted;
+// The upper layer contains translucent olive shoots, the lower one the valley.
+// Atmospheric perspective increases from the nearest grove to the bridge.
+vec3 garden(vec2 uv, vec3 sceneColor, float lod) {
+  float bottom = tall ? 450./1266. : 408./700.;
+  if (!planted || uv.y>bottom || uv.y<0. || uv.x<.04 || uv.x>1.) return sceneColor;
+  vec4 layer = textureLod(landscape,vec2(uv.x,uv.y/bottom),lod);
+  vec2 px=uv*(tall ? vec2(600.,1266.) : vec2(1400.,700.));
+  float height=tall ? (px.y-346.)/.61 : px.y-246.;
+  if(height< -89.) {
+    float density = smoothstep(.04,.42,sceneColor.r);
+    vec3 leaf = layer.rgb*vec3(1.22,.99,.62);
+    return sceneColor+(.45+.35*density)*(leaf-sceneColor*layer.a);
+  }
+  float across = tall ? (px.x-455.)/.61 : px.x-1165.;
+  float coverage = smoothstep(-202.,-167.,across)*(1.-smoothstep(69.,92.,across));
+  coverage *= 1.-smoothstep(55.,112.,height);
+  // Retire the low-resolution bridge beneath the new arch openings.
+  // Sample the hazy valley on either side of the old parapet.
+  if(abs(height-6.)<36. && coverage>.01){
+    float band = smoothstep(-22.,-4.,height)*(1.-smoothstep(15.,39.,height));
+    vec2 edge=vec2(uv.x,tall?.273:.351);
+    float span=tall?.012:.037;
+    vec3 distanceLight=mix(textureLod(plate,edge-vec2(0.,span),2.2).rgb,
+                           textureLod(plate,edge+vec2(0.,span),2.2).rgb,
+                           smoothstep(-21.,34.,height));
+    sceneColor=mix(sceneColor,distanceLight,band*coverage*.96);
+  }
+  float grove = smoothstep(2.,70.,height);
+  float pine = smoothstep(48.,61.,across)*(1.-smoothstep(72.,87.,across));
+  float veil = mix(.47,.14,grove)*(1.-pine*.61);
+  vec3 glow = vec3(.98,.692,.396);
+  vec3 colour = mix(layer.rgb*vec3(1.15,1.04,.89),glow*layer.a,veil);
+  float masonry=1.-smoothstep(10.,30.,abs(height-5.));
+  return sceneColor+coverage*min(.97,.6+.26*pine+.28*masonry)*(colour-sceneColor*layer.a);
+}
 uniform sampler2D stone;
 uniform bool built;
 uniform float zoom;
@@ -132,15 +169,32 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float valid = poolMask(lookup);
   vec3 radiance = textureLod(plate,lookup,0.).rgb;
   vec3 water = mix(base,radiance,.93*valid);
-  vec2 arches = vec2(.5+reflectedDir.x/aspect,camera.w-.79*reflectedDir.y);
-  vec3 indirect = texture(plate,arches).rgb;
-  // A broken trace of crimson in the reflection, behind the lily pads.
-  vec2 reflectedPoint = vec2(lookup.x,(tall ? .696 : 1.154)-lookup.y);
-  reflectedPoint.x += (.005*sin(p.y*736.+slope.y*190.)+.002*sin(p.y*1310.))/aspect;
-  vec3 cloth = vexillum(water,reflectedPoint,aspect,standard,clock,pixel*2.);
-  water = mix(water,cloth,.12+.12*fresnel);
-  water += (indirect-base)*(.036+.09*fresnel);
-  float path = exp(-abs(arches.x-sun)*aspect*18.);
+  // Reflect the very same environment used above the terrace. A small,
+  // irregular spread of surface normals breaks the image along grazing rays.
+  vec2 mirrored = vec2(lookup.x,(tall ? .703 : 1.17)-lookup.y);
+  vec2 facets = uv * vec2(9.,69.);
+  float capillary = airNoise(facets+vec2(-clock*.19,clock*.37))-.5;
+  float broken = capillary+.37*(airNoise(facets*vec2(.49,2.03)-clock*.29)-.5);
+  mirrored += vec2((.011*broken+wind.x*1.45)/aspect, .009*broken+wind.y*1.71);
+  float lod = 1.64+.76*abs(broken);
+  vec3 environment = textureLod(plate,mirrored,lod).rgb;
+  environment = garden(mirrored,environment,lod+.78);
+  if (built) {
+    float depth=tall ? 450./1266. : 408./700.;
+    vec4 column=textureLod(stone,mirrored/vec2(1.,depth),lod);
+    float visibility=smoothstep(tall?.23:.45,tall?.54:.67,p.x);
+    environment+=visibility*(column.rgb-column.a*environment);
+  }
+  vec3 cloth = vexillum(environment,mirrored,aspect,standard,clock,pixel*2.);
+  float energy = smoothstep(.04,.14,mirrored.y)*(1.-smoothstep(.23,.46,p.y-camera.w));
+  vec3 tint=vec3(.80,.82,.74);
+  water += energy*(.085+.24*fresnel)*(environment*tint-base);
+  water += energy*(.16+.15*fresnel)*(cloth-environment);
+  float path = exp(-abs(mirrored.x-sun)*aspect*19.);
+  // Low sun glints only on facets that face the disc.
+  float stripe = exp(-abs(mirrored.x-sun)*aspect*74.);
+  float fleck = smoothstep(.16,.45,broken+wind.y*52.);
+  water+=vec3(.25,.154,.061)*stripe*fleck*energy;
   float ridge = dot(pulse*.67 + wind*14.,normalize(vec2(.43,1.)));
   // Tight moving highlights appear only on facets turned toward the
   // open sky. The opposite slope sees the dark cypresses.
@@ -155,6 +209,7 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
 
 void main() {
   vec2 p = screen*crop.xy+crop.zw;
+  float pixel=fwidth(p.y);
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
   vec3 base = texture(plate,materialUV).rgb*(1.+dapple);
   if (zoom>1.01) {
@@ -162,9 +217,11 @@ void main() {
     vec3 soft = textureLod(plate,materialUV,1.).rgb;
     base += clamp((base-soft)*min(.52,(zoom-1.)*.4),vec3(-.052),vec3(.052));
   }
+  float level=max(0.,log2(pixel*(tall?5064.:1400.)));
+  base = garden(materialUV,base,level);
   base = colonnade(materialUV,sun,base);
   vec3 standard = tall ? vec3(.617,.216,.035) : vec3(.710,.194,.087);
-  float pixel = fwidth(p.y);
+
   vec3 color = vexillum(base,p,camera.x,standard,clock,pixel);
   if(p.y>camera.w-.022) {
     float mask = poolMask(p);
@@ -185,8 +242,8 @@ void main() {
     // photograph define the openings that illuminate each ray.
     vec2 delta = (p-sun)*vec2(camera.x,1.);
     float visible = 0.;
-    for(int i=0;i<9;i++) {
-      vec2 sampleUV=mix(p,sun,.19+.085*float(i));
+    for(int i=0;i<6;i++) {
+      vec2 sampleUV=mix(p,sun,.19+.136*float(i));
       vec3 incident=texture(plate,sampleUV).rgb;
       visible+=smoothstep(.37,.85,incident.r*.55+incident.g*.45);
     }
@@ -210,9 +267,9 @@ void main() {
     }
     float lightThrough = .55*canopyLight(delta,clock)+.45*through*.25;
     color *= 1.+filterWeight*(lightThrough-.5)*.23;
-    float haze=scatter(p,sun,camera.x,camera.w,clock,visible/9.);
+    float haze=scatter(p,sun,camera.x,camera.w,clock,visible/6.);
     haze *= .77+.46*lightThrough;
-    float glow=(.048+.016*visible/9.)*exp(-length(delta)*15.);
+    float glow=(.048+.016*visible/6.)*exp(-length(delta)*15.);
     color=mix(color,vec3(1.,.817,.52),haze*(1.-base.g*.7));
     color+=vec3(1.,.63,.31)*glow;
   }
@@ -278,6 +335,9 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.generateMipmap(gl.TEXTURE_2D)
   }
   if (hybrid && !near) {
+    bind(3, 'landscape', gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     bind(2, 'stone', gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
@@ -350,6 +410,30 @@ export async function mount(canvas, near = false, hybrid = false) {
     render()
   }
 
+  let grovePath
+  async function plant(tall) {
+    if (!hybrid || near) return
+    const path = tall ? '/grove-tall.webp' : '/grove.webp'
+    if (grovePath === path) return
+    grovePath = path
+    gl.uniform1i(location('planted'), 0)
+    const layer = new Image()
+    layer.src = path
+    try {
+      await layer.decode()
+    } catch {
+      return
+    }
+    if (grovePath !== path) return
+    gl.activeTexture(gl.TEXTURE3)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.uniform1i(location('planted'), 1)
+    render()
+  }
   function resize() {
     frameRequest = 0
     const host = canvas.parentElement
@@ -387,6 +471,7 @@ export async function mount(canvas, near = false, hybrid = false) {
     trees?.fit(tall)
     dove?.fit(tall, crop)
     setStone(tall, zoom)
+    plant(tall)
     render()
   }
 

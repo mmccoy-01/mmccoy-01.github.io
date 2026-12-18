@@ -1,3 +1,4 @@
+import { terraceBreeze } from './public/terrace.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hangingCloth } from './public/banner.js'
@@ -97,4 +98,17 @@ test('a still visitor sees continuous water before any automatic drops', () => {
   for (let i = 0; i < 300; i++) pool.advance(1 / 60)
   assert(pool.impacts.every((v) => v === 0))
   pool.dispose()
+})
+
+test('silk lags the branch and both remain bounded in the breeze', () => {
+  const sample = terraceBreeze()
+  let peak = 0,
+    lag = 0
+  for (let i = 0; i < 7200; i++) {
+    const [ribbon, leaves, flutter] = sample(1 / 30)
+    assert(Math.abs(ribbon) < 1.62 && Math.abs(leaves) < 1.62 && Math.abs(flutter) < 0.55)
+    peak = Math.max(peak, leaves)
+    lag = Math.max(lag, Math.abs(ribbon - leaves))
+  }
+  assert(peak > 0.46 && lag > 0.04)
 })

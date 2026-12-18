@@ -372,3 +372,11 @@ body:has(.jacket) header {
     opacity: 0.91;
   }
 }
+
+.jacket-art .breeze {
+  position: absolute;
+  inset: 0;
+}
+.jacket-art .breeze[hidden] {
+  display: none;
+}

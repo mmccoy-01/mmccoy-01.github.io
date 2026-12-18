@@ -1,90 +1,85 @@
-// A quiet miniature in D, played on the Web Audio clock. The bass and
-// inner voices move independently of the right-hand phrases.
-const harmony = {
-  D: [38, 57, 62, 66, 69, 74, 76],
-  Bm: [35, 54, 62, 66, 69, 73, 74],
-  G: [43, 55, 59, 62, 69, 71, 74],
-  A: [45, 52, 61, 64, 69, 71, 76],
-  Em: [40, 55, 59, 64, 67, 71, 74],
-  FsharpMinor: [42, 54, 61, 64, 69, 73, 76],
-}
-const passages = [
-  ['D', 'G', 'Bm', 'A'],
-  ['D', 'FsharpMinor', 'G', 'Em'],
-  ['Bm', 'G', 'D', 'A'],
-  ['G', 'D', 'Em', 'A'],
-  ['Bm', 'FsharpMinor', 'Em', 'G'],
-  ['D', 'A', 'Bm', 'G'],
-]
-// Offsets in beats and scale positions within each voicing.
+// Original modal phrases for one plucked harp, with the lower strings
+// allowed to ring into the next phrase. Recorded notes are six seconds apart.
+const roots = [38, 41, 45, 48, 52, 55, 59, 62, 65, 69, 72]
+const choose = (list) => list[Math.floor(Math.random() * list.length)]
 const phrases = [
   [
-    [0, 4],
-    [1.5, 5],
-    [2.5, 3],
-    [5.5, 2],
+    [0, 62],
+    [1.7, 65],
+    [2.65, 67],
+    [4, 69],
+    [7.6, 64],
   ],
   [
-    [1, 3],
-    [3.5, 4],
-    [4, 3],
-    [5, 2],
+    [0.25, 69],
+    [1.5, 67],
+    [3.1, 62],
+    [6.5, 57],
   ],
   [
-    [0.5, 2],
-    [2.5, 4],
-    [3.5, 5],
-    [6, 4],
+    [0.6, 60],
+    [2.2, 62],
+    [4.4, 69],
+    [5.3, 67],
+    [7, 65],
   ],
   [
-    [1.5, 5],
-    [2, 6],
-    [3, 4],
-    [4.5, 3],
+    [0, 57],
+    [2.3, 62],
+    [4.9, 64],
+    [5.65, 65],
+    [7.3, 62],
   ],
   [
-    [0, 3],
-    [2, 2],
-    [4.5, 4],
+    [1.3, 67],
+    [3, 69],
+    [4.7, 72],
+    [7.4, 67],
   ],
   [
-    [2, 4],
-    [5.5, 3],
+    [1.4, 65],
+    [3.65, 62],
+    [6.8, 57],
+  ],
+  [
+    [0.5, 69],
+    [2.9, 64],
+    [5, 62],
   ],
 ]
-const choose = (options) => options[Math.floor(Math.random() * options.length)]
-
 export function* score() {
-  let passage,
-    last,
-    beat = 1.09
-  for (let section = 0; ; section++) {
-    passage = section ? choose(passages.filter((p) => p !== passage)) : passages[0]
+  let last
+  for (let passage = 0; ; passage++) {
+    const journey = choose([
+      [38, 48, 43, 38],
+      [38, 41, 48, 45],
+      [38, 43, 48, 38],
+      [38, 45, 41, 43],
+    ])
     for (let bar = 0; bar < 4; bar++) {
-      const chord = harmony[passage[bar]]
-      const breathe = bar === 3 ? 0.32 + Math.random() * 0.54 : 0
-      beat = 0.72 * beat + 0.28 * (1 + Math.random() * 0.23)
-      const notes = [
-        [0, chord[0], 0.57],
-        [0.69 * beat, chord[1], 0.42],
-        [1.48 * beat, chord[2], 0.29],
-      ]
-      if (Math.random() < 0.77) notes.push([(3.7 + Math.random() * 0.6) * beat, chord[2], 0.31])
-      const phrase =
-        section % 3 === 0 && bar === 0 ? phrases[0] : choose(phrases.filter((p) => p !== last))
+      const root = journey[bar]
+      const opening = bar === 0 && passage % 3 === 0
+      const phrase = opening ? phrases[0] : choose(phrases.filter((p) => p !== last))
       last = phrase
-      if (bar !== 3 || Math.random() > 0.36) {
-        for (const [offset, degree] of phrase) {
-          notes.push([
-            offset * beat + 0.05 + Math.random() * 0.046,
-            chord[degree],
-            0.55 + Math.random() * 0.22,
-          ])
-        }
-      }
-      yield { notes, duration: beat * 8 + breathe }
+      const pulse = 0.89 + Math.random() * 0.15
+      const notes = [
+        [0, root, 0.49],
+        [0.14 + Math.random() * 0.34, root + 7, 0.31],
+      ]
+      if (bar !== 3 || Math.random() < 0.51) {
+        for (const [t, key] of phrase)
+          notes.push([0.6 + t * pulse + Math.random() * 0.09, key, 0.42 + Math.random() * 0.21])
+      } else notes.push([3.1, 62, 0.34])
+      if (Math.random() < 0.64) notes.push([4.4 + Math.random(), root + 12, 0.26])
+      yield { notes, duration: 9.25 + Math.random() * 1.35 }
     }
   }
+}
+
+export async function strings(ctx) {
+  const response = await fetch('/lyre.mp3')
+  if (!response.ok) throw Error('Harp unavailable')
+  return ctx.decodeAudioData(await response.arrayBuffer())
 }
 
 function noise(context, seconds, rate = context.sampleRate) {
@@ -112,7 +107,7 @@ function filter(ctx, output, type, hz) {
   return node
 }
 
-function piano(ctx, output) {
+function harp(ctx, output, bank) {
   const keys = gain(ctx, output, 0.78)
   // A diffuse stone room. Reflections decay continuously across page turns.
   const hall = ctx.createConvolver()
@@ -121,63 +116,33 @@ function piano(ctx, output) {
     const samples = impulse.getChannelData(ch)
     for (let i = 0; i < samples.length; i++) {
       const t = i / ctx.sampleRate
-      samples[i] *= Math.min(1, Math.max(0, (t - 0.026) * 32)) * Math.exp(-1.91 * t)
+      samples[i] *= Math.min(1, Math.max(0, (t - 0.026) * 32)) * Math.exp(-1.43 * t)
     }
   }
   hall.buffer = impulse
-  hall.connect(filter(ctx, gain(ctx, output, 0.37), 'lowpass', 2600))
+  hall.connect(filter(ctx, gain(ctx, output, 0.53), 'lowpass', 2600))
   keys.connect(hall)
-  const felt = noise(ctx, 0.104)
-  const action = filter(ctx, keys, 'lowpass', 1750)
-  const casing = filter(ctx, keys, 'bandpass', 381)
+  const soundboard = filter(ctx, keys, 'lowpass', 4500)
   return (start, midi, velocity) => {
-    const frequency = 440 * 2 ** ((midi - 69) / 12)
+    const index = roots.reduce(
+      (a, v, i) => (Math.abs(v - midi) < Math.abs(roots[a] - midi) ? i : a),
+      0,
+    )
+    const voice = ctx.createBufferSource()
+    voice.buffer = bank
+    const rate = 2 ** ((midi - roots[index]) / 12)
+    voice.playbackRate.value = rate
     const pan = ctx.createStereoPanner()
-    pan.pan.value = (midi - 59) * 0.014
-    pan.connect(keys)
-    const power = velocity * (midi < 48 ? 0.048 : 0.06)
-    // Attack, body and after-ring. A slightly mistuned partner string
-    // shares energy with the fundamental. The high modes decay much faster.
-    for (const [partial, weight, decay] of [
-      [1, 0.82, 1.52],
-      [1.0013, 0.34, 2.2],
-      [2, 0.61, 0.96],
-      [3, 0.31, 0.61],
-      [4, 0.19, 0.34],
-      [5, 0.103, 0.24],
-      [6, 0.079, 0.17],
-      [7, 0.041, 0.128],
-      [9, 0.027, 0.084],
-    ]) {
-      const osc = ctx.createOscillator()
-      const hz = frequency * partial * Math.sqrt(1 + 0.00023 * partial * partial)
-      osc.frequency.value = hz
-      const level = gain(ctx, pan, 0)
-      const shape = level.gain
-      const peak = power * weight * Math.min(1, 1600 / hz)
-      const attack = 0.0035 + 0.005 / partial
-      const sustain = decay * 2 ** ((59 - midi) / 49)
-      const t = start + attack
-      shape.setValueAtTime(0, start)
-      shape.linearRampToValueAtTime(peak, t)
-      shape.exponentialRampToValueAtTime(peak * 0.58, t + 0.068)
-      shape.exponentialRampToValueAtTime(peak * 0.32, t + 0.24)
-      const end = t + 0.24 + 5 * sustain
-      shape.exponentialRampToValueAtTime(peak * 0.002, end)
-      shape.linearRampToValueAtTime(0, end + 0.065)
-      osc.connect(level)
-      osc.start(start)
-      osc.stop(end + 0.085)
-    }
-    const hammer = ctx.createBufferSource()
-    hammer.buffer = felt
-    const level = gain(ctx, action, 0)
-    level.connect(casing)
+    pan.pan.value = (midi - 56) * 0.012
+    const level = gain(ctx, pan, 0)
+    const peak = velocity * (midi < 49 ? 0.37 : 0.32)
     level.gain.setValueAtTime(0, start)
-    level.gain.linearRampToValueAtTime(0.033 * velocity, start + 0.004)
-    level.gain.exponentialRampToValueAtTime(0.00001, start + 0.102)
-    hammer.connect(level)
-    hammer.start(start)
+    level.gain.linearRampToValueAtTime(peak, start + 0.012)
+    level.gain.setValueAtTime(peak, start + 4.6 / rate)
+    level.gain.linearRampToValueAtTime(0, start + 5.92 / rate)
+    voice.connect(level)
+    pan.connect(soundboard)
+    voice.start(start, index * 6, 5.96)
   }
 }
 
@@ -208,10 +173,10 @@ function pool(ctx, output) {
   }
 }
 
-export function ensemble(ctx, home) {
+export function ensemble(ctx, home, bank) {
   const master = gain(ctx, ctx.destination, 0)
   const water = gain(ctx, master, home ? 1 : 0)
-  const play = piano(ctx, master)
+  const play = harp(ctx, master, bank)
   const ebb = pool(ctx, water)
   const bars = score()
   let next = ctx.currentTime + 0.065
@@ -238,6 +203,7 @@ export function ensemble(ctx, home) {
 
 export function soundtrack() {
   let context,
+    loading,
     band,
     interval,
     stop,
@@ -268,8 +234,9 @@ export function soundtrack() {
       const open = context.resume()
       enabled = true
       show()
-      band ??= ensemble(context, document.body.classList.contains('home'))
-      await open
+      loading ??= strings(context)
+      const [bank] = await Promise.all([loading, open])
+      band ??= ensemble(context, document.body.classList.contains('home'), bank)
       if (!enabled) return
       band.fade(true)
       const tick = () => band.schedule(context.currentTime + 12)
@@ -277,6 +244,7 @@ export function soundtrack() {
       clearInterval(interval)
       interval = setInterval(tick, 2200)
     } catch {
+      loading = undefined
       turnOff()
       document.querySelector('.audio').title = 'Retry sound'
     }

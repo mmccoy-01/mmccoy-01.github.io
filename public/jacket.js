@@ -1,3 +1,4 @@
+import { animateTerrace } from './terrace.js'
 // Project the unmodified artwork onto the four corners of the front board.
 // The spine, ribbon, cut pages, olive branch and terrace stay in the backdrop.
 export function bindCover(stage, signal) {
@@ -50,4 +51,5 @@ export function bindCover(stage, signal) {
   observer.observe(stage)
   signal.addEventListener('abort', () => observer.disconnect(), { once: true })
   fit()
+  animateTerrace(stage, signal).catch((error) => console.warn('Still terrace', error))
 }

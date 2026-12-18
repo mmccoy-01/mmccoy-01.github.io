@@ -8,7 +8,9 @@ from studio import job
 
 if job in ('wide','portrait'):
     import portico
+elif job in ('grove','grove-tall'):
+    import grove
 elif job in ('dove','study'):
     import wildlife
 else:
-    raise ValueError('Expected wide, portrait, study or dove')
+    raise ValueError('Expected wide, portrait, study, dove, grove or grove-tall')
