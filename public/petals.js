@@ -7,7 +7,9 @@ vec3 afloat(vec3 water, vec2 p, vec2 centre, float size, float seed, float aa) {
   vec2 d = (p-pos)*vec2(camera.x,1.)/size;
   if (abs(d.x)>2. || abs(d.y)>1.55) return water;
   vec2 local = surfaceUV(pos,camera.x,camera.y,camera.z);
-  vec2 tilt = wake(local);
+  vec3 motion = swell(local,clock);
+  vec2 tilt = wake(local) + .06*motion.yz;
+  d.y += .072*motion.x;
   float roll = .07*sin(2.7*t)+.48*tilt.x;
   float pitch = .11*sin(2.27*t)+.53*tilt.y;
   d -= vec2(.24*tilt.x,.052*sin(2.27*t)+.36*tilt.y);
@@ -53,7 +55,7 @@ void main() {
   float t = clock*.32;
   float openWater = smoothstep(.07,.13,p.x)*(1.-smoothstep(.45,.54,p.y)*smoothstep(.84,.91,p.x));
   openWater *= 1.-smoothstep(.66,.78,p.y)*smoothstep(.55,.68,p.x);
-  vec2 offset = pulse*vec2(.012,.022);
+  vec2 offset = pulse*vec2(.012,.022) + breezeSlope(uv,clock)*vec2(.56,1.43);
   // The larger fallen petals ride the low swell as rigid bodies, each at
   // its own phase. Their shaded contact rings move with them.
   vec2 a0 = (p-vec2(.732,.706))*vec2(camera.x,1.);

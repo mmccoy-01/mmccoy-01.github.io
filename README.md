@@ -1,6 +1,6 @@
 # Katâlepsāra
 
-Run with Node 24. Install dependencies with `npm ci`, build with `npm run build`, and preview locally with `npm start`. Open http://127.0.0.1:4193/ for the cinematic courtyard or http://127.0.0.1:4193/live/ for the real-time courtyard. The server serves only the generated dist folder. Rebuild after edits.
+Run with Node 24. Install dependencies with `npm ci`, build with `npm run build`, and preview locally with `npm start`. Open http://127.0.0.1:4193/ for the cinematic courtyard, http://127.0.0.1:4193/live/ for the real-time courtyard, or http://127.0.0.1:4193/hybrid/ for the Cycles and WebGL version. The server serves only the generated dist folder. Rebuild after edits.
 
 ## Writing
 
@@ -14,3 +14,22 @@ Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front ma
 - Fontsource supplies Dancing Script, Cormorant Garamond, EB Garamond and DM Sans under the SIL Open Font License. The build copies their licenses and the Three.js MIT notice to dist/licenses. The package lock records exact dependency versions.
 - Posts use the original GitHub Discussions repository and pathname mapping through Giscus. The contact form uses the existing Formspree form ID. Submitting a comment or message from this preview reaches the real service.
 - The local preview has no publishing credentials or deployment pipeline. RSS item links use the publication domain.
+
+## Hybrid rendering
+
+The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The landscape, bust, plants, water and steps still use the cinematic image as a backdrop. WebGL adds reflected light, cloth, wind, and local ripple packets. Each plant follows the same gravity waves as the water. The dove uses 64 orthographic exposures with randomized behavior and column occlusion. The high-resolution stone layer loads on pinch zoom. The renderer crops to the visible window and adjusts its normal pixel budget with frame time. Both the cinematic and hybrid previews use the new water and zoom code.
+
+The compressed assets are checked in. A regular site build needs neither Blender nor FFmpeg. To regenerate the assets from the project root, use Blender 4.5 and FFmpeg. Choose a scratch directory outside the website. Replace BAKES in the commands with that directory.
+
+```
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- wide BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- portrait BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- dove BAKES
+ffmpeg -i BAKES/wide.png -vf scale=2800:816 -c:v libwebp -quality 94 public/portico.webp
+ffmpeg -i BAKES/wide.png -vf scale=4060:-2 -c:v libwebp -quality 96 public/portico-hd.webp
+ffmpeg -i BAKES/portrait.png -vf scale=1200:900 -c:v libwebp -quality 94 public/portico-tall.webp
+ffmpeg -i BAKES/portrait.png -c:v libwebp -quality 96 public/portico-tall-hd.webp
+ffmpeg -i BAKES/dove.png -c:v libwebp -quality 95 public/columba.webp
+```
+
+The Blender scripts also write editable .blend files on a full bake. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs to check projection, motion and input.

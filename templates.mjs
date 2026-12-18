@@ -124,13 +124,13 @@ function entry(post) {
     <span>${escape(post.title)}</span><small>${post.minutes} min read</small>${arrow}</a></li>`
 }
 
-export function home(live) {
+export function home(live, hybrid = false) {
   const title = escape(feature.title).replace('Forget to Feel', '<br><em>Forget to Feel</em>')
   return page(
     'Michael McCoy',
     'Home',
     `
-  <section class="hero" data-scene="${live ? 'live' : 'cinematic'}">
+  <section class="hero" data-scene="${live ? 'live' : hybrid ? 'hybrid' : 'cinematic'}">
     <picture><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
       <img fetchpriority="high" src="/courtyard.webp" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
     </picture>

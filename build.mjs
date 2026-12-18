@@ -53,6 +53,7 @@ buildBook(write)
 write('/lotus.svg', icon)
 write('/', home(false))
 write('/live/', home(true))
+write('/hybrid/', home(false, true))
 write('/now/', current)
 write('/archive/', archive(false))
 write('/timeline/', archive(true))
@@ -99,4 +100,4 @@ for (const [path, url] of Object.entries(aliases)) {
     `<!doctype html><title>Katâlepsāra</title><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">Continue</a>`,
   )
 }
-console.log('Built ' + posts.length + ' posts and both courtyard previews.')
+console.log('Built ' + posts.length + ' posts and three courtyard previews.')

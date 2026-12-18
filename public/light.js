@@ -1,3 +1,4 @@
+import { frameWindow, visibleCrop } from './viewport.js'
 import { rockDove } from './dove.js'
 import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
 import { canopy, foliageVertex } from './foliage.js'
@@ -23,6 +24,34 @@ const fragment =
 in vec2 materialUV;
 in float dapple;
 
+uniform sampler2D stone;
+uniform bool built;
+uniform float zoom;
+vec3 colonnade(vec2 p, vec2 sun, vec3 environment) {
+  float bottom = tall ? 450./1266. : 408./700.;
+  if (!built || p.y>bottom) return environment;
+  vec4 marble = texture(stone,vec2(p.x,p.y/bottom));
+  // Preserve the foreground canopy and urns. The sun is behind the order,
+  // with a warm veil of scattered light in front of its illuminated edge.
+  float west = tall ? smoothstep(.18,.55,p.x) : smoothstep(.39,.66,p.x);
+  float light = exp(-length((p-sun)*vec2(camera.x,1.))*(tall?17.:8.));
+  float leaves = tall ? smoothstep(.106,.174,p.y+.031*(p.x-.5)) : 1.;
+  float east = 1.-smoothstep(.93,1.,p.x);
+  float weight = west*east*leaves;
+  float terrace = tall ? .343-.013*p.x : .564-.029*p.x;
+  float height = (terrace-p.y)*(tall?2.:1.);
+  if(height<.044 && height>-.016){
+    vec2 shadeOffset = vec2(.006,-.005)/vec2(camera.x,bottom);
+    float shade = textureLod(stone,vec2(p.x,p.y/bottom)+shadeOffset,2.2).a;
+    float contact = smoothstep(-.016,-.003,height)*(1.-smoothstep(.002,.022,height));
+    environment *= 1.-.54*shade*weight*contact;
+    marble.rgb *= .70+.3*smoothstep(-.003,.024,height);
+  }
+  vec3 bounce = vec3(1.,.52,.13)*light*.52;
+  vec3 surface = marble.rgb*vec3(1.04,.99,.94)+marble.a*bounce;
+  return environment + weight*(surface - marble.a*environment);
+}
+
 float hash(vec2 p) {
   vec3 h = fract(p.xyx*vec3(.093,.097,.109));
   h += dot(h,h.yzx+19.19);
@@ -31,39 +60,47 @@ float hash(vec2 p) {
 
 ${airGLSL}
 ${bannerGLSL}
-float clearArea(vec2 p, vec2 center, vec2 radius) {
-  return smoothstep(.90,1.08,length((p-center)/radius));
-}
-
-// Hold out the real pool rim, plants, and stonework. All coordinates are in
-// uncropped image space so the silhouettes stay registered as the window resizes.
-float poolMask(vec2 p) {
-  if (tall) {
-    float m = smoothstep(.357+.015*p.x,.365+.015*p.x,p.y);
-    m *= clearArea(p,vec2(.02,.354),vec2(.101,.05));
-    m *= clearArea(p,vec2(.645,.406),vec2(.066,.022));
-    m *= clearArea(p,vec2(.213,.412),vec2(.079,.007));
-    m *= clearArea(p,vec2(.468,.407),vec2(.128,.011));
-    m *= clearArea(p,vec2(.367,.427),vec2(.128,.012));
-    m *= clearArea(p,vec2(.839,.400),vec2(.101,.009));
-    m *= clearArea(p,vec2(.966,.391),vec2(.085,.008));
-    m *= clearArea(p,vec2(.876,.434),vec2(.172,.018));
-    m *= clearArea(p,vec2(.349,.482),vec2(.135,.016));
-    m *= clearArea(p,vec2(.958,.49),vec2(.218,.026));
-    return m;
+// A plant and its contact shadow ride one tangent plane. The outer band
+// transfers that motion into the surrounding reflection without a hard seam.
+const vec4 portraitBeds[10] = vec4[10](
+  vec4(.645,.405,.066,.021),vec4(.213,.412,.077,.006),
+  vec4(.468,.406,.124,.009),vec4(.362,.427,.121,.011),
+  vec4(.839,.399,.101,.008),vec4(.966,.391,.085,.008),
+  vec4(.874,.434,.171,.017),vec4(.349,.481,.133,.015),
+  vec4(.958,.49,.217,.026),vec4(.999,.405,.038,.006));
+const vec4 wideBeds[10] = vec4[10](
+  vec4(.748,.713,.034,.044),vec4(.35,.691,.062,.012),
+  vec4(.67,.692,.062,.011),vec4(.638,.746,.085,.029),
+  vec4(.867,.745,.084,.029),vec4(.988,.669,.08,.026),
+  vec4(.401,.91,.132,.058),vec4(.631,1.015,.219,.094),
+  vec4(.988,.965,.187,.121),vec4(.985,.637,.059,.012));
+vec3 floatingBed(vec2 p) {
+  if (tall && p.y>.525) return vec3(0.);
+  float best = 1.5;
+  vec4 bed = vec4(0.);
+  for (int i=0;i<10;i++) {
+    vec4 b = tall ? portraitBeds[i] : wideBeds[i];
+    vec2 local = (p-b.xy)/b.zw;
+    float r = dot(local,local);
+    if(r<best){best=r;bed=b;}
   }
-  float m = smoothstep(.60+.018*p.x,.61+.018*p.x,p.y);
-  m *= clearArea(p,vec2(.01,.63),vec2(.104,.098));
-  m *= clearArea(p,vec2(.746,.714),vec2(.035,.048));
-  m *= clearArea(p,vec2(.35,.691),vec2(.062,.012));
-  m *= clearArea(p,vec2(.67,.692),vec2(.062,.011));
-  m *= clearArea(p,vec2(.638,.746),vec2(.085,.03));
-  m *= clearArea(p,vec2(.867,.745),vec2(.084,.030));
-  m *= clearArea(p,vec2(.988,.669),vec2(.08,.04));
-  m *= clearArea(p,vec2(.401,.91),vec2(.132,.058));
-  m *= clearArea(p,vec2(.631,1.015),vec2(.219,.094));
-  m *= clearArea(p,vec2(.988,.965),vec2(.187,.121));
-  return m;
+  if(best>=1.5) return vec3(0.);
+  vec2 uv = surfaceUV(bed.xy,camera.x,camera.y,camera.z);
+  vec3 motion = swell(uv,clock);
+  vec2 tilt = wake(uv);
+  float height = (tall?.00157:.00268);
+  vec2 pivot = vec2(bed.x,bed.y+bed.w*.57);
+  vec2 arm = (p-pivot)*vec2(camera.x,1.);
+  float roll = .014*motion.y + .13*tilt.x;
+  vec2 offset = vec2(height*(.72*motion.y+tilt.x),height*(motion.x+tilt.y))
+              + roll*vec2(-arm.y,arm.x);
+  return vec3(offset/vec2(camera.x,1.),1.-smoothstep(.70,1.50,best));
+}
+float poolMask(vec2 p) {
+  vec2 pillar = tall ? vec2(.02,.354) : vec2(.01,.63);
+  vec2 radius = tall ? vec2(.101,.05) : vec2(.104,.098);
+  float rim = tall ? .357+.015*p.x : .60+.018*p.x;
+  return smoothstep(rim,rim+.01,p.y)*smoothstep(.90,1.08,length((p-pillar)/radius));
 }
 
 vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
@@ -72,11 +109,15 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float focal = camera.z;
   vec2 uv = surfaceUV(p,aspect,horizon,focal);
   vec2 pulse = wake(uv);
-  // Quiet water outside each packet. Just enough microtexture to
-  // break up the glancing solar reflections along the far bank.
-  vec2 grain = vec2(hash(floor(uv*54.)),hash(floor(uv*46.)+7.))-.5;
-  vec2 slope = .039*pulse/(1.+1.6*length(pulse));
-  slope += grain*.00022*sin(clock*.64+uv.x+uv.y);
+  vec2 wind = breezeSlope(uv,clock);
+  // Fine capillaries become visible on closer inspection. Attenuate
+  // before the projected wavelength reaches the pixel footprint.
+  if (zoom>1.01) {
+    vec2 fine = vec2(dot(uv,vec2(37.,154.)),dot(uv,vec2(-66.,238.)));
+    vec2 detail = cos(fine - clock*vec2(5.1,6.25) + wind.y*360.);
+    wind.y += .00032*dot(detail,vec2(.72,.46))*smoothstep(1.,2.,zoom);
+  }
+  vec2 slope = wind + .032*pulse/(1.+1.6*length(pulse));
   vec3 eyeRay = normalize(vec3((p.x-.5)*aspect,horizon-p.y,focal));
   vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
   vec3 reflected = reflect(eyeRay,normal);
@@ -100,7 +141,7 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   water = mix(water,cloth,.12+.12*fresnel);
   water += (indirect-base)*(.036+.09*fresnel);
   float path = exp(-abs(arches.x-sun)*aspect*18.);
-  float ridge = dot(pulse,normalize(vec2(.43,1.)));
+  float ridge = dot(pulse*.67 + wind*14.,normalize(vec2(.43,1.)));
   // Tight moving highlights appear only on facets turned toward the
   // open sky. The opposite slope sees the dark cypresses.
   float crest = smoothstep(.006,.099,ridge);
@@ -116,13 +157,21 @@ void main() {
   vec2 p = screen*crop.xy+crop.zw;
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
   vec3 base = texture(plate,materialUV).rgb*(1.+dapple);
+  if (zoom>1.01) {
+    // Gently recover local contrast lost to bilinear magnification.
+    vec3 soft = textureLod(plate,materialUV,1.).rgb;
+    base += clamp((base-soft)*min(.52,(zoom-1.)*.4),vec3(-.052),vec3(.052));
+  }
+  base = colonnade(materialUV,sun,base);
   vec3 standard = tall ? vec3(.617,.216,.035) : vec3(.710,.194,.087);
   float pixel = fwidth(p.y);
   vec3 color = vexillum(base,p,camera.x,standard,clock,pixel);
   if(p.y>camera.w-.022) {
     float mask = poolMask(p);
-    if(mask<.005 && p.y>camera.w+.085) discard;
-    color = mix(base,pool(p,base,sun.x,standard,pixel),mask);
+    vec3 plant = floatingBed(p);
+    vec3 water = pool(p,base,sun.x,standard,pixel);
+    if (plant.z>0.) water = mix(water,textureLod(plate,p+plant.xy,0.).rgb,plant.z);
+    color = mix(base,water,mask);
     if (tall) {
       color = afloat(color,p,vec2(.491,.45),.0115,1.2,pixel);
       color = afloat(color,p,vec2(.779,.463),.008,4.4,pixel);
@@ -178,11 +227,11 @@ function shader(gl, type, source) {
   return stage
 }
 
-export async function mount(canvas, near = false) {
+export async function mount(canvas, near = false, hybrid = false) {
   const photo = canvas.parentElement.querySelector('img')
   const wool = new Image()
   const atlas = new Image()
-  if (!near) atlas.src = '/doves.webp'
+  if (!near) atlas.src = hybrid ? '/columba.webp' : '/doves.webp'
   if (!near) wool.src = '/standard.webp'
   await Promise.all([photo.decode(), near ? null : Promise.all([wool.decode(), atlas.decode()])])
   const gl = canvas.getContext('webgl2', {
@@ -201,7 +250,7 @@ export async function mount(canvas, near = false) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw new Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  const dove = near ? null : rockDove(canvas.parentElement, atlas)
+  const dove = near ? null : rockDove(canvas.parentElement, atlas, hybrid)
   const trees = near ? null : canopy(gl, program)
   const location = (name) => gl.getUniformLocation(program, name)
   function bind(unit, name, filter) {
@@ -228,6 +277,11 @@ export async function mount(canvas, near = false) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.generateMipmap(gl.TEXTURE_2D)
   }
+  if (hybrid && !near) {
+    bind(2, 'stone', gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  }
   const impacts = location('impacts[0]')
   const time = location('clock')
   let crop, camera, playing, request, source
@@ -253,14 +307,74 @@ export async function mount(canvas, near = false) {
     dove?.draw(elapsed)
   }
 
+  let requested = '',
+    loaded = '',
+    frameRequest = 0
+  const view = window.visualViewport
+  let budget = near ? 1250000 : 2100000
+  let samples = 0,
+    cost = 0
+
+  // Download the close-up render only when it has visible detail to add.
+  // Keep the previous texture until its replacement has decoded.
+  async function setStone(tall, zoom) {
+    if (!hybrid || near) return
+    const path = tall ? '/portico-tall' : '/portico'
+    const close = zoom > 1.22 && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096
+    const url = path + (close ? '-hd' : '') + '.webp'
+    if (requested === url) return
+    requested = url
+    if (loaded === url) {
+      gl.uniform1i(location('built'), 1)
+      return
+    }
+    if (!loaded.startsWith(path + '.') && !loaded.startsWith(path + '-hd.'))
+      gl.uniform1i(location('built'), 0)
+    const image = new Image()
+    image.src = url
+    try {
+      await image.decode()
+    } catch {
+      if (requested === url && close) return setStone(tall, 1)
+      return
+    }
+    if (requested !== url) return
+    gl.activeTexture(gl.TEXTURE2)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.activeTexture(gl.TEXTURE1)
+    loaded = url
+    gl.uniform1i(location('built'), 1)
+    render()
+  }
+
   function resize() {
-    const width = canvas.clientWidth
-    const height = canvas.clientHeight
+    frameRequest = 0
+    const host = canvas.parentElement
+    const width = host.clientWidth
+    const height = host.clientHeight
     if (!width || !height || !photo.naturalWidth) return
-    const density = Math.min(devicePixelRatio, Math.sqrt(1800000 / (width * height)))
-    canvas.width = Math.round(width * density)
-    canvas.height = Math.round(height * density)
-    gl.viewport(0, 0, canvas.width, canvas.height)
+    const frame = frameWindow(
+      width,
+      height,
+      host.getBoundingClientRect(),
+      view,
+      devicePixelRatio,
+      view?.scale > 1.01 ? 3300000 : budget,
+    )
+    const { x, y, w, h, pixelsX, pixelsY, zoom } = frame
+    if (canvas.width !== pixelsX) canvas.width = pixelsX
+    if (canvas.height !== pixelsY) canvas.height = pixelsY
+    Object.assign(canvas.style, {
+      left: x + 'px',
+      top: y + 'px',
+      width: w + 'px',
+      height: h + 'px',
+    })
+    gl.viewport(0, 0, pixelsX, pixelsY)
+    gl.uniform1f(location('zoom'), zoom)
     if (source !== photo.currentSrc) {
       gl.activeTexture(gl.TEXTURE0)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo)
@@ -274,7 +388,8 @@ export async function mount(canvas, near = false) {
     const sx = width / displayWidth
     const sy = (height * aspect) / displayWidth
     const horizontal = near ? (matchMedia('(max-width: 730px)').matches ? 0.85 : 0.55) : 0.63
-    crop = [sx, sy, horizontal * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
+    const full = [sx, sy, horizontal * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
+    crop = visibleCrop(full, width, height, frame)
     camera = near
       ? [aspect, -0.34, 1.72, -1]
       : tall
@@ -284,13 +399,24 @@ export async function mount(canvas, near = false) {
     gl.uniform4fv(location('camera'), camera)
     gl.uniform1i(location('tall'), tall)
     trees?.fit(tall)
-    dove?.fit(tall, crop)
+    dove?.fit(tall, full)
+    setStone(tall, zoom)
     render()
   }
 
   function tick(now) {
     request = requestAnimationFrame(tick)
-    if (now - previous < (near ? 48 : 31)) return
+    if (now - previous < (near ? 48 : hybrid ? 15 : 31)) return
+    if (hybrid && previous && now - previous < 250 && !(view?.scale > 1.01)) {
+      cost += now - previous
+      if (++samples === 90) {
+        const prior = budget
+        if (cost / samples > 29) budget = Math.max(950000, budget * 0.77)
+        else if (cost / samples < 18) budget = Math.min(2100000, budget * 1.06)
+        if (prior !== budget) queueFit()
+        samples = cost = 0
+      }
+    }
     const dt = Math.min(0.075, (now - previous) / 1000)
     elapsed += dt
     previous = now
@@ -302,18 +428,28 @@ export async function mount(canvas, near = false) {
     cancelAnimationFrame(request)
     waves.pause()
     if (playing && visible && !document.hidden) {
+      previous = performance.now()
       waves.start()
       request = requestAnimationFrame(tick)
     }
   }
-  new ResizeObserver(resize).observe(canvas)
+  function queueFit() {
+    if (!frameRequest) frameRequest = requestAnimationFrame(resize)
+  }
+  function pan() {
+    if (view?.scale > 1.01) queueFit()
+  }
+  new ResizeObserver(queueFit).observe(canvas.parentElement)
+  view?.addEventListener('resize', queueFit)
+  view?.addEventListener('scroll', pan)
+  window.addEventListener('scroll', pan, { passive: true })
   new IntersectionObserver(
     ([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio > 0
       schedule()
     },
     { threshold: 0.001 },
-  ).observe(near ? canvas.closest('#recent') : canvas)
+  ).observe(near ? canvas.closest('#recent') : canvas.parentElement)
   document.addEventListener('visibilitychange', schedule)
   photo.addEventListener('load', resize)
   resize()

@@ -1,9 +1,11 @@
 const header = document.querySelector('header')
 try {
-  if (location.pathname === '/live/') sessionStorage.setItem('home', '/live/')
+  const homes = ['/live/', '/hybrid/']
+  if (homes.includes(location.pathname)) sessionStorage.setItem('home', location.pathname)
   if (location.pathname === '/') sessionStorage.removeItem('home')
-  if (sessionStorage.getItem('home') === '/live/') {
-    document.querySelectorAll('a[href="/"]').forEach((link) => (link.href = '/live/'))
+  const preview = sessionStorage.getItem('home')
+  if (homes.includes(preview)) {
+    document.querySelectorAll('a[href="/"]').forEach((link) => (link.href = preview))
   }
 } catch {
   /* Direct home links still work when storage is disabled. */
@@ -144,7 +146,7 @@ if (hero) {
       } else {
         if (!scene) {
           const module = await import(live ? '/live.js' : '/light.js')
-          scene = await module.mount(canvas)
+          scene = await module.mount(canvas, false, hero.dataset.scene === 'hybrid')
           canvas.classList.add('ready')
         }
         if (paused) scene.pause()

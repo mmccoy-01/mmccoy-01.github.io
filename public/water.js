@@ -8,6 +8,24 @@ vec2 surfaceUV(vec2 pixel, float width, float horizon, float focal) {
   float depth = max(.08, pixel.y-horizon);
   return vec2((pixel.x-.5)*width, focal)/depth;
 }
+// Long, crossing gravity waves, in pool coordinates. The same phases
+// drive the reflection normals and the heave of each anchored plant.
+vec3 swell(vec2 p, float time) {
+  vec3 phase = vec3(dot(p,vec2(3.8,2.1)),dot(p,vec2(-2.7,6.2)),dot(p,vec2(1.4,10.6)))
+             -time*vec3(.86,1.07,1.35);
+  vec3 c = cos(phase);
+  return vec3(dot(sin(phase),vec3(.59,.29,.12)),dot(c,vec3(.52,-.18,.04)),
+              dot(c,vec3(.28,.41,.29)));
+}
+vec2 breezeSlope(vec2 p, float time) {
+  vec3 flow = swell(p,time);
+  vec3 phase = vec3(dot(p,vec2(6.9,28.)),dot(p,vec2(-11.1,42.7)),dot(p,vec2(19.,72.)))
+             -time*vec3(2.16,2.78,3.56) + flow.x*1.14;
+  vec3 c = cos(phase);
+  float gust = .7+.3*sin(2.3*p.x+4.2*p.y-.58*time);
+  return .00185*flow.yz+gust*vec2(dot(c,vec3(.00026,-.00018,.00011)),
+                                     dot(c,vec3(.00092,.00068,.00041)));
+}
 vec2 wake(vec2 world) {
   vec2 gradient = vec2(0.);
   for (int i=0; i<${capacity}; ++i) {
@@ -40,8 +58,7 @@ export function reservoir(canvas, project) {
   let running = false
   let lastTap = -Infinity,
     lastPoint = -Infinity
-  let nextDrop = 0
-  let first = true
+  let nextDrop = 6 + Math.random() * 7
   let count = 0
 
   function disturb(x, y, strength, age = 0) {
@@ -97,15 +114,14 @@ export function reservoir(canvas, project) {
     nextDrop -= dt
     if (nextDrop <= 0) {
       const tall = matchMedia('(max-aspect-ratio: 9/10)').matches
-      const x = first ? (near ? 0.86 : 0.56) : 0.28 + 0.64 * Math.random()
+      const x = 0.28 + 0.64 * Math.random()
       const y = near
         ? 0.32 + 0.28 * Math.random()
         : tall
           ? 0.452 + 0.046 * Math.random()
           : 0.73 + 0.105 * Math.random()
-      disturb(x, y, 0.133 + 0.052 * Math.random(), first ? 0.3 : 0)
-      first = false
-      nextDrop = 3.3 + Math.random() * 4.6
+      disturb(x, y, 0.052 + 0.033 * Math.random())
+      nextDrop = 9 + Math.random() * 15
     }
   }
   return {

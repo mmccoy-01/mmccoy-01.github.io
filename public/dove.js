@@ -62,9 +62,11 @@ const masonry = [
   ],
 ]
 
-export function rockDove(hero, atlas) {
+export function rockDove(hero, atlas, modeled = false) {
   const sprite = document.createElement('canvas')
   sprite.className = 'dove ready'
+  // Warm bounce from the stone terrace. Keep the plumage at native detail.
+  if (modeled) sprite.style.filter = 'sepia(52%) saturate(82%) brightness(84%) contrast(93%)'
   sprite.setAttribute('aria-hidden', 'true')
   sprite.width = 384
   sprite.height = 320
@@ -94,7 +96,7 @@ export function rockDove(hero, atlas) {
     originY = height * crop[3]
     centre = tall ? 0.702 : 0.783
     extent = tall ? 0.096 : 0.074
-    bird = width * (tall ? 0.042 : 0.0168)
+    bird = width * (tall ? 0.042 : 0.0168) * (modeled ? 1.18 : 1)
     sprite.style.width = bird * 3.4 + 'px'
   }
   function choose(time) {
@@ -175,6 +177,7 @@ export function rockDove(hero, atlas) {
       alt = 0,
       blend = 0
     function posesAt(sequence, phase, wrapping = false) {
+      if (modeled) return
       const k = Math.floor(phase)
       const index = (i) => (wrapping ? i % sequence.length : Math.min(i, sequence.length - 1))
       frame = sequence[index(k)]
@@ -238,11 +241,11 @@ export function rockDove(hero, atlas) {
     sprite.style.top = top + 'px'
     ctx.save()
     ctx.translate(192, 256)
-    if (z < 0.46 && !flight && Math.abs(x) < 0.86) {
+    if (z < 0.46 && !flight && Math.abs(x) < 0.98) {
       ctx.beginPath()
       ctx.rect(-192, -256, 384, 320)
       for (const [i, [cx, cy]] of masonry[Number(tall)].entries()) {
-        const dx = (centre + cx - px) * width * unit
+        const dx = (centre + cx * (modeled ? (tall ? 1.22 : 1.1) : 1) - px) * width * unit
         const dy = (cy * height - originY - top) * unit
         if (i === 0) ctx.moveTo(dx, dy)
         else ctx.lineTo(dx, dy)
@@ -260,6 +263,44 @@ export function rockDove(hero, atlas) {
       ctx.restore()
     }
     ctx.scale((heading * scale * 384) / (3.4 * 162), (scale * 384) / (3.4 * 162))
+
+    if (modeled) {
+      // See render/wildlife.py. Each exposure is a new articulated pose
+      // viewed through an orthographic camera. Never stretch a wing mid-beat.
+      const reach = smooth(clamp(Math.min(t, 1 - t) * duration * 5.5))
+      const u = kind === 'land' ? 1 - t : t
+      let tile = 0
+      if (kind === 'walk') tile = Math.round(t * steps * 6) % 12
+      if (kind === 'turn') tile = 11 + Math.max(1, Math.round(8 * smooth(2 * Math.min(t, 1 - t))))
+      if (kind === 'peck') tile = 19 + Math.max(1, Math.round(8 * reach))
+      if (kind === 'preen')
+        tile = 27 + Math.max(1, Math.round((7.4 + 0.6 * Math.sin(time * 12)) * reach))
+      if (kind === 'look') tile = 35 + Math.max(1, Math.round(8 * reach))
+      if (kind === 'hop') tile = 44 + Math.round(3 * Math.sin(Math.PI * t))
+      if (flight) {
+        tile =
+          u < 0.16
+            ? 44 + Math.round((3 * u) / 0.16)
+            : 48 + (Math.floor((time - start) * 2 * wingRate(arc)) % 16)
+      }
+      const flying = tile >= 48
+      const pitch = atlas.naturalWidth / 8
+      const size = (162 * 1.2) / (flying ? 0.493 : 1)
+      ctx.globalAlpha = opacity
+      ctx.drawImage(
+        atlas,
+        (tile % 8) * pitch,
+        Math.floor(tile / 8) * pitch,
+        pitch,
+        pitch,
+        -size / 2,
+        -size / 2 - 162 * (flying ? 0.61 : 0.29),
+        size,
+        size,
+      )
+      ctx.restore()
+      return
+    }
 
     // Blend only adjacent photographic exposures; no body stretching.
     sprite.style.filter =
