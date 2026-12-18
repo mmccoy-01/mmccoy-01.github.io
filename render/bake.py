@@ -12,7 +12,9 @@ elif job in ('grove','grove-tall'):
     import grove
 elif job in ('basin','basin-tall'):
     import basin
+elif job=='pollinators':
+    import pollinators
 elif job in ('dove','study'):
     import wildlife
 else:
-    raise ValueError('Expected wide, portrait, study, dove, grove, grove-tall, basin or basin-tall')
+    raise ValueError('Expected wide, portrait, study, dove, pollinators, grove, grove-tall, basin or basin-tall')

@@ -52,12 +52,29 @@ uniform sampler2D wool;
 uniform vec4 drape[13];
 vec3 vexillum(vec3 background, vec2 p, float aspect, vec3 mountPoint, float time, float pixel) {
   vec2 q=(p-mountPoint.xy)*vec2(aspect,1.)/mountPoint.z;
-  if(q.x< -1.02 || q.x>.9 || q.y<-.065 || q.y>2.26) return background;
-  // A short mounting bracket connects the rod to the stone.
+  if(abs(q.x)>.94 || q.y< -2.15 || q.y>2.26) return background;
+  // Two bronze eyes pick up the wooden rail between its fabric loops.
+  // Suspend them vertically from the soffit, clear of both columns.
   float aa = pixel/mountPoint.z;
-  float bar=max(abs(q.x+.72)-.26,abs(q.y)-.012);
-  vec3 bracket=vec3(.34,.19,.081)+vec3(.36,.23,.11)*exp(-120.*abs(q.y+.008));
-  vec3 base=mix(bracket,background,smoothstep(-aa,aa,bar));
+  vec3 base=background;
+  if(q.y<.036 && abs(q.x)<.46) {
+    float tie=q.x<0.?-.348:.347;
+    float dx=q.x-tie;
+    float lengthToBeam=(aspect<1.?1.11:1.31)+tie*.225;
+    if(aspect<0.) {
+      // The comparison scene has a round arch on a 3.6 unit bay.
+      float offset=2.44-.83*tie-1.8;
+      lengthToBeam=(.32+sqrt(max(0.,1.36*1.36-offset*offset)))/.83;
+    }
+    float wire=max(abs(dx)-.0065,max(-q.y-lengthToBeam,q.y+.013));
+    float eye=abs(length(vec2(dx,q.y-.002))-.021)-.006;
+    float anchor=length(vec2(dx,q.y+lengthToBeam))-.019;
+    float edge=min(min(wire,eye),anchor);
+    vec3 bronze=vec3(.235,.126,.051)+vec3(.29,.18,.06)*smoothstep(-.002,.009,dx);
+    base=mix(background,bronze,1.-smoothstep(-aa,aa,edge));
+    if(q.y<-.065) return base;
+  }
+  if(q.y<-.065) return background;
   float index=clamp(q.y*6.,0.,11.999);
   int i=int(index);
   vec4 centre=mix(drape[i],drape[i+1],fract(index));

@@ -102,6 +102,14 @@ else:
           (1006,59,1008,126,15,10),(1350,-8,1392,83,25,11),(509,235,567,285,16,10),
           (1294,31,1185,160,20,16),(1020,37,973,139,15,14),(503,-8,540,117,32,10)]
 for args0 in tips:spray(*args0)
+# Smaller secondary shoots overlap on the sunlit side of the existing
+# canopy. Keep the sky opening above the standard and the disc clear.
+front=[(91,53,143,171,18,16),(114,118,77,204,16,16),
+       (459,116,478,219,14,19),(552,40,524,169,22,21),
+       (498,201,458,249,13,12),(183,64,202,147,16,13)] if tall else [
+       (536,-17,605,75,31,18),(1240,16,1126,101,17,17),
+       (1241,32,1179,157,15,21),(1342,19,1352,142,27,18)]
+for twig in front:spray(*twig)
 
 # The valley is registered relative to the bridge parapet in both views.
 S=.61 if tall else 1
@@ -237,6 +245,8 @@ for j in range(2600):
     for n in range(3):
         blade(land(x,y,z),land(x+rand(-2,2),y-rand(.5,3),z-1),.0038*S,
               rand(-1,1),rng.choice(grove))
+from planters import planters
+planters(tall,point,part,pigment)
 for m,(vertices,faces) in batches.items():
     mesh(m.name,vertices,faces,m,smooth=m not in stone and m!=tile)
 if not draft:save(job)

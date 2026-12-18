@@ -4,7 +4,57 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hangingCloth } from './public/banner.js'
 import { frameSize } from './public/viewport.js'
-import { reservoir } from './public/water.js'
+import { capillarySlopes, reservoir } from './public/water.js'
+import { gardenFlight } from './public/pollinators.js'
+
+test('fine wave slopes are repeatable and do not tilt the reflected horizon', () => {
+  const slopes = capillarySlopes()
+  assert.ok(slopes instanceof Uint8Array)
+  assert.equal(slopes.length, 128 * 128 * 2)
+  assert.deepEqual(slopes, capillarySlopes())
+  for (let channel = 0; channel < 2; channel++) {
+    let sum = 0, energy = 0
+    for (let j = channel; j < slopes.length; j += 2) {
+      const slope = slopes[j] - 127.5
+      sum += slope
+      energy += slope * slope
+    }
+    assert.ok(Math.abs(sum / (128 * 128)) < 0.1)
+    assert.ok(energy / (128 * 128) > 1)
+  }
+})
+
+test('butterflies return to the blooms and hoverflies keep their reflections across both cameras', () => {
+  const flight = gardenFlight(() => 0.5)
+  for (const tall of [true, false]) {
+    const at = (seconds) => flight(seconds, tall, tall ? 864 / 1821 : 2)
+    const perch = at(0).slice()
+    assert.ok(at(5)[0] > perch[0] + 0.04)
+    assert.ok(at(12)[8] < perch[8] - 0.04)
+    const rest = at(20)
+    for (const i of [0, 1, 8, 9]) assert.equal(rest[i], perch[i])
+    const frozen = at(4.5).slice()
+    assert.deepEqual(at(4.5), frozen)
+    for (let frame = 0; frame < 900; frame++) {
+      const data = at(frame / 10)
+      assert.equal(data, rest)
+      assert.ok(data.every(Number.isFinite))
+      for (let j = 0; j < 64; j += 8) {
+        assert.ok(data[j + 5] >= 0 && data[j + 5] <= 1)
+        assert.ok(Number.isInteger(data[j + 6]) && data[j + 6] >= 0 && data[j + 6] < 8)
+        assert.ok(Number.isInteger(data[j + 7]) && data[j + 7] >= 0 && data[j + 7] < 5)
+        if (j < 16) assert.ok(data[j + 1] < (tall ? 0.37 : 0.617))
+      }
+      for (const j of [16, 24, 32]) {
+        const mirror = j + 24
+        assert.equal(data[mirror], data[j])
+        assert.ok(data[mirror + 1] > data[j + 1])
+        assert.equal(data[mirror + 3], -data[j + 3])
+        assert.ok(data[mirror + 5] < data[j + 5])
+      }
+    }
+  }
+})
 
 test('cloth stays pinned and its hem remains within the rendered bounds', () => {
   const { shape, advance } = hangingCloth()

@@ -99,7 +99,7 @@ export async function mount(canvas) {
     uniforms.aspect.value = aspect
     uniforms.mirrorLine.value = 1 - horizon + eye / (14 * spanY)
     uniforms.standard.value.set(
-      centre + (2.68 - pan) / (14 * spanX),
+      centre + (2.44 - pan) / (14 * spanX),
       1 - horizon - (3.41 - eye) / (14 * spanY),
       0.83 / (14 * spanY),
     )

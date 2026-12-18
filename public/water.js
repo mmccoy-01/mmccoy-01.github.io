@@ -2,6 +2,35 @@
 // A small list of analytic wave packets keeps the rings at display resolution,
 // without a frame-sized simulation texture or a CPU grid upload.
 const capacity = 8
+
+// Two components of the gradient of a periodic height field. Integer
+// wavelengths meet across all four seams. Evaluate the spectrum just once
+// on a small grid and let hardware mipmaps integrate it at grazing angles.
+export function capillarySlopes() {
+  const side = 128
+  const table = new Float32Array(side)
+  const field = new Float32Array(side * side * 2)
+  for (let i = 0; i < side; i++) table[i] = Math.cos((2 * Math.PI * i) / side)
+  const modes = [
+    [3, 7], [-4, 11], [1, 13], [6, 9], [-2, 15], [8, 17], [-7, 21],
+    [9, 23], [-5, 29], [2, 31], [-11, 27], [13, 34], [-8, 39], [7, 45],
+  ]
+  for (const [i, [kx, ky]] of modes.entries()) {
+    const gain = 1 / (Math.hypot(kx, ky) * (1 + i * 0.08))
+    for (let y = 0; y < side; y++) {
+      const phase = y * ky + 13 * i * i + 7 * i
+      for (let x = 0; x < side; x++) {
+        const slope = gain * table[(phase + x * kx) & 127]
+        const index = 2 * (y * side + x)
+        field[index] += kx * slope
+        field[index + 1] += ky * slope
+      }
+    }
+  }
+  const pixels = new Uint8ClampedArray(field.length)
+  for (let i = 0; i < pixels.length; i++) pixels[i] = 127.5 + 19 * field[i]
+  return new Uint8Array(pixels.buffer)
+}
 export const waveGLSL = `
 uniform vec4 impacts[${capacity}];
 vec2 surfaceUV(vec2 pixel, float width, float horizon, float focal) {
