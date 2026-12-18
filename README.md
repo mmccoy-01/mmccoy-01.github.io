@@ -17,7 +17,7 @@ Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front ma
 
 ## Hybrid rendering
 
-The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The landscape, bust, plants, water and steps still use the cinematic image as a backdrop. WebGL adds reflected light, cloth, wind, and local ripple packets. Each plant follows the same gravity waves as the water. The dove uses 64 orthographic exposures with randomized behavior and column occlusion. The high-resolution stone layer loads on pinch zoom. The renderer crops to the visible window and adjusts its normal pixel budget with frame time. Both the cinematic and hybrid previews use the new water and zoom code.
+The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The landscape, bust, plants, water and steps still use the cinematic image as a backdrop. WebGL adds reflected light, cloth, wind, and local ripple packets. Each plant follows the same gravity waves as the water. The dove uses 64 orthographic exposures with randomized behavior and column occlusion. The high-resolution stone layer loads on pinch zoom. The browser pans the full scene during pinch zoom. After the gesture settles, the renderer increases the resolution of the whole canvas within its pixel budget. Both the cinematic and hybrid previews use the new water and zoom code.
 
 The compressed assets are checked in. A regular site build needs neither Blender nor FFmpeg. To regenerate the assets from the project root, use Blender 4.5 and FFmpeg. Choose a scratch directory outside the website. Replace BAKES in the commands with that directory.
 

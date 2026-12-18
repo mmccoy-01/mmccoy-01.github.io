@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hangingCloth } from './public/banner.js'
-import { frameWindow, visibleCrop } from './public/viewport.js'
+import { frameSize } from './public/viewport.js'
 import { reservoir } from './public/water.js'
 
 test('cloth stays pinned and its hem remains within the rendered bounds', () => {
@@ -69,34 +69,22 @@ test('tap projection, pause, expiration and rapid input', (t) => {
   for (let j = 3; j < impacts.length; j += 4) assert.ok(impacts[j] < 0.2)
 })
 
-test('pinch zoom preserves the pool coordinates under a finger and bounds memory use', () => {
-  const full = [0.96, 1, 0.025, 0]
-  const width = 390,
-    height = 844,
-    budget = 3300000
-  for (const scale of [1, 1.5, 2, 3, 5]) {
-    const view = {
-      scale,
-      width: width / scale,
-      height: height / scale,
-      offsetLeft: width * 0.24 * (1 - 1 / scale),
-      offsetTop: height * 0.4 * (1 - 1 / scale),
+test('zoom retains the full scene aspect and fits the phone pixel budget', () => {
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [320, 1000],
+    [1440, 900],
+  ]) {
+    let previous = 0
+    for (const scale of [1, 1.1, 1.5, 2, 3, 5]) {
+      const { pixelsX, pixelsY } = frameSize(width, height, 3, scale, 2100000)
+      assert(Math.abs(pixelsX * height - pixelsY * width) <= (width + height) / 2)
+      assert(pixelsX <= 4096 && pixelsY <= 4096)
+      assert(pixelsX * pixelsY <= (scale === 1 ? 2100000 : 4800000) + 4096)
+      assert(pixelsX >= previous)
+      previous = pixelsX
     }
-    const box = frameWindow(width, height, { left: 0, top: 0 }, view, 3, budget)
-    const crop = visibleCrop(full, width, height, box)
-    assert(box.pixelsX * box.pixelsY < budget + 4096)
-    assert(box.x <= view.offsetLeft && box.x + box.w >= view.offsetLeft + view.width)
-    assert(box.y <= view.offsetTop && box.y + box.h >= view.offsetTop + view.height)
-    const px = view.offsetLeft + view.width * 0.6,
-      py = view.offsetTop + view.height * 0.47
-    assert(
-      Math.abs(((px - box.x) / box.w) * crop[0] + crop[2] - ((px / width) * full[0] + full[2])) <
-        1e-8,
-    )
-    assert(
-      Math.abs(((py - box.y) / box.h) * crop[1] + crop[3] - ((py / height) * full[1] + full[3])) <
-        1e-8,
-    )
   }
 })
 

@@ -1,27 +1,15 @@
-// Restrict the drawing buffer to the visible part of a pinched page.
-// The overscan covers small panning increments between browser events.
-export function frameWindow(width, height, bounds, viewport, dpr, budget) {
-  const zoom = Math.max(1, viewport?.scale || 1)
-  let x = 0,
-    y = 0,
-    w = width,
-    h = height
-  if (zoom > 1.01) {
-    w = Math.min(width, Math.ceil(viewport.width * 1.14))
-    h = Math.min(height, Math.ceil(viewport.height * 1.14))
-    x = Math.max(
-      0,
-      Math.min(width - w, Math.floor(viewport.offsetLeft - bounds.left - 0.07 * viewport.width)),
-    )
-    y = Math.max(
-      0,
-      Math.min(height - h, Math.floor(viewport.offsetTop - bounds.top - 0.07 * viewport.height)),
-    )
+// Keep every layer registered to its entire section. The browser handles
+// pinch and pan. Only the resolution of the backing store can change.
+export function frameSize(width, height, dpr, zoom, budget) {
+  const scale = Math.max(1, zoom || 1)
+  const pixels = scale > 1.01 ? Math.min(4800000, budget * 2.4) : budget
+  const density = Math.min(
+    dpr * scale,
+    Math.sqrt(pixels / (width * height)),
+    4096 / Math.max(width, height),
+  )
+  return {
+    pixelsX: Math.max(1, Math.round(width * density)),
+    pixelsY: Math.max(1, Math.round(height * density)),
   }
-  const density = Math.min(dpr * zoom, Math.sqrt(budget / (w * h)), 4096 / Math.max(w, h))
-  return { x, y, w, h, pixelsX: Math.round(w * density), pixelsY: Math.round(h * density), zoom }
-}
-
-export function visibleCrop([sx, sy, ox, oy], width, height, { x, y, w, h }) {
-  return [(sx * w) / width, (sy * h) / height, ox + (sx * x) / width, oy + (sy * y) / height]
 }

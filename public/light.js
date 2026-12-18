@@ -1,4 +1,4 @@
-import { frameWindow, visibleCrop } from './viewport.js'
+import { frameSize } from './viewport.js'
 import { rockDove } from './dove.js'
 import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
 import { canopy, foliageVertex } from './foliage.js'
@@ -356,23 +356,10 @@ export async function mount(canvas, near = false, hybrid = false) {
     const width = host.clientWidth
     const height = host.clientHeight
     if (!width || !height || !photo.naturalWidth) return
-    const frame = frameWindow(
-      width,
-      height,
-      host.getBoundingClientRect(),
-      view,
-      devicePixelRatio,
-      view?.scale > 1.01 ? 3300000 : budget,
-    )
-    const { x, y, w, h, pixelsX, pixelsY, zoom } = frame
+    const zoom = Math.max(1, view?.scale || 1)
+    const { pixelsX, pixelsY } = frameSize(width, height, devicePixelRatio, zoom, budget)
     if (canvas.width !== pixelsX) canvas.width = pixelsX
     if (canvas.height !== pixelsY) canvas.height = pixelsY
-    Object.assign(canvas.style, {
-      left: x + 'px',
-      top: y + 'px',
-      width: w + 'px',
-      height: h + 'px',
-    })
     gl.viewport(0, 0, pixelsX, pixelsY)
     gl.uniform1f(location('zoom'), zoom)
     if (source !== photo.currentSrc) {
@@ -388,8 +375,7 @@ export async function mount(canvas, near = false, hybrid = false) {
     const sx = width / displayWidth
     const sy = (height * aspect) / displayWidth
     const horizontal = near ? (matchMedia('(max-width: 730px)').matches ? 0.85 : 0.55) : 0.63
-    const full = [sx, sy, horizontal * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
-    crop = visibleCrop(full, width, height, frame)
+    crop = [sx, sy, horizontal * (1 - sx), (tall ? 0.4 : 0.5) * (1 - sy)]
     camera = near
       ? [aspect, -0.34, 1.72, -1]
       : tall
@@ -399,14 +385,14 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.uniform4fv(location('camera'), camera)
     gl.uniform1i(location('tall'), tall)
     trees?.fit(tall)
-    dove?.fit(tall, full)
+    dove?.fit(tall, crop)
     setStone(tall, zoom)
     render()
   }
 
   function tick(now) {
     request = requestAnimationFrame(tick)
-    if (now - previous < (near ? 48 : hybrid ? 15 : 31)) return
+    if (now - previous < (near ? 48 : hybrid && !(view?.scale > 1.01) ? 15 : 31)) return
     if (hybrid && previous && now - previous < 250 && !(view?.scale > 1.01)) {
       cost += now - previous
       if (++samples === 90) {
@@ -436,13 +422,14 @@ export async function mount(canvas, near = false, hybrid = false) {
   function queueFit() {
     if (!frameRequest) frameRequest = requestAnimationFrame(resize)
   }
-  function pan() {
-    if (view?.scale > 1.01) queueFit()
-  }
   new ResizeObserver(queueFit).observe(canvas.parentElement)
-  view?.addEventListener('resize', queueFit)
-  view?.addEventListener('scroll', pan)
-  window.addEventListener('scroll', pan, { passive: true })
+  // Avoid reallocating the drawing buffer on every step of a pinch.
+  // Panning never changes the camera or the canvas bounds.
+  let zoomTimer
+  view?.addEventListener('resize', () => {
+    clearTimeout(zoomTimer)
+    zoomTimer = setTimeout(queueFit, 160)
+  })
   new IntersectionObserver(
     ([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio > 0
