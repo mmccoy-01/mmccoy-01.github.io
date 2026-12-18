@@ -4,11 +4,6 @@ title: What Doing a PhD Is Teaching Me About Myself
 subtitle: 📖 On progress, distraction, and having enough of myself left at the end.
 description: On protecting time to think, keeping track of small wins, and questioning what a PhD asks of me—and whether it’s worth the cost.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1795893751/What%20Doing%20a%20PhD%20Is%20Teaching%20Me%20About%20Myself/a_gjcl1a.png
-category: tips
-tags:
-  - blog
-  - tips
-  - learning
 author: Michael
 ---
 

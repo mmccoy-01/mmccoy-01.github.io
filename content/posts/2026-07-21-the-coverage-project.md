@@ -4,11 +4,6 @@ title: Introducing The Coverage Project
 subtitle: 🗺️ A Friendship, a Journey, and 250 Years of American History
 description: A personal reflection on my friendship with Ely, the evolution of his travel documentary project, The Coverage Project, and his immersive journey through American history in honor of the nation’s 250th anniversary.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1784677933/The%20Coverage%20Project/a_k1kgtp.png
-category: blog
-tags:
-  - blog
-  - tips
-  - learning
 author: Michael
 ---
 

@@ -4,9 +4,6 @@ title: Regional Fail
 subtitle: 🚇 Traffic? LOL. Delays? LMAO.
 description: SEPTA jokes about traffic. I'm not joking when it comes to commuting. I built Regional Fail to track delays, missing trains, and expose the gap between timetable and reality.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1795892423/regional-fail/a_zm0hhh.png
-category: blog
-tags:
-  - blog
 author: Michael
 ---
 

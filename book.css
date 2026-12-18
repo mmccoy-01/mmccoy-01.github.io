@@ -380,3 +380,28 @@ body:has(.jacket) header {
 .jacket-art .breeze[hidden] {
   display: none;
 }
+
+.cast-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.sun-shadow,
+.bough-shadow {
+  transform-box: fill-box;
+  transform-origin: 85% 40%;
+}
+.sun-shadow {
+  filter: blur(3.7px);
+  opacity: 0.31;
+}
+.bough-shadow {
+  filter: blur(7px);
+  opacity: 0.34;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast-light {
+    display: none;
+  }
+}

@@ -4,11 +4,6 @@ title: What 50 Books Taught Me About Doing a PhD
 subtitle: 🎓 On research, ambiguity, writing, and the slow process of learning how to critically think.
 description: During the first year of my PhD program, I read fifty books about how to navigate doctoral research. This essay distills the most valuable lessons they offered—about writing, ambiguity, rejection, mentorship, and the psychological realities of research. It’s less a guide to “doing a PhD” and more a reflection on what the process actually teaches you once you’re inside it.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1773100007/What%2040%20Books%20Taught%20Me%20About%20Doing%20a%20PhD/1_weceqi.jpg
-category: tips
-tags:
-  - blog
-  - tips
-  - learning
 author: Michael
 toc: true
 ---

@@ -3,6 +3,7 @@ import { animateTerrace } from './terrace.js'
 // The spine, ribbon, cut pages, olive branch and terrace stay in the backdrop.
 export function bindCover(stage, signal) {
   const face = stage.querySelector('.book-face')
+  const cast = stage.querySelector('.cast-light')
   function fit() {
     const width = stage.clientWidth,
       height = stage.clientHeight
@@ -11,6 +12,12 @@ export function bindCover(stage, signal) {
     const left =
       (width - scale * 1100) * Number(getComputedStyle(stage).getPropertyValue('--anchor'))
     const top = (height - scale * 550) * 0.5
+    Object.assign(cast.style, {
+      left: left + 'px',
+      top: top + 'px',
+      width: 1100 * scale + 'px',
+      height: 550 * scale + 'px',
+    })
     const [a, b, c, d] = [
       [581, 126],
       [825, 82],

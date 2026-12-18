@@ -153,13 +153,7 @@ nav a,
   min-height: 44px;
   text-shadow: 0 1px 8px #0006;
 }
-nav a:last-child:before {
-  content: '';
-  background: #ffebbf69;
-  width: 1px;
-  height: 21px;
-  margin-right: clamp(10px, 2.3vw, 42px);
-}
+
 nav svg,
 .menu svg {
   color: var(--brass);
@@ -641,81 +635,6 @@ dialog h2,
   text-align: center;
   font-size: 46px;
 }
-.plan {
-  width: min(92%, 440px);
-  aspect-ratio: 1.48;
-  margin: 48px auto;
-  position: relative;
-  border: 1px solid #b49861;
-  outline: 1px solid #ae945780;
-  outline-offset: 12px;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, transparent 42%, #ae94575e 42.2%, transparent 42.8%);
-}
-.plan:before {
-  content: '';
-  position: absolute;
-  inset: 11px;
-  border: 5px dotted #b4986191;
-}
-.basin {
-  height: 46%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  color: #edcc8f;
-  background: #133d35;
-  border: 4px double #c7a772;
-  border-radius: 50%;
-}
-.basin svg {
-  width: 58%;
-  height: auto;
-}
-.plan a {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  color: var(--paper);
-  background: var(--forest);
-  padding: 9px 14px;
-  border-radius: 3px;
-  line-height: 1.4;
-}
-.plan a:hover,
-.plan a[aria-current] {
-  background: var(--brass);
-  color: var(--forest);
-}
-.plan a[aria-current]:after {
-  content: 'You are here';
-  display: block;
-  font-size: 10px;
-}
-.plan a:nth-of-type(1) {
-  left: 50%;
-  top: 0;
-}
-.plan a:nth-of-type(2) {
-  left: 95%;
-  top: 24%;
-}
-.plan a:nth-of-type(3) {
-  left: 95%;
-  top: 76%;
-}
-.plan a:nth-of-type(4) {
-  left: 50%;
-  top: 100%;
-}
-.plan a:nth-of-type(5) {
-  left: 5%;
-  top: 76%;
-}
-.plan a:nth-of-type(6) {
-  left: 5%;
-  top: 24%;
-}
 .extras {
   justify-content: center;
   flex-wrap: wrap;
@@ -769,9 +688,7 @@ dialog h2,
   nav {
     margin-left: auto;
   }
-  nav a:not(:first-child) {
-    display: none;
-  }
+
   nav a,
   .menu {
     font-size: 14px;
@@ -785,14 +702,6 @@ dialog h2,
   }
   .foot {
     flex-direction: column;
-  }
-  .plan {
-    width: 78%;
-    aspect-ratio: 1.15;
-  }
-  .plan a {
-    font-size: 14px;
-    padding: 8px;
   }
   .section-heading {
     align-items: start;

@@ -4,10 +4,6 @@ title: Welcome to the blog!
 subtitle: This is my first post introducing myself and the blog.
 description: This is my first post introducing myself and the blog.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1698285617/Welcome%20to%20the%20blog/welcome_wauxor.jpg
-category: blog
-tags:
-  - welcome
-  - blog
 author: Michael
 ---
 

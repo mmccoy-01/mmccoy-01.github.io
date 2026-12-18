@@ -74,6 +74,7 @@ export function readingNavigation(sound, mount) {
     const url = new URL(link.href)
     if (
       url.origin !== location.origin ||
+      url.pathname === '/wedding/' ||
       !(
         url.pathname.endsWith('/') ||
         (url.pathname.startsWith('/book/') && url.pathname.endsWith('.html'))

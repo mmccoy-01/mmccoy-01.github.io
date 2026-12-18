@@ -4,11 +4,6 @@ title: Making Sense of Money
 subtitle: 🏦 Simplify your finances. Decide exactly what you want. Determine the price you have to pay. Choose if you’re willing to pay it.
 description: My investing mindset, and why I want to build wealth before drawing income from it.
 image: "https://res.cloudinary.com/dtf8hxbjn/image/upload/v1794780609/Making%20Sense%20of%20Money/think_money_elqeml.png"
-category: investing
-tags:
-  - finance
-  - investing
-  - learning
 author: Michael
 ---
 

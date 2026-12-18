@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { posts, now, aboutHtml } from './content.mjs'
+import { authors, posts, now, aboutHtml } from './content.mjs'
 
 const site = 'Katâlepsāra'
 const support = 'https://ko-fi.com/katalepsara'
@@ -31,37 +31,51 @@ const lotus = svg(
 )
 const wordmark = readFileSync('wordmark.svg', 'utf8')
 const brand = `<a class="brand" href="/" aria-label="${site} home">${lotus}${wordmark}</a>`
-const links = [
-  ['/archive/', 'Writing'],
-  ['/book/', 'Book'],
-  ['/now/', 'Now'],
-  ['/about/', 'About'],
-  ['/map/', 'Map'],
+const winds = [
+  ['/', 'Home', 'Septentrio', 50, 7],
+  ['/archive/', 'Writing', 'Aquilo', 81, 20],
+  ['/book/', 'Book', 'Solanus', 86, 50],
+  ['/now/', 'Now', 'Eurus', 81, 80],
+  ['/wedding/', 'Wedding', 'Auster', 50, 93],
+  ['/about/', 'About', 'Africus', 19, 80],
+  ['https://katalepsara.com/PhD_Dashboard/', 'PhD dashboard', 'Favonius', 14, 50],
+  ['/contact/', 'Contact', 'Caurus', 19, 20],
 ]
-const destinations = [
-  ['/', 'Home'],
-  links[0],
-  links[2],
-  links[3],
-  ['/timeline/', 'Timeline'],
-  ['/wedding/', 'Wedding'],
-]
+const links = [winds[2], winds[3], winds[5]]
 const extras = [
-  links[1],
-  ['https://katalepsara.com/PhD_Dashboard/', 'PhD dashboard'],
+  ['/authors/', 'Authors'],
   ['https://mmccoy-01.github.io/cv/cv-mfm.pdf', 'CV (PDF)'],
-  ['/contact/', 'Contact'],
   ['/feed.xml', 'RSS feed'],
+  [support, 'Ko-fi'],
 ]
 
 function directory() {
-  return `<div class="plan">
-    <div class="basin" aria-hidden="true">${lotus}</div>
-    ${destinations.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
+  const ticks = Array.from(
+    { length: 96 },
+    (_, i) =>
+      `<path transform="rotate(${i * 3.75})" d="M0 -139v${i % 12 === 0 ? 14 : i % 3 === 0 ? 8 : 3}"/>`,
+  ).join('')
+  return `<div class="rose">
+    <svg class="engraving" viewBox="-225 -225 450 450" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle r="151" opacity=".32"/><circle r="142"/><circle r="119" opacity=".52"/>
+      <circle r="105" stroke-dasharray="1 5" opacity=".64"/>
+      <circle r="69" opacity=".56"/><g opacity=".75">${ticks}</g>
+      ${winds
+        .map(
+          (_, i) => `<g transform="rotate(${45 * i})">
+       <path d="M0 -146v-21m-3 4 3-6 3 6" opacity=".82"/>
+       <path d="M0 -${i % 2 ? 99 : 132} 19 -20 0 0Z" fill="#b38a4d" fill-opacity=".62"/>
+       <path d="M0 -${i % 2 ? 99 : 132} -19 -20 0 0Z" fill="#172c24"/>
+      </g>`,
+        )
+        .join('')}
+      <circle r="36" fill="#11241e"/><circle r="31" opacity=".55"/>
+    </svg>
+    <div class="north-star">${lotus}</div>
+    ${winds.map(([url, label, name, x, y], i) => `<a href="${url}" style="left:${x}%;top:${y}%" data-direction="${i}" aria-label="${label}"><span>${label}</span><small>${name}</small></a>`).join('')}
   </div>
   <div class="extras">${extras.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}</div>`
 }
-
 export function page(title, active, body, description = 'Essays and notes by Michael McCoy.') {
   const home = active === 'Home'
   return `<!doctype html>
@@ -78,8 +92,8 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 <body class="${home ? 'home' : ''}" data-section="${active}">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="bar">${brand}
-  <nav aria-label="Main">${links.map(([href, label]) => `<a href="${href}" ${label === active ? 'aria-current="page"' : ''}>${label === 'Map' ? compass : ''}${label}</a>`).join('')}</nav>
-  <a class="menu" href="/map/">${compass}Menu</a>
+  <nav aria-label="Main">${links.map(([href, label]) => `<a href="${href}" ${label === active ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+  <a class="menu" href="/map/">${compass}Compass</a>
   <button type="button" class="audio" aria-label="Sound" aria-pressed="false" title="Play sound" hidden>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -92,11 +106,11 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 <footer><div class="foot">${brand}<div><a href="/contact/">Contact</a><a href="/feed.xml">RSS</a><a href="${support}">Support</a></div>
 <small>© Michael McCoy</small>${themeControl}</div></footer>
 ${
-  active === 'Map'
+  active === 'Compass'
     ? ''
     : `<dialog aria-labelledby="map-title">
-<button class="close" aria-label="Close map">${svg('<path d="m6 6 12 12M6 18 18 6"/>')}</button>
-<h2 id="map-title">Site map</h2>${directory()}</dialog>`
+<button class="close" aria-label="Close compass">${svg('<path d="m6 6 12 12M6 18 18 6"/>')}</button>
+<h2 id="map-title">Compass</h2>${directory()}</dialog>`
 }
 </body></html>`
 }
@@ -121,7 +135,11 @@ function cover(post, small = false) {
     '>'
   return small
     ? image
-    : '<a class="cover" href="' + url + '" aria-label="Open full-size cover image">' + image + '</a>'
+    : '<a class="cover" href="' +
+        url +
+        '" aria-label="Open full-size cover image">' +
+        image +
+        '</a>'
 }
 
 const themeControl = '<button type="button" class="theme" hidden>Light mode</button>'
@@ -171,45 +189,82 @@ export function home(live, hybrid = false) {
   )
 }
 
-export function archive(timeline) {
+export function archive() {
   const years = [...new Set(posts.map((post) => post.date.slice(0, 4)))]
-  const title = timeline ? 'Timeline' : 'All writing'
-  const content = timeline
-    ? years
+  return page(
+    'Writing',
+    'Writing',
+    `
+    <section class="wrap library">
+      <div class="section-heading"><h1>Writing</h1>
+      <div class="views" role="group" aria-label="Writing view" hidden>
+        <button type="button" data-view="list" aria-pressed="true">${svg('<path d="M3 6h18M3 12h18M3 18h18"/>')}List</button>
+        <button type="button" data-view="timeline" aria-pressed="false">${svg('<path d="M6 2v20m6-15h9m-9 10h9"/><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/>')}Timeline</button>
+      </div></div>
+      <form role="search" class="search" hidden>
+        <input type="search" name="q" placeholder="Search essays" aria-label="Search essays">
+        <select name="year" aria-label="Filter by year"><option value="">All years</option>${years.map((year) => `<option>${year}</option>`).join('')}</select>
+        <button type="reset" class="reset">Reset</button>
+      </form>
+      <div aria-live="polite" id="results"></div>
+      <div class="shelves">${years
         .map(
           (year) =>
-            `<section class="year"><h2>${year}</h2><ul class="entries">${posts
+            `<section class="volume"><h2>${year}</h2><ul class="entries">${posts
               .filter((p) => p.date.startsWith(year))
               .map(entry)
               .join('')}</ul></section>`,
         )
-        .join('')
-    : `<form role="search" class="search" hidden>
-      <input type="search" name="q" placeholder="Search essays" aria-label="Search essays">
-      <select name="year" aria-label="Filter by year"><option value="">All years</option>${years.map((year) => `<option>${year}</option>`).join('')}</select>
-      <button type="reset" class="reset">Reset</button>
-    </form>
-    <div aria-live="polite" id="results"></div>
-    <ul class="entries">${posts.map(entry).join('')}</ul>`
+        .join('')}</div>
+    </section>`,
+  )
+}
+
+const authorUrl = (author) => '/authors/' + author.slug + '/'
+const portrait = (author) =>
+  author.photo ? `<img src="${escape(author.photo)}" alt="" width="112" height="112">` : ''
+export const staff = page(
+  'Authors',
+  'Authors',
+  `<section class="reader people"><h1>Authors</h1>
+  ${Object.values(authors)
+    .map(
+      (a) =>
+        `<a class="person" href="${authorUrl(a)}">${portrait(a)}<div><h2>${escape(a.name)}</h2>${escape(a.position || '')}</div>${arrow}</a>`,
+    )
+    .join('')}
+</section>`,
+)
+export function profile(key) {
+  const a = authors[key]
+  const titles = posts.filter((p) => p.author === key)
   return page(
-    title,
-    timeline ? 'Timeline' : 'Writing',
-    `<section class="wrap">
-    <div class="section-heading"><h1>${title}</h1><a class="secondary" href="${timeline ? '/archive/' : '/timeline/'}">${timeline ? 'All writing' : 'Timeline'} ${arrow}</a></div>${content}</section>`,
+    a.name,
+    'Authors',
+    `<section class="wrap people">
+  <a class="secondary" href="/authors/">Authors</a>
+  <div class="person">${portrait(a)}<div><h1>${escape(a.name)}</h1>${escape(a.position || '')}</div></div>
+  <div class="profiles">${Object.entries(a.links || {})
+    .map(([name, href]) => `<a class="secondary" href="${escape(href)}">${escape(name)}</a>`)
+    .join('')}</div>
+  <h2>Writing by ${escape(a.name)}</h2>
+  <ul class="entries">${titles.map(entry).join('')}</ul></section>`,
   )
 }
 
 export function essay(post, index) {
-  const next =
-    posts.find((p) => p.category === post.category && p !== post) ?? posts[(index + 1) % posts.length]
+  const next = posts[(index + 1) % posts.length]
+  const author = authors[post.author]
   return page(
     post.title,
     'Writing',
     `<article class="reader essay"><div class="meta"><a href="/archive/">Writing</a> · ${date(post.date)} · ${post.minutes} min read</div>
     <h1>${escape(post.title)}</h1>
-    <div class="author">Michael McCoy ${themeControl} <a href="#comments">Comments ↓</a></div>
+    ${post.subtitle ? `<p class="dek">${escape(post.subtitle)}</p>` : ''}
+    <div class="author"><a class="byline-link" href="${authorUrl(author)}">${escape(author.name)}</a> ${themeControl} <a href="#comments">Comments ↓</a></div>
     ${cover(post)}
     <div class="prose">${post.html}</div>
+    <div class="essay-tools"><button hidden class="share" type="button">Copy link</button><a href="#main">Back to top ↑</a></div>
     <section id="comments">
       <h2>Comments</h2>
       <div class="giscus"></div>
@@ -243,46 +298,74 @@ export const about = page(
   'About',
   'About',
   `<article class="reader">
-  <h1>About</h1><div class="prose">${aboutHtml}</div>
+  <div class="about-title"><h1>About</h1><a href="${authorUrl(authors.Michael)}" aria-label="Michael McCoy’s author page">${portrait(authors.Michael)}</a></div><div class="prose">${aboutHtml}</div>
   <a class="primary" href="${support}">Support on Ko-fi ${arrow}</a></article>`,
 )
 export const map = page(
-  'Site map',
-  'Map',
-  `<section class="reader directory"><h1>Site map</h1>${directory()}</section>`,
+  'Compass',
+  'Compass',
+  `<section class="reader directory"><h1>Compass</h1>${directory()}</section>`,
 )
-const paragraphs = (lines) => lines.map((line) => `<p>${escape(line)}</p>`).join('')
+const paragraphs = (lines) => (lines || []).map((line) => `<p>${escape(line)}</p>`).join('')
+const music = now.music
+const player = (item, label) =>
+  `<a class="listen" data-player="${escape(item.embed_url)}" href="${escape(item.apple_url || item.url)}">${svg('<path fill="currentColor" d="M7 4L19 12 7 20z"/>')}${escape(label)}</a>`
 export const current = page(
   'Now',
   'Now',
-  `<article class="reader">
-  <div class="meta">Updated ${escape(now.last_updated)}</div>
-  <h1>Now</h1><div class="prose"><p><em>${escape(now.intro)}</em></p>
-  ${now.presently.map((item) => `<h2>${escape(item.label)}</h2><p>${escape(item.text)}</p>`).join('')}
-  <h2>Listening</h2>
-  <a href="${now.music.apple_url}">${escape(now.music.title)} — ${escape(now.music.artist)}</a>
-  <blockquote>${escape(now.music.note)}</blockquote>${paragraphs(now.music.interest)}
-  <details><summary>Playlists</summary><ul>${now.playlists.map((item) => `<li><a href="${item.url}">${escape(item.title)}</a></li>`).join('')}</ul></details>
-  ${now.screen.map((item) => `<h2>Watching</h2><a href="https://www.imdb.com/title/${item.imdb_id}/">${escape(item.title)}</a>${paragraphs(item.notes)}`).join('')}
-  </div></article>`,
-)
-export const wedding = page(
-  'Wedding',
-  'Wedding',
-  `<article class="reader">
-  <div class="meta">September 23, 2028</div><h1>Michael &amp; Mackenzie</h1>
-  <div class="prose">
-  <p><em>She’s the bride. He's the plot twist.</em></p>
-  <h2>How They Met</h2>
-  <p>On a summer afternoon in 2022, Mackenzie pool-hopped to Michael's house then asked him to Applebee's.</p>
-  <p>He swooned her with his mellifluous kazoo tunes, and they've been insufferably inseparable ever since.</p>
-  <h2>The Journey</h2>
-  <p>Love is compromise: He compromises her personal space; she compromises her standards.</p>
-  <p>Together, they transcend sanity and approach eternity.</p>
-  <h2>The Proposal</h2>
-  <p>Three years later in Scotland, Michael got down on one knee and proposed to Mackenzie at the top of the Wallace monument.</p>
-  <p>William Wallace fought for freedom there and Michael surrendered his.</p>
-  <h2>Looking Forward</h2><p>Now, they're thrilled to celebrate their love with the people who mean the most to them.</p>
-  <p>Join them as they say "I do" and begin this beautiful new chapter together.</p>
-  </div><a class="secondary" href="https://katalepsara.com/wedding/">Full wedding invitation ${arrow}</a></article>`,
+  `
+  <article class="journal">
+    <div class="study">
+      <div class="study-light" aria-hidden="true"><img src="/study.webp" alt="" fetchpriority="high"><i></i></div>
+      <div class="study-copy"><div class="label">Updated ${escape(now.last_updated)}</div>
+      <h1>Now</h1><p>${escape(now.intro)}</p></div>
+    </div>
+    <div class="meander" aria-hidden="true"></div>
+    <div class="journal-body">
+      <div class="journal-index" aria-label="On this page" role="navigation">
+        <a href="#workshop"><i>I</i> The Workshop</a>
+        <a href="#on-screen"><i>II</i> On Screen</a>
+        <a href="#rotation"><i>III</i> Heavy Rotation</a>
+      </div>
+      <div class="leaves">
+        <section id="workshop"><h2>The <em>Workshop</em></h2>
+          ${now.presently
+            .map(
+              (
+                item,
+              ) => `<section class="dispatch"><h3><span>${escape(item.roman)}</span>${escape(item.label)}</h3>
+          <p>${item.url ? `<a href="${escape(item.url)}">${escape(item.text)}</a>` : escape(item.text)}</p></section>`,
+            )
+            .join('')}
+        </section>
+        <section id="on-screen"><h2>On <em>Screen</em></h2>
+          ${now.screen
+            .map(
+              (item) => `<section class="screen-entry">
+            <div class="film"><img loading="lazy" src="${escape(item.poster)}" alt="${escape(item.title)} poster">
+              <div><div class="meta">${escape(item.date_label || item.status)}</div>
+              <h3>${escape(item.title)}</h3><div>${escape(item.year)} · ${escape(item.type)}</div>
+              <p>${escape(item.genres.join(' · '))}</p>
+              <a class="secondary" href="https://www.imdb.com/title/${escape(item.imdb_id)}/">IMDb ${escape(item.imdb_score)} ↗</a>
+              <p>My rating &nbsp; ${escape(item.personal_score)}</p></div></div>
+              ${paragraphs(item.notes)}
+              <details><summary>About ${escape(item.title)}</summary><p>${escape(item.plot)}</p>
+              <p>Starring ${escape(item.cast.join(', '))}</p><p>${escape(item.awards)}</p></details>
+          </section>`,
+            )
+            .join('')}
+        </section>
+        <section id="rotation"><h2>Heavy <em>Rotation</em></h2>
+          <div class="song"><div class="meta">${escape(music.release_date)}</div><h3>${escape(music.title)}</h3>
+          <p>${escape(music.artist)} · <em>${escape(music.album)}</em></p>
+          ${player(music, 'Listen to ' + music.title)}<a class="secondary" href="${escape(music.apple_url)}">Apple Music ↗</a>
+          <blockquote>${escape(music.note)}</blockquote>${paragraphs(music.interest)}</div>
+          <h3>Playlists</h3>
+          <div class="playlists">${now.playlists.map((item) => player(item, item.title)).join('')}</div>
+        </section>
+        <a class="secondary" href="https://nownownow.com/about">What is a Now page? ↗</a>
+      </div>
+    </div>
+  </article>`,
+  now.intro,
 )

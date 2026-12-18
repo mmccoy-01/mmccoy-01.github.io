@@ -42,7 +42,8 @@ function renderPost(source, toc) {
     for (let n = 1; anchors.has(id); n++) id = slug + '-' + n
     token.attrSet('id', id)
     anchors.add(id)
-    if (token.tag === 'h2') sections.push('<li><a href="#' + id + '">' + escapeHtml(label) + '</a></li>')
+    if (token.tag === 'h2')
+      sections.push('<li><a href="#' + id + '">' + escapeHtml(label) + '</a></li>')
   }
   const body = md.renderer.render(tokens, md.options, {})
   const firstParagraph = body.match(/<p>([\s\S]*?)<\/p>/)?.[1]
@@ -57,6 +58,14 @@ function renderPost(source, toc) {
   }
 }
 
+export const authors = JSON.parse(read('authors.json'))
+const authorNames = Object.values(authors).map((a) => a.slug)
+if (
+  new Set(authorNames).size !== authorNames.length ||
+  authorNames.some((slug) => !/^[a-z0-9-]+$/.test(slug))
+)
+  throw Error('Each author needs a unique slug')
+
 function readPost(file) {
   const match = read('posts/' + file).match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
   if (!match) throw new Error('Missing post metadata in ' + file)
@@ -66,13 +75,14 @@ function readPost(file) {
   if (!/^[a-z0-9-]+$/.test(slug) || !meta.title || !meta.date) {
     throw new Error('Check slug, title and date for ' + file)
   }
+  if (!Object.hasOwn(authors, meta.author)) throw Error('Unknown author in ' + file)
   const body = renderPost(match[2], meta.toc)
   return {
     ...meta,
     ...body,
     date: meta.date.slice(0, 10),
     url: '/' + slug + '/',
-    category: meta.category || 'blog',
+
     minutes: Math.max(1, Math.ceil(body.text.split(/\s+/).length / 225)),
   }
 }

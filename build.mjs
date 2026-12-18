@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build } from 'esbuild'
-import { posts } from './content.mjs'
+import { authors, posts } from './content.mjs'
 import {
   contact,
   page,
@@ -9,7 +9,8 @@ import {
   archive,
   current,
   about,
-  wedding,
+  staff,
+  profile,
   map,
   icon,
   essay,
@@ -40,7 +41,7 @@ for (const font of [
   cpSync('node_modules/' + font + '/LICENSE', 'dist/licenses/' + font.split('/').at(-1) + '.txt')
 }
 await build({
-  entryPoints: { style: 'style.css', live: 'scene/live.js' },
+  entryPoints: { style: 'screen.css', live: 'scene/live.js' },
   outdir: 'dist',
   format: 'esm',
   bundle: true,
@@ -55,11 +56,14 @@ write('/', home(false))
 write('/live/', home(true))
 write('/hybrid/', home(false, true))
 write('/now/', current)
-write('/archive/', archive(false))
-write('/timeline/', archive(true))
+write('/archive/', archive())
+write('/authors/', staff)
+for (const [key, author] of Object.entries(authors))
+  write('/authors/' + author.slug + '/', profile(key))
 write('/about/', about)
 write('/contact/', contact)
-write('/wedding/', wedding)
+mkdirSync('dist/wedding', { recursive: true })
+cpSync('content/invitation.html', 'dist/wedding/index.html')
 write('/map/', map)
 write(
   '/404.html',
@@ -73,9 +77,9 @@ posts.forEach((post, index) => write(post.url, essay(post, index)))
 write(
   '/search.json',
   JSON.stringify(
-    posts.map(({ title, text, url, category }) => ({
+    posts.map(({ title, text, url, author }) => ({
       url,
-      body: [title, category, text].join(' '),
+      body: [title, authors[author].name, text].join(' '),
     })),
   ),
 )
@@ -94,6 +98,13 @@ ${posts
 </channel></rss>`,
 )
 const aliases = {
+  '/timeline/': '/archive/?view=timeline',
+  '/staff/': '/authors/',
+  '/staff.html': '/authors/',
+  '/Chemosciences/': 'https://katalepsara.com/PhD_Dashboard/#chemosciences',
+  ...Object.fromEntries(
+    Object.values(authors).map((a) => ['/authors/' + a.slug + '.html', '/authors/' + a.slug + '/']),
+  ),
   '/writing/': '/archive/',
   '/what-40-books-taught-me-about-doing-a-phd/': '/what-50-books-taught-me-about-doing-a-phd/',
 }

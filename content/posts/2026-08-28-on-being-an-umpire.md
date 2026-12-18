@@ -4,9 +4,6 @@ title: On Being an Umpire
 subtitle: ⚾ What 231 games taught me about work, judgment, loyalty, and letting go.
 description: I never planned to become an umpire. The job gave me exhaustion, money, stories, perspective, and an unlikely relationship with the man who kept calling me back to the field. This is what remained after baseball stopped being fun and Frank was gone.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1787925431/On%20Being%20an%20Umpire/a_wqd0cf.png
-category: blog
-tags:
-  - blog
 author: Michael
 ---
 

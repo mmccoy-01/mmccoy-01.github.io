@@ -42,6 +42,20 @@ function introduction() {
           <use href="#olive-spray" transform="translate(566 395) rotate(169) scale(1.25)"/>
         </svg>
       </div>
+      <svg class="cast-light" aria-hidden="true" viewBox="0 0 1100 550" preserveAspectRatio="none">
+        <g fill="#110c04" color="#110c04">
+          <g class="sun-shadow">
+            <use href="#olive-spray" transform="translate(1140 360) rotate(154) scale(1.25)"/>
+            <use href="#olive-spray" transform="translate(1030 310) rotate(165) scale(1.1)"/>
+            <use href="#olive-spray" transform="translate(920 197) rotate(161) scale(.85)"/>
+          </g>
+          <g class="bough-shadow">
+            <use href="#olive-spray" transform="translate(1144 54) rotate(160) scale(1.65)"/>
+            <use href="#olive-spray" transform="translate(1120 527) rotate(183) scale(1.4)"/>
+            <use href="#olive-spray" transform="translate(496 89) rotate(10) scale(.99)"/>
+          </g>
+        </g>
+      </svg>
     </div>
     <div class="book-copy">
       <div class="label"><i></i>Ninth edition</div>
@@ -80,7 +94,9 @@ function chapter(section, index, body) {
   const contents =
     headings.length > 1
       ? '<details class="subcontents"><summary>In this chapter</summary>' +
-        headings.map(({ id, title }) => '<a href="#' + id + '">' + escape(title) + '</a>').join('') +
+        headings
+          .map(({ id, title }) => '<a href="#' + id + '">' + escape(title) + '</a>')
+          .join('') +
         '</details>'
       : ''
   const previous = sections[index - 1]

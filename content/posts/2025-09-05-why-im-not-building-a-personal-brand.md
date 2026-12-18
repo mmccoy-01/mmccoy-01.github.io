@@ -4,9 +4,6 @@ title: Why I’m Not Building a Personal Brand
 subtitle: 🤳 Insighter, Not Influencer. Sharpening minds, not marketing personas.
 description: This post explores why Katâlepsāra is not a personal brand, framing it instead as a living intellectual system and epistemic engine. It emphasizes the value of documenting thought, building clarity, and cultivating insight over pursuing followers, virality, or monetization. It also outlines the audiences served—lifelong learners, systems thinkers, digital minimalists, and experimentalists—and clarifies what the project is and isn’t.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1757092839/Why%20I%27m%20Not%20Building%20a%20Personal%20Brand/p1_w0s4fl.jpg
-category: blog
-tags:
-  - learning
 author: Michael
 ---
 

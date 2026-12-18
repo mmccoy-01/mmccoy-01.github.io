@@ -6,12 +6,12 @@ export function terraceBreeze() {
     branch = 0,
     motion = 0,
     time = 0,
-    gust = 6 + Math.random() * 8
+    gust = 2.4 + Math.random() * 2.4
   return (dt) => {
     time += dt
     if (time > gust + 2.8) gust = time + 8 + Math.random() * 19
     const rush = Math.exp(-(((time - gust) / 1.16) ** 2))
-    const wind = 0.26 * Math.sin(0.72 * time) + 0.21 * Math.sin(1.13 * time - 0.89) + rush * 0.82
+    const wind = 0.34 * Math.sin(0.88 * time) + 0.18 * Math.sin(1.34 * time + 0.8) + rush * 0.82
     motion += dt * (43 * (wind - branch) - 9.2 * motion)
     branch += dt * motion
     speed += dt * (16 * (wind - angle) - 3.84 * speed)
@@ -44,8 +44,8 @@ void main(){
   if(p.y>380.){
     float s=clamp((p.y-442.)/93.,0.,1.);
     float x=p.x-730.-12.*sin(s*1.7);
-    float silk=(1.-smoothstep(8.,21.,abs(x)))*(1.-smoothstep(536.,548.,p.y));
-    float tip=breeze.x*5.8*s*s;
+    float silk=(1.-smoothstep(13.,28.,abs(x)))*(1.-smoothstep(536.,548.,p.y));
+    float tip=breeze.x*12.6*s*s;
     offset=vec2(tip,-.007*tip*tip)*silk;
     // Narrow, displaced shadow on the stone below the turning ribbon.
     float shadow=exp(-.006*pow(abs(x+12.-.67*tip),2.));
@@ -57,10 +57,10 @@ void main(){
     float mask=smoothstep(860.,899.,p.x)*smoothstep(78.,104.,p.y)
                *(1.-smoothstep(65.,112.,abs(stem)));
     float flex=clamp(-arm.x/217.,0.,1.);
-    float turn=.011*breeze.y*flex;
+    float turn=.029*breeze.y*flex;
     float blade=sin(dot(arm,vec2(.105,.046)))*breeze.z;
     float tip=smoothstep(6.,39.,abs(stem));
-    offset=vec2(arm.y,-arm.x)*turn+tip*vec2(.45,1.12)*blade;
+    offset=vec2(arm.y,-arm.x)*turn+tip*vec2(1.6,3.5)*blade;
     offset*=mask;
     shade=mask*tip*(.024*breeze.y+.018*blade);
   }
@@ -125,7 +125,20 @@ export async function animateTerrace(stage, signal) {
     gl.uniform3fv(breeze, values)
     paint(852, 74, 248, 258)
     paint(692, 426, 84, 124)
-    shade.style.translate = -10 * values[1] + 'px ' + 4 * values[1] + 'px'
+    const [silk, branch, flutter] = values
+    shade.style.translate = -21 * branch + 'px ' + 9 * branch + 'px'
+    const projected = stage.querySelector('.sun-shadow')
+    projected.style.transform =
+      'translate(' +
+      (-24 * branch + 3 * flutter) +
+      'px,' +
+      17 * branch +
+      'px) rotate(' +
+      branch * 5 +
+      'deg)'
+    projected.style.opacity = String(0.31 + 0.12 * branch)
+    stage.querySelector('.bough-shadow').style.transform =
+      'translate(' + 22 * silk + 'px,' + -14 * branch + 'px) rotate(' + -4 * silk + 'deg)'
   }
   function schedule() {
     cancelAnimationFrame(request)

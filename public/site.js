@@ -1,3 +1,4 @@
+import { connectCompass, readingTools } from './reading.js'
 import { soundtrack } from './soundtrack.js'
 import { readingNavigation } from './navigation.js'
 import { bindCover } from './jacket.js'
@@ -18,33 +19,8 @@ function mountPage(signal) {
   } catch {
     /* Direct home links still work when storage is disabled. */
   }
-  const dialog = document.querySelector('dialog')
-  if (dialog) {
-    const here = Array.from(dialog.querySelectorAll('a')).find(
-      (link) => link.textContent === document.body.dataset.section,
-    )
-    here?.setAttribute('aria-current', 'location')
-    document.querySelectorAll('header a[href="/map/"]').forEach((link) => {
-      link.setAttribute('aria-haspopup', 'dialog')
-      link.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        dialog.showModal()
-      })
-    })
-    dialog.querySelector('.close').onclick = () => dialog.close()
-    dialog.addEventListener('click', (event) => {
-      const bounds = dialog.getBoundingClientRect()
-      if (
-        event.clientX < bounds.left ||
-        event.clientX > bounds.right ||
-        event.clientY < bounds.top ||
-        event.clientY > bounds.bottom
-      )
-        dialog.close()
-    })
-  }
-
+  connectCompass(document.querySelector('dialog'))
+  readingTools()
   const form = document.querySelector('.search')
   if (form) {
     const rows = Array.from(document.querySelectorAll('.entries li'))
@@ -59,7 +35,17 @@ function mountPage(signal) {
     const params = new URLSearchParams(location.search)
     query.value = params.get('q') || ''
     year.value = params.get('year') || ''
-    form.hidden = false
+    const views = document.querySelector('.views')
+    const library = document.querySelector('.library')
+    const volumes = Array.from(library.querySelectorAll('.volume'))
+    let timeline = params.get('view') === 'timeline'
+    views.hidden = form.hidden = false
+    for (const control of views.querySelectorAll('button')) {
+      control.onclick = () => {
+        timeline = control.dataset.view === 'timeline'
+        filter()
+      }
+    }
     function filter() {
       if (signal.aborted) return
       const words = normalize(query.value.trim()).split(/\s+/)
@@ -71,11 +57,19 @@ function mountPage(signal) {
           words.some((word) => !body.includes(word))
         if (!row.hidden) count++
       }
+      library.classList.toggle('chronology', timeline)
+      for (const volume of volumes) volume.hidden = !volume.querySelector('li:not([hidden])')
+      for (const control of views.querySelectorAll('button'))
+        control.setAttribute(
+          'aria-pressed',
+          String((control.dataset.view === 'timeline') === timeline),
+        )
       results.textContent = count
         ? count + (count === 1 ? ' post' : ' posts')
         : 'No posts found. Try another term or reset the filters.'
       const values = new URLSearchParams(new FormData(form))
       for (const key of ['q', 'year']) if (!values.get(key)) values.delete(key)
+      if (timeline) values.set('view', 'timeline')
       history.replaceState(history.state, '', location.pathname + (values.size ? '?' + values : ''))
     }
     form.addEventListener('input', filter)

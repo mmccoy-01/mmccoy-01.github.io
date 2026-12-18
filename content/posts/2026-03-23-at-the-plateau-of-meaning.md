@@ -4,11 +4,6 @@ title: At the Plateau of Meaning
 subtitle: 🕰️ The Exhaustion of Doing and the Cost of Being
 description: This essay explores the exhaustion that arises when intellectual clarity exceeds material capacity. Moving from PhD brain fog to a broader critique of overstimulation and performative culture, it argues that autonomy requires material support. Meaning alone is not enough without the resources to live it fully.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1774309110/The%20Plateau%20of%20Meaning/e22bb3ed-6622-4635-9078-eb79809fb5a0_yejogc.jpg
-category: tips
-tags:
-  - blog
-  - tips
-  - learning
 author: Michael
 toc: true
 ---

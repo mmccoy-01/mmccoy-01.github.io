@@ -4,12 +4,6 @@ title: Consciousness
 subtitle: 🧠 Five layers—from feeling, to prediction, to the living system that makes a point of view possible.
 description: A personal, progressively layered account of consciousness as experience, embodiment, prediction, memory, biological organization, and an unfinished philosophical problem.
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1699926880/Consciousness/2bd10d04-e3f3-450a-a6ea-769e56f5e93c_hf08uc.jpg
-category: consciousness
-tags:
-  - consciousness
-  - neuroscience
-  - psychology
-  - philosophy
 author: Michael
 ---
 

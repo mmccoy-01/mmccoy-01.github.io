@@ -4,11 +4,6 @@ title: The World We Forget to Feel
 subtitle: 🫀 On the tragedy of being alive without fully experiencing it.
 description: We spend so much of our finite lives doing, consuming, and distracting ourselves that we often forget what it means to simply *be*. Through reflections on mortality, consciousness, sensory experience, and the extraordinary within the ordinary, I explore how we might reconnect with the world we inhabit but seldom truly experience. **Life is not merely something to get through, but something to feel while we can.**
 image: https://res.cloudinary.com/dtf8hxbjn/image/upload/v1794275354/The%20World%20We%20Forget%20to%20Feel/Breath_fuihez.png
-category: consciousness
-tags:
-  - consciousness
-  - psychology
-  - philosophy
 author: Michael
 ---
 
