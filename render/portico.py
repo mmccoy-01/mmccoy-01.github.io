@@ -22,8 +22,8 @@ lens.sensor_fit='HORIZONTAL'
 lens.lens=focus*36/width
 lens.shift_y=(horizon-cut*.5)/width
 scene.view_settings.exposure=.04
-sky.inputs[0].default_value=(.65,.54,.41,1)
-sky.inputs[1].default_value=.235
+sky.inputs[0].default_value=(.56,.63,.69,1)
+sky.inputs[1].default_value=.195
 
 # World-space bedding continues around bevels without repeating between shafts.
 quarry=add('Sedimentary beds',None)
@@ -55,7 +55,7 @@ def limestone(name,shade,damp=False):
     stops[1].position=.72
     stops[0].color=(.26*shade,.17*shade,.104*shade,1)
     stops[1].color=(.86*shade,.764*shade,.6*shade,1)
-    stops.new(.43).color=(.55*shade,.395*shade,.275*shade,1)
+    stops.new(.43).color=(.55*shade,.424*shade,.302*shade,1)
     def gradient(f,keys):
         node=nodes.new('ShaderNodeValToRGB')
         link(f,node.inputs[0])
@@ -224,12 +224,12 @@ beam(tops[-1],tops[-1]+(tops[-1]-tops[-2])*1.37)
 def project(x,y,d):
     return ((x-width/2)*d/focus,d,(horizon-y)*d/focus)
 
-def stairs():
-    # (riser front depth, projected nosing at centre, slope, rise, tread depth)
-    courses=([(18.7,426,-.014,12.5,2.8),(18.2,435,.003,13,.5),
+# (riser front depth, projected nosing at centre, slope, rise, tread depth)
+courses=([(18.7,426,-.014,12.5,2.8),(18.2,435,.003,13,.5),
               (17.7,445,.009,11,.5),(17.2,452,.013,10,.5)] if tall else
              [(20,384,-.012,26,3.7),(19.45,399,.009,21,.55),
               (18.9,416,.011,19,.55),(18.35,431,.011,11,.55)])
+def stairs():
     for row,(depth,y,fall,rise,run) in enumerate(courses):
         x=(96 if tall else 450)-row*(6 if tall else 12)
         while x<width+5:
@@ -252,11 +252,40 @@ def stairs():
             bevel.harden_normals=True
 stairs()
 
+# Moss follows protected joints and the underside of the wet nosings.
+# Short shoots break the silhouette without making a continuous green band.
+def colonise():
+    moss=random.Random(420)
+    tones=[material('Moss in shade',(.026,.038,.009),.86),
+           material('New growth',(.083,.091,.017),.78)]
+    patches=[([],[]) for _ in tones]
+    for row,(depth,y,fall,_,_) in enumerate(courses[1:]):
+        for _ in range(12+row*8):
+            x=moss.uniform(.27,.99)*width
+            length=moss.uniform(.07,.48)*focus/depth
+            for _ in range(37):
+                u=x+moss.gauss(0,.31)*length
+                v=y+fall*(u-width*.5)+moss.uniform(-.7,.45)
+                origin=Vector(project(u,v,depth-.003))
+                size=moss.uniform(.002,.012)*(1+.29*row)
+                vs,fs=patches[int(moss.random()<.23)]
+                for _ in range(4):
+                    n=len(vs)
+                    a=moss.random()*tau
+                    dx=Vector((cos(a),sin(a),0))*size
+                    tip=origin+dx+Vector((0,-.003,moss.uniform(.35,1.7)*size))
+                    vs.extend((origin-dx*.65,origin+Vector((dx.y,-dx.x,0)),tip,
+                               origin+Vector((-dx.y,dx.x,0))))
+                    fs.extend(((n,n+1,n+2),(n+2,n+3,n)))
+    for mat,(vs,fs) in zip(tones,patches):
+        mesh('Cushions',vs,fs,mat,smooth=False)
+colonise()
+
 # Illumination outside the frame. The canopy casts real penumbras on stone.
 sun=Vector((.84,.77,.32)).normalized()
 light('Late sun','SUN',sun,(0,0,0),(1,.55,.21),14.4,.045)
-light('Pool bounce','AREA',(2,12,-2),(0,18,2),(.86,.69,.46),205,8)
-light('West terrace','AREA',(11,6,6),(0,16,2),(1,.76,.56),480,7)
+light('Pool bounce','AREA',(2,12,-2),(0,18,2),(.78,.73,.55),138,8)
+light('West terrace','AREA',(11,6,6),(0,16,2),(1,.74,.49),298,7)
 for pt in tops:
     for _ in range(6):
         centre=pt+sun*2.8+Vector((rng.uniform(-1,1),rng.uniform(-.55,.55),rng.uniform(-3.9,.8)))
@@ -267,5 +296,28 @@ for pt in tops:
             ob.visible_camera=False
             ob.visible_diffuse=False
 
+# Secondary sunlight returned from the side of the peristyle. Project a
+# bank of olive branches across this light only. A finite disc makes the
+# leaves nearest the columns cast the sharpest shadows.
+side=Vector((.94,-.55,.38)).normalized()
+light('East court','SUN',side,(0,0,0),(1,.61,.29),1.27,.063)
+shade=random.Random(471)
+vertices=[]
+faces=[]
+for pt in tops:
+    for _ in range(22):
+        origin=pt+side*shade.uniform(1.1,2.7)+Vector((
+            shade.uniform(-.71,.65),-.13,shade.uniform(-4.75,.89)))
+        stem=Vector((shade.uniform(-.51,.51),0,shade.uniform(-.59,.14)))
+        for j in range(13):
+            p=origin+stem*(j/13)
+            direction=Vector((.34,(-1)**j*shade.uniform(.51,1),shade.uniform(-1,.51)))
+            tip=direction*shade.uniform(.093,.224)
+            blade=tip.cross(side).normalized()*shade.uniform(.024,.061)
+            n=len(vertices)
+            vertices.extend((p,p+tip*.45+blade,p+tip,p+tip*.55-blade))
+            faces.append((n,n+1,n+2,n+3))
+veil=mesh('Olive penumbra',vertices,faces,leaf,smooth=False)
+veil.visible_camera=veil.visible_glossy=veil.visible_diffuse=False
 if not draft:save(job)
 render(job)

@@ -77,13 +77,18 @@ export function exposure(kind, t, duration, steps, arc, time) {
       return 28 + Math.max(1, Math.round((7.4 + 0.6 * Math.sin(time * 12)) * reach))
     case 'look':
       return 36 + Math.max(1, Math.round(8 * reach))
-    case 'hop':
-      return 44 + Math.round(4 * smooth(1 - clamp(Math.abs(t - 0.5) * 2)))
+    case 'hop': {
+      const bend = Math.round(4 * smooth(1 - clamp(Math.abs(t - 0.5) * 2)))
+      return bend ? 44 + bend : 0
+    }
     case 'land':
     case 'leave': {
       const arriving = kind === 'land'
       const u = arriving ? 1 - t : t
-      if (u < 0.085) return 44 + Math.round((4 * u) / 0.085)
+      if (u < 0.085) {
+        const bend = Math.round((4 * u) / 0.085)
+        return bend ? 44 + bend : 0
+      }
       if (u < 0.19) {
         const frame = Math.floor((8 * (u - 0.085)) / 0.105)
         return arriving ? 80 - frame : 65 + frame
@@ -100,6 +105,8 @@ export function rockDove(hero, atlas, modeled = false) {
   const sprite = document.createElement('canvas')
   sprite.className = 'dove ready'
   sprite.setAttribute('aria-hidden', 'true')
+  sprite.style.left = '0'
+  sprite.style.top = '0'
   sprite.width = 384
   sprite.height = 320
   hero.append(sprite)
@@ -109,6 +116,9 @@ export function rockDove(hero, atlas, modeled = false) {
   shadow.addColorStop(0, '#160d05e0')
   shadow.addColorStop(1, '#26140200')
 
+  // In full-scene coordinates, independent of the device crop. Two vec4s
+  // carry the reflected centre, extent, atlas cell, visibility and depth.
+  const reflection = modeled ? new Float32Array(8) : null
   let tall, width, height, originX, originY, centre, extent, bird
   let track = (Math.random() < 0.5 ? -1 : 1) * range(0.64, 0.84)
   let face = -Math.sign(track)
@@ -169,10 +179,13 @@ export function rockDove(hero, atlas, modeled = false) {
       // the step in front, preserving the correct occlusion on each pass.
       const from = track
       track = face * range(0.66, 0.94)
-      const steps = Math.max(
-        4,
-        Math.round((Math.abs(track - from) * extent * width) / (bird * (modeled ? 0.30 * (0.92 + 0.16 * near) : 0.36))),
-      )
+      const stride = modeled ? 0.3 * (0.92 + 0.16 * near) : 0.36
+      const distance = (bird * stride) / (extent * width)
+      let steps = Math.max(4, Math.round(Math.abs(track - from) / distance))
+      if (modeled && steps * distance - Math.abs(from) < 0.66) steps++
+      // One stance moves the toes back by exactly 0.3 body lengths.
+      // Snap the destination to the stride so the planted foot stays put.
+      if (modeled) track = from + face * steps * distance
       const duration = steps * range(0.2, 0.29)
       nextWalk = time + duration + range(7, 19)
       stepsBeforeHop--
@@ -196,6 +209,7 @@ export function rockDove(hero, atlas, modeled = false) {
     drawnRest = still ? action : null
     const ctx = g
     if (kind === 'away') {
+      if (reflection) reflection[6] = 0
       ctx.clearRect(0, 0, 384, 320)
       return
     }
@@ -251,17 +265,15 @@ export function rockDove(hero, atlas, modeled = false) {
         (1.38 - 0.38 * f)
       size = 1 + 0.15 * Math.sin(f * Math.PI) - 0.55 * f * f
       lift = (tall ? 6.5 : 8.2) * arc * f * (1.28 - 0.28 * f)
-      if (u < 0.19) posesAt([0, 8, 8, kind === 'land' ? 15 : 9], (u / 0.19) * 3)
+      if (modeled) {
+        const beat = (u - 0.19) * duration * wingRate(arc) * Math.PI / 4
+        lift += 0.045 * Math.sin(beat) * smooth(clamp((u - 0.19) / 0.1))
+      } else if (u < 0.19) posesAt([0, 8, 8, kind === 'land' ? 15 : 9], (u / 0.19) * 3)
       else if (kind === 'land' && u < 0.33) frame = 15
       else {
         const phase = (time - start) * wingRate(arc)
         posesAt([12, 9, 10, 14, 11, 13, 10, 9], phase, true)
         lift += 0.044 * Math.sin((phase * Math.PI) / 4)
-      }
-      if (modeled) {
-        const beat = (u - 0.19) * duration * wingRate(arc) * Math.PI / 4
-        lift = (tall ? 6.5 : 8.2) * arc * f * (1.28 - 0.28 * f)
-        lift += 0.045 * Math.sin(beat) * smooth(clamp((u - 0.19) / 0.1))
       }
       opacity = 1 - smooth(clamp((f - 0.9) / 0.1))
     }
@@ -277,8 +289,6 @@ export function rockDove(hero, atlas, modeled = false) {
     const unit = 384 / (bird * 3.4)
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, 384, 320)
-    sprite.style.left = '0'
-    sprite.style.top = '0'
     sprite.style.transform = `translate(${left}px, ${top}px) translate(-50%, -80%)`
     ctx.save()
     ctx.translate(192, 256)
@@ -294,6 +304,38 @@ export function rockDove(hero, atlas, modeled = false) {
       ctx.closePath()
       ctx.clip('evenodd')
     }
+    const tile = modeled ? exposure(kind, t, duration, steps, arc, time) : 0
+    const pitch = atlas.naturalWidth / 9
+    const gate = 1.2 / (tile >= 49 ? 0.493 : 1)
+    if (modeled) {
+      const waterline = tall ? 0.365 + 0.004 * px : 0.611 + 0.018 * px
+      const span = scale * bird * gate
+      reflection[0] = px
+      reflection[1] = 2 * waterline - floor + (lift + 0.29 * scale) * bird / height
+      reflection[2] = (heading * span) / width
+      reflection[3] = span / height
+      reflection[4] = tile % 9
+      reflection[5] = Math.floor(tile / 9)
+      reflection[6] = opacity * (1 - smooth(clamp(lift / 1.8)))
+      reflection[7] = z
+    }
+    if (modeled && lift < 0.55) {
+      // Project this exposure onto the tread. Only the bird is mirrored
+      // when it turns. Shadows continue to fall away from the sun.
+      const side = (px - (tall ? 0.764 : 0.836)) * (tall ? 3.4 : 6.8)
+      const span = scale * bird * unit
+      const size = gate * span
+      ctx.save()
+      ctx.translate(side * lift * bird * unit, lift * bird * unit)
+      ctx.transform(heading, 0, -side, -0.105, 0, 0)
+      ctx.drawImage(atlas, (tile % 9) * pitch, Math.floor(tile / 9) * pitch, pitch, pitch,
+        -size / 2, -size / 2 - 0.29 * span, size, size)
+      ctx.globalCompositeOperation = 'source-in'
+      ctx.fillStyle = '#291508'
+      ctx.globalAlpha = 0.45 * (1 - lift / 0.55)
+      ctx.fillRect(-size, -size, 2 * size, 2 * size)
+      ctx.restore()
+    }
     if (modeled && lift < 0.15) {
       ctx.save()
       ctx.translate(-1, lift * bird * unit)
@@ -307,7 +349,7 @@ export function rockDove(hero, atlas, modeled = false) {
       ctx.save()
       ctx.translate(modeled ? -23 - lift * 35 : -21, lift * bird * unit)
       ctx.scale((modeled ? 66 : 88) * scale, (modeled ? 5 + 7 * lift : 7) * scale)
-      ctx.globalAlpha = (1 - lift / 0.9) * 0.92
+      ctx.globalAlpha = (1 - lift / 0.9) * (modeled ? 0.64 : 0.92)
       ctx.fillStyle = shadow
       ctx.fillRect(-1, -1, 2, 2)
       ctx.restore()
@@ -315,11 +357,9 @@ export function rockDove(hero, atlas, modeled = false) {
     ctx.scale((heading * scale * 384) / (3.4 * 162), (scale * 384) / (3.4 * 162))
 
     if (modeled) {
-      const tile = exposure(kind, t, duration, steps, arc, time)
-      const pitch = atlas.naturalWidth / 9
       // Both cameras centre the same bone. Invert the scale about that
       // point, keeping the toes 0.29 body lengths below it in both gates.
-      const size = (162 * 1.2) / (tile >= 49 ? 0.493 : 1)
+      const size = 162 * gate
       ctx.globalAlpha = opacity
       ctx.drawImage(
         atlas, (tile % 9) * pitch, Math.floor(tile / 9) * pitch, pitch, pitch,
@@ -359,7 +399,7 @@ export function rockDove(hero, atlas, modeled = false) {
     }
     ctx.restore()
   }
-  return { draw, fit }
+  return { draw, fit, reflection }
 }
 
 // About four wingbeats per second, varying with the flight path.

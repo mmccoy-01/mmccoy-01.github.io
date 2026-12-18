@@ -12,12 +12,12 @@ scene.render.resolution_x=scene.render.resolution_y=side*tile
 cam.location=(0,-12,0)
 lens.type='ORTHO'
 lens.ortho_scale=1.2*side
-sky.inputs[1].default_value=.52
-sky.inputs[0].default_value=(.54,.63,.78,1)
+sky.inputs[1].default_value=.4
+sky.inputs[0].default_value=(.68,.68,.77,1)
 # Low skylight and the reflected amber of the treads, across the entire sheet.
-light('Steps','SUN',(-.3,-.6,-1),(0,0,0),(1,.52,.19),.91,.92)
-light('Sunset','SUN',(1.7,2,1.1),(0,0,0),(1,.56,.21),10,.18)
-light('Arcade','SUN',(-.7,-1,1.3),(0,0,0),(1,.76,.53),.87,.82)
+light('Steps','SUN',(-.3,-.6,-1),(0,0,0),(1,.55,.19),1.43,.86)
+light('Sunset','SUN',(.66,2,1.3),(0,0,0),(1,.61,.23),15,.11)
+light('Arcade','SUN',(-.7,-1,1.3),(0,0,0),(1,.81,.68),.69,.82)
 
 slate=material('Mantle',(.082,.104,.132))
 chest=material('Pale blue grey',(.236,.25,.275))
@@ -107,13 +107,23 @@ def wing(root,sign,stroke,spread):
                 feather(root,'Scapular',(x,s*y,z-.006*row),
                   (x-.135+.026*u,s*(y-.011),z-.04-.005*row),.021,
                   (0,s,.34-.79*u),plume[(row+i*7)%5])
+                if row<2:
+                    # The exposed edges of the upper coverts pick up sky light.
+                    feather(root,'Scallop',(x-.066,s*(y+.004),z-.023),
+                       (x-.124+.022*u,s*(y-.008),z-.036-.005*row),.012,
+                       (0,s,.34-.79*u),pearl,.002)
         for i in range(2):
-            line=[]
-            for j in range(13):
-                f=j/12
-                line.append((-.145-.073*i+.086*f-.025*sin(pi*f),
-                  s*(.178-i*.013-.047*(2*f-1)**2),.086-.021*i-.154*f,.18+.9*sin(pi*f)**.55))
-            tube('Double bar',line,.010,bars,root)
+            # Dark subterminal markings follow the overlapping coverts.
+            # Vary the outer edge of each feather along both wing bars.
+            for j in range(10):
+                f=j/9
+                x=-.145-.073*i+.086*f-.025*sin(pi*f)
+                y=.178-i*.013-.047*(2*f-1)**2
+                z=.086-.021*i-.154*f
+                reach=.009+.023*sin(pi*f)**.48
+                feather(root,'Bar',(x+.017,s*y,z+.009),
+                        (x-reach,s*(y+.002),z-.012-.004*sin(j*2.5)),.012,
+                        (0,s,.44-.77*f),bars,.003)
         return
     # Humerus abducts on the power stroke, wrist flexes on recovery.
     phase=stroke
@@ -155,6 +165,7 @@ def pose(frame,index):
     # Keep the roots of the remiges folded against the scapulae until lift.
     opening=spread*spread*(3-2*spread)
     flare=sin(pi*spread) if landing else 0
+    tile_id=frame
     frame-=1
     turn=min(1,(frame-11)/8) if 12<=frame<20 else 0
     peck=(frame-19)/8 if 20<=frame<28 else 0
@@ -165,7 +176,7 @@ def pose(frame,index):
     stroke=tau*(frame-48)/16 if 48<=frame<64 else 0
     x=(index%side-(side-1)*.5)*1.2
     z=((side-1)*.5-index//side)*1.2
-    root=add('Pose %02d'%frame,None,(x,0,z))
+    root=add('Pose %02d'%tile_id,None,(x,0,z))
     root.scale=(.493,)*3 if flight else (1,)*3
     root.rotation_euler.z=.49*opening-pi*.5*turn
     root.rotation_euler.y=-.10*opening-.27*flare+.26*peck+.09*crouch

@@ -64,6 +64,8 @@ vec3 garden(vec2 uv, vec3 sceneColor, float lod) {
   float density=mix(.62+.22*pine+.32*masonry,.36+.53*pine,ridge);
   return sceneColor+coverage*min(.97,density)*(colour-sceneColor*layer.a);
 }
+uniform sampler2D plumage;
+uniform vec4 bird[2];
 uniform sampler2D beds;
 uniform bool blooming;
 uniform sampler2D stone;
@@ -252,6 +254,20 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
     float streak=smoothstep(.29,.59,gloss)*exp(-abs(mirrored.x-sun)*aspect*39.);
     water+=vec3(.31,.215,.103)*streak*fade*(.57+.43*energy);
   }
+  // The steps interrupt the mirror. Only a shallow, broken image of the
+  // moving bird is visible, below the coping and behind the floating pads.
+  if (bird[1].z>0. && abs(p.y-bird[0].y)<bird[0].w*.6+.025) {
+    vec2 samplePoint=lookup+vec2(.006*broken/aspect,.009*broken+wind.y);
+    vec2 local=(samplePoint-bird[0].xy)/bird[0].zw;
+    if (all(lessThan(abs(local),vec2(.46)))) {
+      vec2 tile=bird[1].xy+vec2(.5+local.x,.5-local.y);
+      vec4 body=textureLod(plumage,tile/9.,1.);
+      float column=abs(samplePoint.x-(tall?.702:.783));
+      float gap=smoothstep(.75,1.,column/(tall?.046:.032));
+      float cover=mix(gap,1.,bird[1].w)*bird[1].z;
+      water+=cover*(.22+.32*fresnel)*(body.rgb*vec3(.76,.64,.46)-body.a*water);
+    }
+  }
   float ridge = dot(pulse*.67 + wind*14.,normalize(vec2(.43,1.)));
   // Tight moving highlights appear only on facets turned toward the
   // open sky. The opposite slope sees the dark cypresses.
@@ -410,16 +426,24 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.generateMipmap(gl.TEXTURE_2D)
   }
   if (hybrid && !near) {
-    bind(4, 'beds', gl.LINEAR)
+    // One low-resolution copy of the decoded atlas. Never upload a live
+    // canvas per frame. The water only needs 32 texels across each pose.
+    const sheet = document.createElement('canvas')
+    sheet.width = sheet.height = 9 * 32
+    sheet.getContext('2d').drawImage(atlas, 0, 0, sheet.width, sheet.height)
+    bind(5, 'plumage', gl.LINEAR)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    bind(3, 'landscape', gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    bind(2, 'stone', gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    gl.generateMipmap(gl.TEXTURE_2D)
+    for (const [index, name] of ['stone', 'landscape', 'beds'].entries()) {
+      bind(index + 2, name, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    }
   }
+  const bird = location('bird[0]')
   const impacts = location('impacts[0]')
   const time = location('clock')
   let crop, camera, playing, request, source
@@ -441,8 +465,11 @@ export async function mount(canvas, near = false, hybrid = false) {
     if (cloth) gl.uniform4fv(drape, cloth.shape)
     gl.clear(gl.COLOR_BUFFER_BIT)
     if (near) gl.drawArrays(gl.TRIANGLES, 0, 3)
-    else trees.draw()
-    dove?.draw(elapsed)
+    else {
+      dove.draw(elapsed)
+      if (dove.reflection) gl.uniform4fv(bird, dove.reflection)
+      trees.draw()
+    }
   }
 
   let requested = '',

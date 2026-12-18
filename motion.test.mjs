@@ -117,6 +117,12 @@ test('silk lags the branch and both remain bounded in the breeze', () => {
 test('dove unfolds and flares through separate poses at the top of the wingbeat', () => {
   const tile = (kind, t) => exposure(kind, t, 1.8, 8, 1, 0)
   assert.equal(tile('rest', 0), 0)
+  assert.equal(tile('leave', 0), 0)
+  assert.equal(tile('land', 1), 0)
+  for (let i = 0; i <= 100; i++) {
+    const pose = tile('hop', i / 100)
+    assert(pose === 0 || (pose >= 45 && pose <= 48))
+  }
   for (let j = 0; j < 8; j++) {
     const t = 0.085 + ((j + 0.5) * 0.105) / 8
     assert.equal(tile('leave', t), 65 + j)
