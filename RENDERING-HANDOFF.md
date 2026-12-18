@@ -2,6 +2,14 @@
 
 Work in this independent repository. Use the latest local `main` as the baseline. The rendering pass in `008d522` was followed by navigation, reading and book improvements. Leave the separate published site in `mmccoy-01.github.io` untouched. No publishing or remote pushes. Make local commits. The author prefers autonomous decisions and low token usage.
 
+## Next session
+
+Begin the dedicated photorealism overhaul of the hybrid homepage scenery and wildlife. The last site change was `ffe7bac`. Start from the current working tree and preserve subsequent work. The four product ideas in [LATER.md](LATER.md) are parked until after this pass.
+
+Capture a baseline before editing. Compare the same phone and desktop views under the same conditions, including a close crop of the waterline and a short motion sequence of the bird. Use the existing models and camera anchors where possible. Prioritize convincing materials, lighting and physical contact over adding more objects. Retain the subtle motion, subdued dust, lazy fabric and leaf movements, and reflected light from the pool. Preserve the full-canvas zoom fix.
+
+Use concise checkpoints, small visual samples and targeted test output. Work autonomously and avoid duplicate reviews. If a heavier reasoning setting seems warranted, identify the specific unresolved problem and the evidence for it first. Leave the comparison pages working and report visual gains, performance tradeoffs, the local preview URL and any unverified phone behavior.
+
 ## Direction
 
 This is Michael McCoy’s writing site. Keep the existing composition, golden-hour Greco-Roman light, small lotus, Marcus Aurelius, aqueduct, Roman standard and legible essay-first layout. The goal is quiet photographic realism on a phone. Motion should feel almost incidental. Keep the current wordmark, real writing, dark reading mode, Giscus, protected contact form, Ko-fi, book scene with supplied cover, eight-wind Compass, unified Writing views, original invitation, author pages, Now study and opt-in acoustic harp that carries into articles while the water fades.
