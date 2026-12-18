@@ -17,13 +17,19 @@ Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front ma
 
 ## Hybrid rendering
 
-The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The aqueduct, hillsides, olive sprays, roofs and cypresses are also rendered in Cycles, then layered into the cinematic backdrop. The pool samples the same landscape and stonework along reflected sightlines. The original image supplies the base water, lotus outline and distant backdrop. Registered Cycles layers add mountains, travertine steps, planted urns, trailing foliage, veined pads and petal detail. The bust uses the larger marble cutout from the live courtyard, lit for the portico. The banner hangs from two bronze fittings inside the opening. WebGL adds reflected light, cloth, wind, and local ripple packets. The pool combines the long waves that lift the pads with fine ripples from a filtered 128 × 128 slope texture. Two butterflies and three hoverflies share a 40-pose Cycles sheet, a single instanced draw and the scene clock. The dove uses 81 orthographic exposures with randomized behavior and column occlusion. Its pose drives the tread shadow and a small reflected image in the pool. Only a 288-pixel copy of the pose sheet is uploaded to WebGL for the reflection. The high-resolution stone layer loads on pinch zoom. The browser pans the full scene during pinch zoom. After the gesture settles, the renderer increases the resolution of the whole canvas within its pixel budget. Both the cinematic and hybrid previews use the new water and zoom code.
+The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The aqueduct, hillsides, olive sprays, roofs and cypresses are also rendered in Cycles, then layered into the cinematic backdrop. The original image supplies the sky, distant backdrop, some foreground foliage and the still fallback. Registered Cycles layers add mountain ridges, travertine steps, planted urns and trailing olive branches. The bust uses the larger marble cutout from the live courtyard, lit for the portico. The banner hangs from two bronze fittings inside the opening. WebGL adds reflected light, cloth, wind and local ripple packets.
+
+In the animated hybrid pool, Cycles renders the arcade a second time with the eye below the water plane. The two mirror textures are upside down relative to the pool. Keep the lens bounds in `render/portico.py` and `public/reflection.js` in sync. The basin layer holds the pads and two viewing angles of the lotus, including the underside between the near leaves. WebGL uses wave normals to sample the reflected view, refracted light and the visible garden. A 128 × 128 texture holds slopes and the concentration of light after refraction. The phone shader skips detailed optics beneath the essay. The cinematic path remains available while the hybrid textures load or if they fail to decode.
+
+Two butterflies and three hoverflies share a 40-pose Cycles sheet, a single instanced draw and the scene clock. The dove uses 81 orthographic exposures with randomized behavior and column occlusion. Its pose drives the tread shadow and a small reflected image in the pool. Only a 288-pixel copy of the pose sheet is uploaded to WebGL for the reflection. The high-resolution stone layer loads on pinch zoom. The browser pans the full scene during pinch zoom. After the gesture settles, the renderer increases the resolution of the whole canvas within its pixel budget. Both previews share the zoom code and tap response.
 
 The compressed assets are checked in. A regular site build needs neither Blender nor FFmpeg. To regenerate the assets from the project root, use Blender 4.5 and FFmpeg. Choose a scratch directory outside the website. Replace BAKES in the commands with that directory.
 
 ```
 blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- wide BAKES
 blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- portrait BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- mirror BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- mirror-tall BAKES
 blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- dove BAKES
 blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- pollinators BAKES
 ffmpeg -i BAKES/pollinators.png -c:v libwebp -quality 94 public/pollinators.webp
@@ -31,20 +37,22 @@ ffmpeg -i BAKES/wide.png -vf scale=2800:884 -c:v libwebp -quality 94 public/port
 ffmpeg -i BAKES/wide.png -vf scale=4060:-2 -c:v libwebp -quality 96 public/portico-hd.webp
 ffmpeg -i BAKES/portrait.png -vf scale=1200:940 -c:v libwebp -quality 94 public/portico-tall.webp
 ffmpeg -i BAKES/portrait.png -vf scale=2160:1692 -c:v libwebp -quality 96 public/portico-tall-hd.webp
+ffmpeg -i BAKES/mirror.png -c:v libwebp -quality 89 public/mirror.webp
+ffmpeg -i BAKES/mirror-tall.png -vf scale=840:-2 -c:v libwebp -quality 89 public/mirror-tall.webp
 ffmpeg -i BAKES/dove.png -c:v libwebp -quality 95 public/columba.webp
 ```
 
-The Blender scripts also write editable .blend files on a full bake. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs sound.test.mjs to check projection, motion, sound transitions and input.
+The main Blender jobs write editable .blend files on a full bake. The two mirror jobs reuse the portico source and output only a PNG. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs sound.test.mjs to check projection, motion, sound transitions and input.
 
 ## Grove and music sources
 
 For the valley and pool layers, run the same Blender command with each of `grove`, `grove-tall`, `basin` and `basin-tall`. The portrait layers are downsized to match the phone canvas budget.
 
 ```
-ffmpeg -i BAKES/grove.png -c:v libwebp -quality 93 public/grove.webp
-ffmpeg -i BAKES/grove-tall.png -vf scale=1920:1440 -c:v libwebp -quality 93 public/grove-tall.webp
-ffmpeg -i BAKES/basin.png -c:v libwebp -quality 93 public/basin.webp
-ffmpeg -i BAKES/basin-tall.png -vf scale=1728:592 -c:v libwebp -quality 94 public/basin-tall.webp
+ffmpeg -i BAKES/grove.png -c:v libwebp -quality 92 public/grove.webp
+ffmpeg -i BAKES/grove-tall.png -vf scale=1920:1440 -c:v libwebp -quality 90 public/grove-tall.webp
+ffmpeg -i BAKES/basin.png -c:v libwebp -quality 94 public/basin.webp
+ffmpeg -i BAKES/basin-tall.png -vf scale=1728:592 -c:v libwebp -quality 95 public/basin-tall.webp
 ```
 
 The recording bank in public/lyre.mp3 contains 11 single harp notes from [Versilian Studios VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp), recorded by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler/Soundemote. [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE). The KSHarp mf samples from D2 through C5 are trimmed, leveled, faded and packed at six-second offsets as 32 kHz mono audio. No music track is sampled. The browser composes phrases and renders the room and water after the listener opts in.

@@ -31,6 +31,39 @@ export function capillarySlopes() {
   for (let i = 0; i < pixels.length; i++) pixels[i] = 127.5 + 19 * field[i]
   return new Uint8Array(pixels.buffer)
 }
+// Project equal packets of sunlight through the slope field onto a
+// periodic plane. Bilinear splats conserve flux at the seams. Blue stores
+// the concentration and alpha the same field softened by the sun's width.
+// This small lookup is built once, including on devices without float FBOs.
+export function poolOptics(slopes = capillarySlopes()) {
+  const side = 128
+  const flux = new Float32Array(side * side)
+  const tile = new Uint8ClampedArray(side * side * 4)
+  const wrap = (x, y) => (x & 127) + side * (y & 127)
+  for (let i = 0; i < flux.length; i++) {
+    const dx = slopes[2 * i]
+    const dy = slopes[2 * i + 1]
+    tile[4 * i] = dx
+    tile[4 * i + 1] = dy
+    const x = (i & 127) + (dx - 127.5) * 0.042
+    const y = (i >> 7) + (dy - 127.5) * 0.027
+    const ix = Math.floor(x), iy = Math.floor(y)
+    const u = x - ix, v = y - iy
+    flux[wrap(ix, iy)] += (1 - u) * (1 - v)
+    flux[wrap(ix + 1, iy)] += u * (1 - v)
+    flux[wrap(ix, iy + 1)] += (1 - u) * v
+    flux[wrap(ix + 1, iy + 1)] += u * v
+  }
+  for (let i = 0; i < flux.length; i++) {
+    const x = i & 127, y = i >> 7
+    const adjacent = flux[wrap(x + 1, y)] + flux[wrap(x - 1, y)] +
+      flux[wrap(x, y + 1)] + flux[wrap(x, y - 1)]
+    tile[4 * i + 2] = flux[i] * 64
+    tile[4 * i + 3] = (flux[i] * 4 + adjacent) * 8
+  }
+  return new Uint8Array(tile.buffer)
+}
+
 export const waveGLSL = `
 uniform vec4 impacts[${capacity}];
 vec2 surfaceUV(vec2 pixel, float width, float horizon, float focal) {

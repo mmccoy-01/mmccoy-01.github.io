@@ -3,6 +3,7 @@ Coordinates in reference pixels, positive screen Y down, depth away from viewer.
 """
 from studio import *
 from math import sin, cos, pi, tau
+from mathutils import noise as terrain
 from random import Random
 rng = Random(1658)
 rand = rng.uniform
@@ -11,13 +12,18 @@ W,H = (600,450) if tall else (1400,408)
 density = 1 if draft else (4 if tall else 2)
 scene.render.resolution_x = W*density
 scene.render.resolution_y = H*density
-scene.cycles.samples = 4 if draft else 16
+scene.cycles.samples = 6 if draft else 32
+if scene.cycles.device=='GPU' and backend=='OPTIX':
+    scene.cycles.denoiser='OPTIX'
+    scene.cycles.denoising_input_passes='RGB_ALBEDO_NORMAL'
+scene.cycles.adaptive_threshold = .027
 lens.type = 'ORTHO'
 lens.ortho_scale = W*.01
 cam.location = (0,-10,0)
-light('Late light','SUN',(.67,1,.34),(0,0,0),(1,.61,.24),10.8,.048)
+light('Late light','SUN',(.67,1,.34),(0,0,0),(1,.61,.24),9.9,.081)
 light('Bounced light','SUN',(-.5,-1,.72),(0,0,0),(.98,.70,.46),.56,.82)
-sky.inputs[1].default_value=.33
+light('Gap in the crowns','SUN',(-.66,-.32,.68),(0,0,0),(1,.80,.48),1.19,.46)
+sky.inputs[1].default_value=.29
 sky.inputs[0].default_value=(.57,.62,.62,1)
 def point(x,y,z):
     return Vector(((x-W*.5)*.01,z*.01,(H*.5-y)*.01))
@@ -45,8 +51,6 @@ def pigment(name,base,shine=.71,transmit=0):
     return mat
 
 bark=pigment('Bark',(.061,.031,.008))
-leaves=[pigment('Olive leaf',c,.39,.42) for c in
-       [(.065,.076,.012),(.092,.106,.022),(.15,.158,.045),(.205,.22,.126)]]
 grove=[pigment('Broadleaf',c,.76,.22) for c in
        [(.076,.089,.022),(.114,.133,.035),(.19,.163,.049),(.21,.196,.087)]]
 evergreen=[pigment('Cypress',c) for c in
@@ -69,47 +73,8 @@ def blade(base,tip,r,twist,mat):
             vs.append(middle+side*spread*v+normal*spread*(.16*abs(v)+.35*t*v+(.046 if v==0 else 0)))
     part(mat,vs,[(i,i+1,i+6,i+5) for i in range(30) if i%5!=4])
 
-def spray(x,y,xx,yy,length,count):
-    base=point(x,y,rand(-120,-70))
-    delta=point(xx,yy,rand(-130,-75))-base
-    a=math.atan2(yy-y,xx-x)
-    arc=Vector((rand(-.09,.09),rand(-.16,.16),.061))
-    def twig(t):return base+t*delta+sin(pi*t)*arc
-    tube('Olive sprig',[(*twig(i/12),1-i/14) for i in range(13)],length*.00032,bark)
-    for n in range(count):
-        t=(n+rand(.18,.85))/count
-        angle=a+(-1)**n*rand(.42,1.31)*(1-.31*t)
-        radius=length*rand(.67,1.19)*(1-.17*t)
-        leaf=Vector((cos(angle),rand(-.68,.68),-sin(angle)))*radius*.01
-        width=radius*rand(.00078,.00125)
-        twist=rand(-1.16,1.27)
-        blade(twig(t),twig(t)+leaf,width,twist,rng.choice(leaves))
-        tube('Midrib',[(*twig(t),1),(*(twig(t)+leaf*.76),.08)],width*.056,leaves[3])
-        # Pairs turn independently, revealing the silver abaxial surface.
-        if n%3==1:
-            axis=Vector((cos(2*a-angle),rand(-.66,.66),-sin(2*a-angle)))*radius*.008
-            blade(twig(t),twig(t)+axis,width*.9,-twist,rng.choice(leaves))
-
-if tall:
-    tips=[(58,34,90,167,31,16),(106,114,127,181,26,9),(292,0,345,92,40,12),
-          (323,36,392,100,34,8),(410,89,430,158,19,11),(503,184,469,271,15,16),
-          (504,184,536,242,12,12),(558,78,568,161,19,10),(260,214,283,259,10,8),
-          (121,40,152,145,23,11),(242,-9,276,140,26,16),(528,174,476,246,16,12),
-          (461,133,412,186,14,13),(575,230,557,286,17,9)]
-else:
-    tips=[(143,9,186,191,39,18),(394,9,431,135,44,14),(334,5,316,92,42,10),
-          (579,-13,627,105,27,14),(1256,1,1190,173,20,17),(1240,4,1153,97,14,14),
-          (1006,59,1008,126,15,10),(1350,-8,1392,83,25,11),(509,235,567,285,16,10),
-          (1294,31,1185,160,20,16),(1020,37,973,139,15,14),(503,-8,540,117,32,10)]
-for args0 in tips:spray(*args0)
-# Smaller secondary shoots overlap on the sunlit side of the existing
-# canopy. Keep the sky opening above the standard and the disc clear.
-front=[(91,53,143,171,18,16),(114,118,77,204,16,16),
-       (459,116,478,219,14,19),(552,40,524,169,22,21),
-       (498,201,458,249,13,12),(183,64,202,147,16,13)] if tall else [
-       (536,-17,605,75,31,18),(1240,16,1126,101,17,17),
-       (1241,32,1179,157,15,21),(1342,19,1352,142,27,18)]
-for twig in front:spray(*twig)
+from olives import olive_boughs
+olive_boughs(tall,point,part,bark)
 
 # The valley is registered relative to the bridge parapet in both views.
 S=.61 if tall else 1
@@ -119,31 +84,39 @@ def land(x,y,z):return point(X+S*x,Y+S*y,S*z)
 # Three overlapping, eroded ridges behind the aqueduct. The direct sun
 # lights their folds. Each successive ridge receives more aerial light.
 def ridge(layer,level,centre):
-    mat=material('Limestone ridge',(.34,.205,.107))
+    mat=material('Folded limestone',(.165,.145,.125),.93)
     shader=mat.node_tree.nodes.get('Principled BSDF')
-    shader.inputs['Emission Color'].default_value=(1,.45,.165,1)
-    shader.inputs['Emission Strength'].default_value=(.64,.405,.22)[layer]
+    shader.inputs['Emission Color'].default_value=(1,.566,.306,1)
+    shader.inputs['Emission Strength'].default_value=(.78,.425,.198)[layer]
+    shader.inputs['Specular IOR Level'].default_value=.02
+    # Every octave changes the direction of the strata and glancing light.
+    # Erode thin gullies into the crest and let them fan out below the ridge.
     vs=[]
     faces=[]
-    step=1.6
-    stride=201
-    for j in range(27):
+    step=.46
+    stride=756
+    for j in range(82):
         for i in range(stride):
-            x=-219+i*step
-            u=x+6*sin(.036*x+layer)+j*.53
-            # Long talus slopes cut by progressively shorter gullies.
-            crest=level+.158*abs(u-centre)+9*sin(u*.034+layer)+4*cos(.067*u-layer)
-            fold=sum(5.3**(1-o*.52)*sin(u*.085*(2.47**o)+layer*3+.28*j) for o in range(5))
-            y=crest+2.6*j+(.31+.61*sin(pi*j/26))*fold
-            # Let the distant slopes disappear into the haze above the roofs.
-            # An opaque backdrop behind the lower crowns leaves visible gaps.
-            y=min(y,3+.026*abs(x))
-            vs.append(land(x,y,685-126*layer-j*3+.5*fold))
+            x=-224+i*step
+            u=x+5*sin(.036*x+layer)+j*.22
+            crest=level+.146*abs(u-centre)+6.75*sin(u*.034+layer)+2.5*cos(.067*u-layer)
+            # Keep the surface continuous along the slope. Distant
+            # gullies fan out without cutting straight fissures into it.
+            point3=Vector((u*.065,j*.025,13.37*layer+.34))
+            warp=terrain.noise_vector(point3)*.27
+            fold=terrain.fractal(point3+warp,.91,2.14,5)
+            shelf=terrain.noise(point3*2.7+warp)
+            y=crest+j*.92+fold*(3.6+2.8*sin(pi*j/81))+.75*shelf
+            z=662-134*layer-j*1.48-1.25*fold
+            vs.append(land(x,y,z))
             if i and j:
                 n=j*stride+i
                 faces.append((n-stride-1,n-stride,n,n-1))
-    mesh('Foothills',vs,faces,mat,smooth=False)
-for i,(level,centre) in enumerate([(-48,-89),(-32,54),(-16,-54)]):
+    # Haze is included in the colour. Do not cast orthographic shadows
+    # from the distant mountain model back over the nearer forest.
+    ob=mesh('Foothills',vs,faces,mat,smooth=True)
+    ob.visible_shadow=False
+for i,(level,centre) in enumerate([(-42,-89),(-34,54),(-19,-54)]):
     ridge(i,level,centre)
 
 def box(x,y,z,w,h,d,m):
@@ -207,15 +180,24 @@ for x,y in [(-112,27),(-97,29),(-89,27),(12,31),(29,28)]:
     box(x,y,146,11,6.7,8,stone[1])
     box(x-.4,y-1.3,145,12,1.9,9,tile)
     for i in (2,5,8):box(x+i,y+2,145.7,.83,1.5,.25,bark)
-for row in range(4):
-    for i in range(43):
-        x=-220+i*8+rand(-2,2)
-        y=32+row*22+9*sin(x*.043+row)+7*cos(x*.027-row)
-        r=rand(4,11)+row*2
-        z=117-row*25+rand(-3,3)
-        for j in range(6):
-            crown(x+rand(-.7,.7)*r,y+rand(-.63,.63)*r,z+rand(-.54,.54)*r,
-                  r*.72,r*.58,rng.choice(grove))
+# Start the distant trees with softer, smaller crowns and follow the
+# hollows in the terrain. The tops on the nearest slope break the sky
+# in little groups, with the roofline still visible through the gaps.
+def ground(x,d):
+    return 23+85*d+5*sin(.051*x+4*d)+7*cos(.075*x-3*d)+5.5*cos(.097*x+9*d)
+for i in range(805):
+    d=rand(0,1)
+    x=rand(-215,95)
+    y=ground(x,d)
+    r=rand(2.4,6.1)*(1+1.05*d)
+    z=143-d*114
+    tone=rng.choice(grove)
+    crown(x,y,z,r,r*.91,tone)
+    for j in range(5):
+        a=j*2.4
+        dist=rand(.48,.99)*r
+        width=r*rand(.29,.58)
+        crown(x+dist*cos(a),y+dist*sin(a)*.91,z-.44*r,width,width*rand(.61,1.28),tone)
 tree(70 if tall else 67,86,73,12.7,164,True)
 # The terminal shoots follow the spire and break its backlit outline.
 for i in range(255):
@@ -233,18 +215,34 @@ for i in range(1050):
     for j in range(3):
         blade(land(x,y,z),land(x+s*rand(.1,2.6),y-rand(1,5),z+rand(-1,1)),.0033*S,
               rand(-1,1),rng.choice(evergreen))
-# Small outer shoots break up the sunward crown contours.
-for j in range(2600):
-    x=rand(-211,113)
-    row=j%4
-    y=32+row*22+9*sin(x*.043+row)+7*cos(x*.027-row)
-    y+=rand(-10,7)
-    size=rand(.65,2.9)
-    z=99-row*25+rand(-4,5)
-    crown(x,y,z,size,size*.69,rng.choice(grove))
-    for n in range(3):
-        blade(land(x,y,z),land(x+rand(-2,2),y-rand(.5,3),z-1),.0038*S,
-              rand(-1,1),rng.choice(grove))
+# Small sun-facing clumps around the tree line break the smooth outline
+# of the larger crown meshes. Use flat leaf fans below pixel scale.
+edge_rng=Random(231)
+for i in range(5600):
+    x=edge_rng.uniform(-203,93)
+    d=edge_rng.random()**1.3
+    y=ground(x,d)+edge_rng.uniform(-8,4)
+    z=114-110*d
+    radius=edge_rng.uniform(.43,1.56)*(1+.45*d)
+    mat=edge_rng.choice(grove)
+    for k in range(5):
+        a=edge_rng.uniform(0,tau)
+        p=land(x+radius*cos(a),y+radius*sin(a),z)
+        t=Vector((cos(a),.28,sin(a)))*radius*.011*S
+        u=Vector((-sin(a),-.17,cos(a)))*radius*.0045*S
+        part(mat,[p-t,p+u,p+t,p-u],[(0,1,2,3)])
+# The smallest twigs and sun-facing leaves are attached to the same
+# slopes. Put them in irregular modules rather than a grid of trees.
+for j in range(1710):
+    x=rand(-210,94)
+    d=rand(.012,1)
+    y=ground(x,d)+rand(-8,6)
+    size=rand(.46,2.16)*(1+.34*d)
+    z=125-113*d
+    crown(x,y,z,size,size*.88,rng.choice(grove))
+    for n in range(4):
+        blade(land(x,y,z),land(x+rand(-2.4,2.4),y-rand(.35,3.3),z-rand(.32,1.55)),
+              .0036*S,rand(-1,1),rng.choice(grove))
 from planters import planters
 planters(tall,point,part,pigment)
 for m,(vertices,faces) in batches.items():

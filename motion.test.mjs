@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hangingCloth } from './public/banner.js'
 import { frameSize } from './public/viewport.js'
-import { capillarySlopes, reservoir } from './public/water.js'
+import { capillarySlopes, poolOptics, reservoir } from './public/water.js'
 import { gardenFlight } from './public/pollinators.js'
 
 test('fine wave slopes are repeatable and do not tilt the reflected horizon', () => {
@@ -21,6 +21,32 @@ test('fine wave slopes are repeatable and do not tilt the reflected horizon', ()
     }
     assert.ok(Math.abs(sum / (128 * 128)) < 0.1)
     assert.ok(energy / (128 * 128) > 1)
+  }
+})
+
+test('refraction preserves the normals and redistributes light across the tile seam', () => {
+  const slopes = capillarySlopes()
+  const tile = poolOptics(slopes)
+  assert.equal(tile.length, 128 * 128 * 4)
+  const totals = [0, 0]
+  let sharp = 0
+  let soft = 0
+  for (let i = 0; i < tile.length; i += 4) {
+    assert.equal(tile[i], slopes[i / 2])
+    assert.equal(tile[i + 1], slopes[i / 2 + 1])
+    totals[0] += tile[i + 2]
+    totals[1] += tile[i + 3]
+    sharp += (tile[i + 2] - 64) ** 2
+    soft += (tile[i + 3] - 64) ** 2
+  }
+  for (const sum of totals) assert.ok(Math.abs(sum / (128 * 128) - 64) < 1)
+  assert.ok(sharp > soft && soft > 0)
+  // Uniform refraction translates the light field by a fractional texel.
+  // Even the four corners must receive one full packet.
+  const even = poolOptics(slopes.fill(157))
+  for (let i = 0; i < even.length; i += 4) {
+    assert.equal(even[i + 2], 64)
+    assert.equal(even[i + 3], 64)
   }
 })
 

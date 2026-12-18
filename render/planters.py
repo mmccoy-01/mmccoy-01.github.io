@@ -14,17 +14,17 @@ def planters(tall, point, part, pigment):
     link=stone.node_tree.links.new
     sh=nodes.get('Principled BSDF')
     grain=nodes.new('ShaderNodeTexNoise')
-    grain.inputs['Scale'].default_value=11
+    grain.inputs['Scale'].default_value=24
     grain.inputs['Detail'].default_value=6
     ramp=nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color=(.046,.03,.013,1)
+    ramp.color_ramp.elements[0].color=(.124,.08,.031,1)
     ramp.color_ramp.elements[0].position=.31
     ramp.color_ramp.elements[1].color=(.67,.52,.365,1)
     ramp.color_ramp.elements[1].position=.71
     link(grain.outputs[0],ramp.inputs[0])
     link(ramp.outputs[0],sh.inputs['Base Color'])
     relief=nodes.new('ShaderNodeBump')
-    relief.inputs['Distance'].default_value=.017
+    relief.inputs['Distance'].default_value=.006
     relief.inputs['Strength'].default_value=.42
     link(grain.outputs[0],relief.inputs['Height'])
     link(relief.outputs[0],sh.inputs['Normal'])
@@ -74,22 +74,22 @@ def planters(tall, point, part, pigment):
                 a=i*2.4
                 axis=Vector((cos(a),sin(a),rand(-.63,.88))).normalized()
                 side=axis.cross(Vector((rand(-.4,.4),-.83,rand(.2,.8)))).normalized()
-                size=rand(.22,.52)*(1-.32*t)
+                size=rand(.16,.44)*(1-.32*t)
                 blade(branch(t),axis*size,side,.25*size,-.26*size,rng.choice(foliage))
             return branch(1)
 
-        for i in range(46):
+        for i in range(63):
             a=i*2.4
             direction=Vector((cos(a),sin(a),0))
             reach=rand(.24,1.19)
             tip=shoot(direction*.18,direction*reach+Vector((0,0,rand(-.13,.74)-.19*reach)),
                       rand(.24,.71),rng.randint(6,11))
-        for i in range(11 if not rose else 6):
+        for i in range(16 if not rose else 10):
             a=rand(-2.92,-.19)
             edge=Vector((cos(a),sin(a),0))*1.038
-            shoot(edge,edge*.12+Vector((0,0,-rand(.55,1.96))),.55,rng.randint(10,18))
+            shoot(edge,edge*.12+Vector((0,0,-rand(.48,2.23))),.55,rng.randint(10,18))
 
-        for i in range(29 if rose else 21):
+        for i in range(39 if rose else 31):
             a=i*2.4
             reach=rand(.14,1.14)
             p=Vector((reach*cos(a),reach*sin(a),rand(.46,.99)-.36*reach))
@@ -97,7 +97,7 @@ def planters(tall, point, part, pigment):
             normal=Vector((rand(-.84,.84),rand(-.93,.32),rand(.23,.88))).normalized()
             tangent=normal.cross(Vector((1,0,0))).normalized()
             across=tangent.cross(normal)
-            size=rand(.086,.183) if rose else rand(.064,.13)
+            size=rand(.062,.159) if rose else rand(.044,.109)
             flower=corolla[rng.choice([2,3]) if rose else rng.choice([0,1])]
             for j in range(9):
                 a=j*tau/9

@@ -14,11 +14,17 @@ scene.render.resolution_y=int(H*scale)
 cam.location=(0,-20,0)
 lens.type='ORTHO'
 lens.ortho_scale=W*.01
-sky.inputs[0].default_value=(.64,.65,.66,1)
-sky.inputs[1].default_value=.36
-light('Disc','SUN',(.21,1,.31),(0,0,0),(1,.57,.22),11.4,.045)
-light('Sky gap','SUN',(-.17,-.2,.8),(0,0,0),(1,.86,.68),1.04,.69)
+sky.inputs[0].default_value=(.44,.58,.70,1)
+sky.inputs[1].default_value=.39
+scene.cycles.samples=6 if draft else 48
+scene.cycles.adaptive_threshold=.021
+light('Disc','AREA',(2.35 if tall else 4.82,19.,3.47),(0,6,0),(1,.53,.159),4680,.41)
+light('Sky gap','SUN',(-.17,-.2,.8),(0,0,0),(1,.89,.73),1.15,.65)
 light('Reflected arc','SUN',(-.6,-1,-.33),(0,0,0),(1,.49,.18),.52,.77)
+
+# Broad sky reflected along the waxy far margins. Keep the direct
+# sun much smaller to separate the two reflections in the dew.
+light('Clerestory','AREA',(-5,18,5),(0,6,0),(.74,.85,1.),1390,4.3)
 
 def tissue(name,rough,transmission,leaf=False):
     m=material(name,(1,1,1),rough)
@@ -26,25 +32,56 @@ def tissue(name,rough,transmission,leaf=False):
     make=tree.nodes.new
     link=tree.links.new
     shader=tree.nodes.get('Principled BSDF')
-    shader.inputs['Coat Weight'].default_value=.19 if leaf else .065
-    shader.inputs['Coat Roughness'].default_value=.27 if leaf else .37
+    shader.inputs['Coat Weight'].default_value=.12 if leaf else .05
+    shader.inputs['Coat Roughness'].default_value=.23 if leaf else .37
     color=make('ShaderNodeVertexColor')
     color.layer_name='Pigment'
-    link(color.outputs[0],shader.inputs['Base Color'])
+    pigment=color.outputs[0]
+    if leaf:
+        # Cellular discolouration in the cuticle and areas between veins.
+        mottling=make('ShaderNodeTexNoise')
+        mottling.inputs['Scale'].default_value=19
+        mottling.inputs['Detail'].default_value=5
+        mottling.inputs['Roughness'].default_value=.7
+        ramp=make('ShaderNodeValToRGB')
+        link(mottling.outputs[0],ramp.inputs[0])
+        stops=ramp.color_ramp.elements
+        stops[0].position=.29
+        stops[0].color=(.31,.36,.43,1)
+        stops[1].position=.74
+        stops[1].color=(1.5,1.27,.88,1)
+        node=make('ShaderNodeMixRGB')
+        node.blend_type='MULTIPLY'
+        node.inputs[0].default_value=.78
+        link(pigment,node.inputs[1])
+        link(ramp.outputs[0],node.inputs[2])
+        pigment=node.outputs[0]
+    link(pigment,shader.inputs['Base Color'])
     if not leaf:
         # Warm transmitted fill within overlapping pale petals.
         link(color.outputs[0],shader.inputs['Emission Color'])
-        shader.inputs['Emission Strength'].default_value=.20
+        shader.inputs['Emission Strength'].default_value=.032
     noise=make('ShaderNodeTexNoise')
-    noise.inputs['Scale'].default_value=77
+    noise.inputs['Scale'].default_value=94 if leaf else 28
     noise.inputs['Detail'].default_value=4
     bump=make('ShaderNodeBump')
-    bump.inputs['Strength'].default_value=.28
-    bump.inputs['Distance'].default_value=.0018
+    bump.inputs['Strength'].default_value=.44 if leaf else .15
+    bump.inputs['Distance'].default_value=.022 if leaf else .001
     link(noise.outputs[0],bump.inputs['Height'])
     link(bump.outputs[0],shader.inputs['Normal'])
+    if leaf:
+        # Most of the glancing reflection is broken up by the microscopic
+        # wax layer, with a much stronger clear reflection on dew.
+        diffuse=make('ShaderNodeBsdfDiffuse')
+        link(pigment,diffuse.inputs[0])
+        link(bump.outputs[0],diffuse.inputs['Normal'])
+        gloss=make('ShaderNodeMixShader')
+        gloss.inputs[0].default_value=.012
+        link(diffuse.outputs[0],gloss.inputs[1])
+        link(shader.outputs[0],gloss.inputs[2])
+        shader=gloss
     thin=make('ShaderNodeBsdfTranslucent')
-    link(color.outputs[0],thin.inputs[0])
+    link(pigment,thin.inputs[0])
     mix=make('ShaderNodeMixShader')
     mix.inputs[0].default_value=transmission
     link(shader.outputs[0],mix.inputs[1])
@@ -52,10 +89,11 @@ def tissue(name,rough,transmission,leaf=False):
     link(mix.outputs[0],tree.nodes.get('Material Output').inputs[0])
     return m
 
-green=tissue('Floating lamina',.35,.25,True)
-pink=tissue('Petal',.43,.38)
-vein=material('Vein',(.205,.174,.044),.4)
-stem=material('Stem',(.069,.068,.013))
+green=tissue('Floating lamina',.48,.16,True)
+pink=tissue('Petal',.4,.33)
+vein=material('Vein',(.127,.163,.049),.64)
+vein.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.08
+stem=material('Stem',(.048,.066,.011))
 ochre=material('Receptacle',(.82,.318,.022))
 gold=material('Pollen',(.96,.58,.026))
 drop=material('Dew',(.87,.97,.96),.055)
@@ -75,111 +113,148 @@ def plane(x,y,elevation):
 def pad(x,y,r,elevation,shade):
     p,u,v,up=plane(x,y,elevation)
     r*=.01
-    seed=rand(0,tau)
     detail=Random(817*x+31*y)
-    count=rng.randint(15,19)
-    def blade(a,t):
-        a+=.012*sin(4*a+seed)*t+.01*cos(6*a+2*t)
-        veins=cos((a+seed)*count)
-        notch=max(0,cos(a-seed))**220
-        w=t*r*(1+.013*sin(7*a)+.009*cos(12*a+seed)+.007*sin(25*a)+.007*veins-.095*notch*t**4+.006*sin(49*a+seed))
-        h=.007+.009*sin(3*a+seed)*t+.021*t**9*(1+.52*sin(13*a)+.24*cos(23*a))
-        h+=.008*t*cos(7*a+seed)+.017*veins*t*(1-t)+.001*t*cos(2*a*count)
-        h+=.0024*sin(11*a+t*12+seed)*t+.003*cos(4*a+t*6)*t
-        return p+w*(u*cos(a)+v*sin(a))+up*h*r
-    rings=[]
-    colors=[]
-    for j in range(28):
-        t=.003+.997*j/27
-        row=[]
-        for i in range(count*16+1):
-            a=i*tau/(count*16)
-            row.append(blade(a,t))
-            k=shade*(.48+.49*t**.33+.095*cos(count*a)+.065*sin(a*6+t*9)+rand(-.12,.12))
-            k*=.87+.13*sin(7*a+11*t+seed)+.083*cos(4*a-18*t)
-            margin=t**37
-            colors.append((k*(.09+.177*margin),k*(.177+.045*margin),k*(.035+.019*margin)))
-        rings.append(row)
-    paint(skin('Pad',rings,green,closed=False),colors)
-    # A curled, thin rim reads against the reflected sky at grazing angles.
-    lip=[pt-.003*r*up for pt in rings[-1]]
-    skin('Rolled margin',[rings[-1],lip,[pt-.012*r*up for pt in lip]],stem,closed=False)
-    tube('Cuticle',lip,.0022*r,vein)
+    uniform=detail.uniform
+    phase=uniform(-pi,pi)
+    count=detail.randint(13,18)
+    gap=tau/count
+    lean=uniform(-.13,.13)
+    tip=uniform(-.08,.08)
+    # The petiole is offset from the geometric centre. Each pleat has its
+    # own spacing and curl, following the irregular primary vascular fan.
+    sectors=[(i+uniform(-.25,.25))*gap for i in range(count)]
+    sectors.append(tau+sectors[0])
+    height=[uniform(.006,.019) for i in range(count)]
+    pigments=[uniform(.68,1.14) for i in range(count)]
+    nicks=[(uniform(0,tau),uniform(.014,.075),uniform(400,4700))
+           for i in range(detail.randint(3,11))]
+    def blade(s,t,colours=None):
+        i=int(s)%count
+        f=s-int(s)
+        a=phase+sectors[i]*(1-f)+sectors[i+1]*f
+        a+=.02*sin(4*a+phase+2*t)*t+.019*cos(6*a+4*t)*t
+        ca,sa=cos(a),sin(a)
+        ridge=sin(pi*f)
+        rim=t**7
+        # Chipped margin and a radial split, softened along the sides.
+        damage=sum(depth*max(0,1-sharp*(1-cos(a-c)))**2 for c,depth,sharp in nicks)
+        split=max(0,cos(a-phase-.2))**640
+        length=1+.026*sin(5*a+phase)+.013*cos(9*a)+.009*sin(22*a+phase)
+        length+=.018*ridge+.004*sin(47*a)+.002*cos(87*a)-damage-.18*split
+        h=.004+.011*sin(3*a+phase)*t+.009*sin(6*a+phase)*t
+        h+=height[i]*ridge*t*(.82+.18*sin(12*t+phase))
+        h+=.0034*sin(11*a+t*13+phase)*t+.0032*cos(4*a+t*6)*t
+        h+=.0045*sin(27*a+17*t+phase)*ridge*t+.004*sin(31*a)*rim
+        h+=rim*(.002+.009*sin(9*a+phase)+.021*max(0,cos(3*a+phase))**7)
+        h-=.019*(1-t)**13
+        if colours is not None:
+            mottled=.92+.11*cos(7*a+11*t+phase)+.09*cos(5*a-9*t+phase)
+            k=shade**1.1*mottled*(.77+.28*t+.09*sin(21*a+12*t))
+            k*=.5+.5*(pigments[i]*(1-f)+pigments[(i+1)%count]*f)
+            k*=uniform(.83,1.13)
+            aging=t**8*(.53+.31*cos(12*a)+.15*sin(43*a))
+            weather=aging+.34*max(0,sin(11*a-6*t+phase)*cos(25*t+3*a))**3
+            colours.append((k*(.101+.139*weather),k*(.162+.013*weather),k*(.056+.039*weather)))
+        return p+r*(u*(t*length*ca+lean*(1-t))+v*(t*length*sa+tip*(1-t))+up*h)
+    points=count*18
+    colours=[]
+    rows=[[blade(i/18,.002+.998*j/36,colours) for i in range(points)] for j in range(37)]
+    leaf=skin('Pad',rows,green)
+    leaf.data.flip_normals()
+    paint(leaf,colours)
+    # Let an occluded green underside taper into the water instead of
+    # carrying the same reflective coating all the way around the edge.
+    rim=rows[-1]
+    lip=[pt-.004*r*up for pt in rim]
+    underside=[.992*pt+.008*p-max(0,(pt-p).dot(up))*.61*up for pt in rim]
+    skin('Rolled margin',[rim,lip,underside],stem)
+    tube('Cuticle',rim,.002*r,vein,closed=True)
+    oval('Petiole attachment',blade(0,.001),(.032*r,.031*r,.012*r),stem,n=16)
     for i in range(count):
-        a=i*tau/count-seed
-        tube('Rib',[(*blade(a,j/20),1-j/22) for j in range(21)],.0035*r,vein)
-        for j in range(3):
-            t=.21+.18*j+rand(-.03,.03)
-            for sign in (-1,1):
-                def branch(u):
-                    return blade(a+sign*.15*u,t+.23*u-.038*sin(pi*u))
-                tube('Venule',[(*branch(k/8),1-k/9) for k in range(9)],.00225*r,vein)
-                if j>0:
-                    start=detail.uniform(.28,.68)
-                    tube('Branchlet',[branch(start),blade(a+sign*(.15*start+.012),t+.23*start+.043),
-                         (*blade(a+sign*.15*start,t+.23*start+.12),.23)],.00136*r,vein)
-    for i in range(23):
-        d=r*rand(.003,.021)**1.055
-        a,t=rand(0,tau),rand(.16,.94)
-        at=blade(a,t)
-        oval('Bead',at+up*d*.42,(d,d,d*.77),drop,n=14)
+        tube('Midrib',[(*blade(i,.025+.93*j/24),1-j/25) for j in range(25)],.0029*r,vein)
+        for side in (-1,1):
+            for j in range(4):
+                t=.14+.165*j+uniform(-.05,.05)
+                span=uniform(.28,.62)
+                reach=uniform(.15,.29)
+                def branch(q):
+                    return blade(i+side*span*q,t+reach*q-.025*sin(pi*q))
+                tube('Venule',[(*branch(k/8),1-k/9) for k in range(9)],.00142*r,vein)
+    for i in range(detail.randint(16,42)):
+        d=r*uniform(.004,.026)**1.10
+        a,t=uniform(0,count),uniform(.13,.96)
+        oval('Dew',blade(a,t)+up*d*.69,(d,d,d*.90),drop,n=14)
         for j in range(detail.randint(0,3)):
-            small=d*detail.uniform(.14,.56)
-            loc=blade(a+detail.uniform(-.08,.08),t+detail.uniform(-.044,.044))
-            oval('Mist',loc+up*small*.44,(small,small,.83*small),drop,n=8)
+            small=d*uniform(.13,.59)
+            loc=blade((a+uniform(-.18,.18))%count,t+uniform(-.037,.037))
+            oval('Mist',loc+up*small*.59,(small,small,.88*small),drop,n=8)
 
-def blossom(x,y,r):
-    p,u,v,up=plane(x,y,.29)
+def blossom(x,y,r,elevation=.34):
+    p,u,v,up=plane(x,y,elevation)
     r*=.01
-    tube('Flower stalk',[p-up*.26*r,p+up*.12*r],.035*r,stem)
-    oval('Sepals',p,(.32*r,.28*r,.102*r),stem,n=22)
+    # A soft interior bounce from the sunlit petal bases.
+    warm=bpy.data.lights.new('Receptacle bounce','POINT')
+    warm.color=(1,.53,.118)
+    warm.energy=2.7*r*r
+    warm.shadow_soft_size=.32*r
+    add('Receptacle bounce',warm,p+r*(up*.82-v*.14))
+    tube('Flower stalk',[p-up*.12*r,p+up*.12*r],.035*r,stem)
+    oval('Sepals',p,(.28*r,.21*r,.103*r),stem,n=22)
     for tier,(count,reach,rise,width) in enumerate([
-        (9,1.04,.53,.365),(9,.904,.781,.327),(8,.722,.923,.269),(7,.537,.901,.221)]):
+        (8,1.038,.435,.281),(9,.925,.66,.289),(9,.723,.88,.236),(7,.521,.775,.208)]):
         for i in range(count):
-            a=(i+.43*tier+rand(-.13,.13))*tau/count
+            a=(i+.38*tier+rand(-.13,.13))*tau/count
             along=u*cos(a)+v*sin(a)
             side=v*cos(a)-u*sin(a)
-            height=rise*rand(1.01,1.22)
+            height=rise*rand(.937,1.124)*(1+.053*sin(a))
             radius=reach*rand(.93,1.055)
             twist=rand(-.115,.115)
             rings=[]
             colors=[]
             for j in range(24):
                 t=j/23
-                breadth=width*(.05+sin(pi*t**1.31)**.58)
+                breadth=width*(.021+sin(pi*t**1.14)**.85)
                 row=[]
                 for k in range(25):
                     q=k/12-1
                     rib=.5+.5*cos(q*32+.43*sin(3*t))
-                    curl=(.079*q*q+.004*rib)*sin(t*pi)+twist*t*q
-                    radial=.071+radius*(.38*t+.54*sin(t*pi*.46))-.105*q*q*sin(t*pi)
-                    z=height*(.48*t+.52*t*t)+curl-.045*t**9
+                    curl=(.096*q*q+.013*rib)*sin(t*pi)+twist*t*(1-t)*q
+                    radial=.071+radius*(.36*t+.57*sin(t*pi*.48))-.105*q*q*sin(t*pi)
+                    z=height*(.54*t+.46*t*t)+curl-.060*t**9
                     row.append(p+r*(along*radial+side*breadth*q+up*z))
-                    flush=min(1,.025+.77*t**5+.08*abs(q)**4+.081*rib*t)
+                    flush=min(1,.033+1.25*t**4+.19*abs(q)**5+.15*rib*t)
                     k0=.73+.19*t+.04*rib
-                    colors.append((k0,k0*(.934-.678*flush),k0*(.702-.335*flush)))
+                    colors.append((k0,k0*(.938-.838*flush),k0*(.655-.357*flush)))
                 rings.append(row)
             paint(skin('Tepal',rings,pink,closed=False),colors)
-    oval('Seed head',p+up*.54*r,(.213*r,.19*r,.16*r),ochre,n=24)
+    oval('Seed head',p+up*.54*r,(.192*r,.18*r,.151*r),ochre,n=24)
     for i in range(105):
         a=i*2.4
         axis=u*cos(a)+v*sin(a)
-        end=p+r*(axis*rand(.17,.35)+up*rand(.55,.78))
+        end=p+r*(axis*rand(.17,.35)+up*rand(.55,.698))
         tube('Filament',[p+.24*r*up,end],.006*r,ochre)
-        oval('Anther',end,(.022*r,.02*r,.043*r),gold,n=10)
+        oval('Anther',end,(.019*r,.018*r,.032*r),gold,n=10)
 
 # The bounds correspond to the cropped strips in light.js, in reference pixels.
 if tall:
     beds=[(184,84,62,.112,.68),(403,77,98,.114,.82),(307,113,103,.135,.78),
           (724,66,83,.12,1.1),(842,45,80,.115,.83),(753,127,136,.167,.75),
           (300,214,104,.197,.49),(821,233,168,.216,.61)]
-    blossom(557,99,49)
+    blossom(557,99,47)
 else:
     beds=[(493,70,79,.076,.55),(938,68,72,.087,.72),(893,109,110,.155,.76),
           (1214,105,106,.153,.83),(1384,57,96,.097,.78),(1310,41,109,.066,.77)]
     # The near edge is intentionally softer than the lotus focal plane.
     beds.extend([(545,223,163,.24,.41),(875,306,274,.224,.39),(1390,267,233,.246,.66)])
-    blossom(1048,107,44)
+    blossom(1048,107,42)
+# Reserve a clear patch between the near pads for the view from
+# below the water plane. Re-run the same seeded construction so petal
+# tips coincide, while stamens and sepals occlude in the opposite order.
+rng.seed(942)
+if tall:
+    blossom(557,215,47,-.235)
+else:
+    blossom(1048,208,42,-.235)
 for bed in beds:pad(*bed)
 if not draft:save(job)
 render(job)

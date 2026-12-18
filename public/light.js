@@ -1,10 +1,11 @@
+import { reflectionGLSL } from './reflection.js'
 import { frameSize } from './viewport.js'
 import { rockDove } from './dove.js'
 import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
 import { canopy, foliageVertex } from './foliage.js'
 import { bannerGLSL, hangingCloth } from './banner.js'
 import { airGLSL } from './air.js'
-import { capillarySlopes, reservoir, waveGLSL } from './water.js'
+import { poolOptics, reservoir, waveGLSL } from './water.js'
 
 const common = `#version 300 es
 precision highp float;
@@ -18,8 +19,9 @@ out vec4 result;
 ${waveGLSL}
 ${petalsGLSL}
 `
-const fragment =
+const fragment = (hybrid) =>
   common +
+  (hybrid ? '#define HYBRID\n' : '') +
   `
 in vec2 materialUV;
 in float dapple;
@@ -31,12 +33,18 @@ uniform bool planted;
 // Atmospheric perspective increases from the nearest grove to the bridge.
 vec3 garden(vec2 uv, vec3 sceneColor, float lod) {
   float bottom = tall ? 450./1266. : 408./700.;
-  if (!planted || uv.y>bottom || uv.y<0. || uv.x<.04 || uv.x>1.) return sceneColor;
+  if (!planted || uv.y>bottom || uv.y<0. || uv.x<0. || uv.x>1.) return sceneColor;
   vec4 layer = textureLod(landscape,vec2(uv.x,uv.y/bottom),lod);
   vec2 px=uv*(tall ? vec2(600.,1266.) : vec2(1400.,700.));
   float height=tall ? (px.y-346.)/.61 : px.y-246.;
   // The urns and climbing stems share unused margins of the grove
   // texture. They sit on the terrace, outside the distant valley haze.
+  bool canopy=tall ? px.y<293. : px.y<(px.x<760.?225.:180.);
+  if(canopy) {
+    float lit=smoothstep(.13,.67,sceneColor.r);
+    vec3 leaf=layer.rgb*vec3(1.14,1.025,.87);
+    return sceneColor+(.64+.24*lit)*(leaf-sceneColor*layer.a);
+  }
   bool terrace=tall ? (px.x<178. || px.x>534.) && px.y>300.
                     : (px.x<625. || px.x>1300.) && px.y>204.;
   if(terrace) {
@@ -44,11 +52,6 @@ vec3 garden(vec2 uv, vec3 sceneColor, float lod) {
     vec3 gardenLight=mix(vec3(.63,.68,.63),vec3(1.29,1.04,.73),lit);
     vec3 plant=layer.rgb*gardenLight+vec3(.054,.029,.009)*layer.a;
     return sceneColor+.85*(plant-layer.a*sceneColor);
-  }
-  if(height< -89.) {
-    float density = smoothstep(.04,.42,sceneColor.r);
-    vec3 leaf = layer.rgb*vec3(1.22,.99,.62);
-    return sceneColor+(.45+.35*density)*(leaf-sceneColor*layer.a);
   }
   float across = tall ? (px.x-455.)/.61 : px.x-1165.;
   float coverage = smoothstep(-202.,-167.,across)*(1.-smoothstep(69.,92.,across));
@@ -66,12 +69,12 @@ vec3 garden(vec2 uv, vec3 sceneColor, float lod) {
   }
   float grove = smoothstep(2.,70.,height);
   float pine = smoothstep(48.,61.,across)*(1.-smoothstep(72.,87.,across));
-  float veil = mix(.39,.11,grove)*(1.-pine*.61);
-  vec3 glow = vec3(.98,.692,.396);
-  vec3 colour = mix(layer.rgb*vec3(1.15,1.04,.89),glow*layer.a,veil);
+  float veil = mix(.29,.066,grove)*(1.-pine*.61);
+  vec3 glow = vec3(.99,.712,.455);
+  vec3 colour = mix(layer.rgb*vec3(1.1,1.045,.967),glow*layer.a,veil);
   float masonry=1.-smoothstep(10.,30.,abs(height-5.));
   float ridge=1.-smoothstep(-22.,-2.,height);
-  float density=mix(.62+.22*pine+.32*masonry,.36+.53*pine,ridge);
+  float density=mix(.76+.18*pine+.25*masonry,.61+.3*pine,ridge);
   return sceneColor+coverage*min(.97,density)*(colour-sceneColor*layer.a);
 }
 uniform sampler2D carving;
@@ -79,7 +82,6 @@ uniform bool sculpted;
 uniform sampler2D plumage;
 uniform vec4 bird[2];
 uniform sampler2D capillaries;
-uniform bool rippled;
 uniform sampler2D beds;
 uniform bool blooming;
 uniform sampler2D stone;
@@ -127,6 +129,13 @@ vec3 colonnade(vec2 p, vec2 sun, vec3 environment) {
     float arc=sin(point.x*15.+3.*waves.y+height*112.+clock*.32);
     surface+=marble.a*focus*(.36+.64*path)*vec3(.107,.068,.028)*
              (.54+.26*waves.x+.2*arc);
+#ifdef HYBRID
+    // Project the same concentrated light onto the lowest wet course.
+    vec2 causticUV=vec2(point.x*.26+waves.y*.012,height*3.5+waves.x*.015);
+    vec2 flux=textureLod(capillaries,causticUV-clock*vec2(.009,.012),1.15).ba;
+    float caustic=max(0.,dot(flux,vec2(1.6,2.4))-.69);
+    surface+=marble.a*focus*caustic*(.38+.62*path)*vec3(.101,.077,.034);
+#endif
     // Preserve reflected gold on the narrow, polished tread edges.
     float gold=smoothstep(.51,.93,environment.r)*stair;
     // Damp stone absorbs light at the waterline. Let the original moss
@@ -155,13 +164,13 @@ const vec4 portraitBeds[10] = vec4[10](
   vec4(.468,.406,.124,.009),vec4(.362,.427,.121,.011),
   vec4(.839,.399,.101,.008),vec4(.966,.391,.085,.008),
   vec4(.874,.434,.171,.017),vec4(.349,.481,.133,.015),
-  vec4(.958,.49,.217,.026),vec4(.999,.405,.038,.006));
+  vec4(.958,.49,.217,.026),vec4(.974,.390,.098,.008));
 const vec4 wideBeds[10] = vec4[10](
   vec4(.748,.713,.034,.044),vec4(.35,.691,.062,.012),
   vec4(.67,.692,.062,.011),vec4(.638,.746,.085,.029),
   vec4(.867,.745,.084,.029),vec4(.988,.669,.08,.026),
   vec4(.401,.91,.132,.058),vec4(.631,1.015,.219,.094),
-  vec4(.988,.965,.187,.121),vec4(.985,.637,.059,.012));
+  vec4(.988,.965,.187,.121),vec4(.936,.650,.082,.016));
 vec3 floatingBed(vec2 p) {
   if (tall && (p.y>.525 || p.y<.38)) return vec3(0.);
   float best = 1.5;
@@ -191,27 +200,19 @@ float poolMask(vec2 p) {
   return smoothstep(rim,rim+.01,p.y)*smoothstep(.90,1.08,length((p-pillar)/radius));
 }
 
-vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
+#ifdef HYBRID
+${reflectionGLSL}
+#endif
+
+// Cinematic view and fallback while the registered layers decode.
+vec3 plateWater(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float aspect = camera.x;
   float horizon = camera.y;
   float focal = camera.z;
   vec2 uv = surfaceUV(p,aspect,horizon,focal);
   vec2 pulse = wake(uv);
   vec2 wind = breezeSlope(uv,clock);
-  // Fine capillaries become visible on closer inspection. Attenuate
-  // before the projected wavelength reaches the pixel footprint.
-  vec2 micro=vec2(0.);
-  if (rippled && (!tall || p.y<.718)) {
-    float depth=p.y-horizon;
-    float footprint=pixel*128.*focal/(depth*depth);
-    vec2 flow=uv+vec2(wind.x,wind.y)*1.8;
-    vec2 a=textureLod(capillaries,flow*vec2(.48,.64)-clock*vec2(.009,.024),
-                      max(0.,log2(footprint*.64))).rg-.5;
-    vec2 b=textureLod(capillaries,flow*vec2(-.81,1.13)-clock*vec2(.018,.031),
-                      max(0.,log2(footprint*1.13))).rg-.5;
-    micro=a+vec2(-.62,.62)*b;
-    wind+=vec2(.0037,.0031)*micro;
-  } else if (!rippled && zoom>1.01) {
+  if (zoom>1.01) {
     vec2 fine = vec2(dot(uv,vec2(37.,154.)),dot(uv,vec2(-66.,238.)));
     vec2 detail = cos(fine - clock*vec2(5.1,6.25) + wind.y*360.);
     wind.y += .00032*dot(detail,vec2(.72,.46))*smoothstep(1.,2.,zoom);
@@ -243,34 +244,17 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   // Reflect the very same environment used above the terrace. A small,
   // irregular spread of surface normals breaks the image along grazing rays.
   vec2 mirrored = vec2(lookup.x,(tall ? .703 : 1.17)-lookup.y);
-  float broken=1.64*micro.y;
-  if (!rippled) {
-    vec2 facets = uv * vec2(9.,69.);
-    float capillary = airNoise(facets+vec2(-clock*.19,clock*.37))-.5;
-    broken = capillary+.37*(airNoise(facets*vec2(.49,2.03)-clock*.29)-.5);
-  }
+  vec2 facets = uv * vec2(9.,69.);
+  float capillary = airNoise(facets+vec2(-clock*.19,clock*.37))-.5;
+  float broken = capillary+.37*(airNoise(facets*vec2(.49,2.03)-clock*.29)-.5);
   mirrored += vec2((.011*broken+wind.x*1.45)/aspect, .009*broken+wind.y*1.71);
   float lod = 1.48+.91*abs(broken);
   vec3 environment = textureLod(plate,mirrored,lod).rgb;
   environment = garden(mirrored,environment,lod+.78);
   vec3 cloth = vexillum(environment,mirrored,aspect,standard,clock,pixel*2.);
-  if (built) {
-    float depth=tall ? 470./1266. : 442./700.;
-    vec4 column=textureLod(stone,mirrored/vec2(1.,depth),lod);
-    float visibility=smoothstep(tall?.23:.45,tall?.54:.67,p.x);
-    environment+=visibility*(column.rgb-column.a*environment);
-    cloth+=visibility*(column.rgb-column.a*cloth);
-  }
   float energy = smoothstep(.04,.14,mirrored.y)*(1.-smoothstep(.23,.46,p.y-camera.w));
   vec3 tint=vec3(.80,.82,.74);
   water += energy*(.085+.24*fresnel)*(environment*tint-base);
-  if (built) {
-    // Grazing rays resolve more of the arcade. Blend reflected energy
-    // in linear light so dark foliage cannot erase a bright sky glint.
-    vec3 reflectedLight = environment*tint;
-    water=mix(water,sqrt(mix(water*water,reflectedLight*reflectedLight,
-              .32*fresnel*energy)),.61);
-  }
   water += energy*(.16+.15*fresnel)*(cloth-environment);
   float fade = tall ? 1.-smoothstep(.61,.715,p.y) : 1.;
   float path = fade*exp(-abs(mirrored.x-sun)*aspect*19.);
@@ -278,40 +262,6 @@ vec3 pool(vec2 p, vec3 base, float sun, vec3 standard, float pixel) {
   float stripe = exp(-abs(mirrored.x-sun)*aspect*74.);
   float fleck = smoothstep(.16,.45,broken+wind.y*52.);
   water+=vec3(.25,.154,.061)*stripe*fleck*energy;
-  if (built) {
-    // The flower's inverted image is refracted by the same facets as the
-    // sun path. Match the photographed water contact in both cameras.
-    vec2 root=tall ? vec2(.645,.422) : vec2(.748,.749);
-    vec2 reach=tall ? vec2(.066,.04) : vec2(.034,.087);
-    vec2 d=(p-root)/reach;
-    if(d.y>0. && d.y<1.12 && abs(d.x)<1.1) {
-      vec2 gravity=swell(surfaceUV(root,aspect,horizon,focal),clock).xy;
-      vec2 probe=vec2(lookup.x+(.0049*broken+wind.x)/aspect,
-                      2.*root.y-lookup.y+broken*.009+wind.y);
-      probe-=gravity.yx*vec2(.0009/aspect,tall?.00157:.00268);
-      vec3 flower=textureLod(plate,probe,.54+abs(broken)).rgb;
-      float field=smoothstep(.03,.22,d.y)*(1.-smoothstep(.76,1.08,length(d)));
-      float petals=smoothstep(.39,.79,flower.r)*field;
-      water=mix(water,flower*vec3(.75,.68,.60),petals*.48);
-    }
-    float gloss=broken+wind.y*57.+pulse.y*.55;
-    float streak=smoothstep(.29,.59,gloss)*exp(-abs(mirrored.x-sun)*aspect*39.);
-    water+=vec3(.31,.215,.103)*streak*fade*(.57+.43*energy);
-  }
-  // The steps interrupt the mirror. Only a shallow, broken image of the
-  // moving bird is visible, below the coping and behind the floating pads.
-  if (bird[1].z>0. && abs(p.y-bird[0].y)<bird[0].w*.6+.025) {
-    vec2 samplePoint=lookup+vec2(.006*broken/aspect,.009*broken+wind.y);
-    vec2 local=(samplePoint-bird[0].xy)/bird[0].zw;
-    if (all(lessThan(abs(local),vec2(.46)))) {
-      vec2 tile=bird[1].xy+vec2(.5+local.x,.5-local.y);
-      vec4 body=textureLod(plumage,tile/9.,1.);
-      float column=abs(samplePoint.x-(tall?.702:.783));
-      float gap=smoothstep(.75,1.,column/(tall?.046:.032));
-      float cover=mix(gap,1.,bird[1].w)*bird[1].z;
-      water+=cover*(.22+.32*fresnel)*(body.rgb*vec3(.76,.64,.46)-body.a*water);
-    }
-  }
   float ridge = dot(pulse*.67 + wind*14.,normalize(vec2(.43,1.)));
   // Tight moving highlights appear only on facets turned toward the
   // open sky. The opposite slope sees the dark cypresses.
@@ -328,97 +278,82 @@ void main() {
   vec2 p = screen*crop.xy+crop.zw;
   float pixel=fwidth(p.y);
   vec2 sun = tall ? vec2(.764,.216) : vec2(.836,.21);
-  vec3 base = texture(plate,materialUV).rgb*(1.+dapple);
-  if (zoom>1.01) {
-    // Gently recover local contrast lost to bilinear magnification.
-    vec3 soft = textureLod(plate,materialUV,1.).rgb;
-    base += clamp((base-soft)*min(.52,(zoom-1.)*.4),vec3(-.052),vec3(.052));
-  }
-  float level=max(0.,log2(pixel*(tall?5064.:1400.)));
-  base = garden(materialUV,base,level);
-  vec2 bustUV=tall ? (p*vec2(864.,1821.)-vec2(290.,473.))/vec2(74.,153.)
-                   : (p*vec2(1774.,887.)-vec2(1044.,314.))/vec2(85.,172.);
-  bool onBust=sculpted && all(lessThan(abs(bustUV-.5),vec2(.54,.55)));
-  if(onBust) {
-    // Remove the old pedestal and curls before the new cutout is placed.
-    // Extend the olive shadows from beside the old contour at this exact
-    // elevation. Avoid bringing the high sunbeam down onto the pedestal.
-    vec2 d=bustUV;
-    float plume=length((d-vec2(.543,.166))/vec2(.274,.191));
-    float robe=length((d-vec2(.50,.434))/vec2(.527,.192));
-    float plinth=max(abs(d.x-.55)/.374,abs(d.y-.793)/.208);
-    float matte=1.-smoothstep(.945,1.061,min(plume,min(robe,plinth)));
-    vec2 opening=vec2(.426+(d.x-.52)*.006,p.y);
-    if(!tall) {
-      // Keep the west edge clear of the original column. Above the hair
-      // extend the dark cypress instead of pulling in the adjacent sunbeam.
-      opening.x=d.x<.52 ? .596+.004*d.x : .637+.006*d.x;
-      if(d.x<.52 && d.y>.36) opening.y=clamp(p.y+.024,.442,.49);
-    }
-    vec3 distant=textureLod(plate,opening,1.5).rgb;
-    if(!tall && d.y<.27) {
-      vec3 crown=textureLod(plate,vec2(p.x,.341-.024*d.y),1.5).rgb;
-      distant=mix(crown,distant,smoothstep(.08,.27,d.y));
-    }
-    base=mix(base,distant*.92,matte);
-  }
-  // Hang the rail inside the opening and composite the stone in front.
   vec3 standard = tall ? vec3(.628,.216,.035) : vec3(.724,.194,.087);
-  vec3 color = colonnade(p,sun,vexillum(base,p,camera.x,standard,clock,pixel));
-  // The original, larger marble cutout is also used by the live view.
-  // Place it in front of the left column, with its foot on the second tread.
-  if (onBust) {
-    float foot=length((bustUV-vec2(.45,.99))*vec2(2.,32.));
-    color*=.46+.54*smoothstep(.31,1.13,foot);
-    float lod=max(0.,log2(pixel*(tall?6622.:2775.)));
-    vec4 stoneFace=textureLod(carving,bustUV,lod);
-    vec4 edge=textureLod(carving,bustUV+vec2(.016,-.004),lod+.65);
-    float rim=clamp(stoneFace.a-edge.a,0.,1.);
-    float right=smoothstep(.42,.86,bustUV.x);
-    float warmth=smoothstep(.28,.89,stoneFace.r);
-    vec3 marble=stoneFace.rgb*mix(vec3(.62,.56,.49),vec3(1.17,.94,.69),warmth);
-    marble+=vec3(.59,.293,.086)*rim+right*stoneFace.a*vec3(.109,.051,.014);
-    marble*=1.-.23*smoothstep(.73,.992,bustUV.y);
-    color+=marble-color*stoneFace.a;
-  }
-  if(p.y>camera.w-.022) {
-    float mask = poolMask(p);
-    vec3 plant = floatingBed(p);
-    vec3 water = pool(p,base,sun.x,standard,pixel);
-    if (plant.z>0.) {
-      vec2 at=p+plant.xy;
-      vec3 pad=textureLod(plate,at,0.).rgb;
-      if (blooming) {
-        vec2 inset=tall ? vec2(664.,296.) : vec2(414.,286.);
-        vec2 uv=vec2(at.x,(at.y*(tall?1821.:700.)-inset.x)/inset.y);
-        float nearPad=tall?0.:smoothstep(.846,.985,p.y);
-        vec4 leaf=textureLod(beds,uv,max(nearPad*1.48,level-.86));
-        // Preserve the contact meniscus and the narrow sun glints in the
-        // water plate. The rendered lamina is premultiplied, including dew.
-        float glint=smoothstep(.55,.98,pad.r);
-        vec2 lotus=tall ? vec2(.645,.405) : vec2(.748,.713);
-        vec2 dist=abs(at-lotus);
-        if (dist.x<(tall?.062:.035) && dist.y<(tall?.023:.052)) {
-          // Preserve the single photographed contour. Transfer the small
-          // folds and colour of the new petals inside that contour only.
-          float tissue=smoothstep(.51,.75,pad.r)*smoothstep(.69,.98,leaf.a);
-          vec4 soft=textureLod(beds,uv,2.8);
-          vec3 detail=leaf.rgb*soft.a-soft.rgb*leaf.a;
-          pad+=tissue*(.61*detail+vec3(.018,-.008,.011));
-        } else {
-          vec3 pigment=leaf.rgb*vec3(1.06,1.035,.87);
-          float lamina=smoothstep(.085,.245,pad.g);
-          pad+=(pigment-leaf.a*pad)*lamina*(.60-.46*glint-.24*nearPad);
-          // The shaded side of the meniscus follows the moving lip. Keep
-          // the opposite side open to the bright sky between the columns.
-          vec2 delta=vec2(.0018,-.0013)*(tall?vec2(1.,6.1):vec2(.55,2.45));
-          float rim=textureLod(beds,uv+delta,1.85).a-leaf.a;
-          float shadow=clamp(rim,0.,.69);
-          pad*=1.-shadow*.48;
-          pad+=vec3(.115,.073,.023)*max(0.,-rim)*(.26+.74*glint);
-        }
+  vec3 base = vec3(0.), color = vec3(0.);
+  float mask=p.y>camera.w-.022 ? poolMask(p) : 0.;
+#ifdef HYBRID
+  // Outside the thin contact band the optical surface covers the
+  // background entirely. Avoid shading the portico and bust twice.
+  bool optical=mirrored && blooming && built;
+  if(mask<1. || !optical) {
+#endif
+    base = texture(plate,materialUV).rgb*(1.+dapple);
+    if (zoom>1.01) {
+      // Gently recover local contrast lost to bilinear magnification.
+      vec3 soft = textureLod(plate,materialUV,1.).rgb;
+      base += clamp((base-soft)*min(.52,(zoom-1.)*.4),vec3(-.052),vec3(.052));
+    }
+    float level=max(0.,log2(pixel*(tall?5064.:1400.)));
+    base = garden(materialUV,base,level);
+    vec2 bustUV=tall ? (p*vec2(864.,1821.)-vec2(290.,473.))/vec2(74.,153.)
+                     : (p*vec2(1774.,887.)-vec2(1044.,314.))/vec2(85.,172.);
+    bool onBust=sculpted && all(lessThan(abs(bustUV-.5),vec2(.54,.55)));
+    if(onBust) {
+      // Remove the old pedestal and curls before the new cutout is placed.
+      // Extend the olive shadows from beside the old contour at this exact
+      // elevation. Avoid bringing the high sunbeam down onto the pedestal.
+      vec2 d=bustUV;
+      float plume=length((d-vec2(.543,.166))/vec2(.274,.191));
+      float robe=length((d-vec2(.50,.434))/vec2(.527,.192));
+      float plinth=max(abs(d.x-.55)/.374,abs(d.y-.793)/.208);
+      float matte=1.-smoothstep(.945,1.061,min(plume,min(robe,plinth)));
+      vec2 opening=vec2(.426+(d.x-.52)*.006,p.y);
+      if(!tall) {
+        // Keep the west edge clear of the original column. Above the hair
+        // extend the dark cypress instead of pulling in the adjacent sunbeam.
+        opening.x=d.x<.52 ? .596+.004*d.x : .637+.006*d.x;
+        if(d.x<.52 && d.y>.36) opening.y=clamp(p.y+.024,.442,.49);
       }
-      water=mix(water,pad,plant.z);
+      vec3 distant=textureLod(plate,opening,1.5).rgb;
+      if(!tall && d.y<.27) {
+        vec3 crown=textureLod(plate,vec2(p.x,.341-.024*d.y),1.5).rgb;
+        distant=mix(crown,distant,smoothstep(.08,.27,d.y));
+      }
+      base=mix(base,distant*.92,matte);
+    }
+    // Hang the rail inside the opening and composite the stone in front.
+    color = colonnade(p,sun,vexillum(base,p,camera.x,standard,clock,pixel));
+    // The original, larger marble cutout is also used by the live view.
+    // Place it in front of the left column, with its foot on the second tread.
+    if (onBust) {
+      float foot=length((bustUV-vec2(.45,.99))*vec2(2.,32.));
+      color*=.46+.54*smoothstep(.31,1.13,foot);
+      float lod=max(0.,log2(pixel*(tall?6622.:2775.)));
+      vec4 stoneFace=textureLod(carving,bustUV,lod);
+      vec4 edge=textureLod(carving,bustUV+vec2(.016,-.004),lod+.65);
+      float rim=clamp(stoneFace.a-edge.a,0.,1.);
+      float right=smoothstep(.42,.86,bustUV.x);
+      float warmth=smoothstep(.28,.89,stoneFace.r);
+      vec3 marble=stoneFace.rgb*mix(vec3(.62,.56,.49),vec3(1.17,.94,.69),warmth);
+      marble+=vec3(.59,.293,.086)*rim+right*stoneFace.a*vec3(.109,.051,.014);
+      marble*=1.-.23*smoothstep(.73,.992,bustUV.y);
+      color+=marble-color*stoneFace.a;
+    }
+#ifdef HYBRID
+  }
+#endif
+  if(p.y>camera.w-.022) {
+    vec3 plant = floatingBed(p);
+    vec3 water;
+#ifdef HYBRID
+    if(optical) {
+      water=courtyardWater(p,sun,standard,pixel,plant);
+      base=mix(base,water,mask);
+    } else
+#endif
+    {
+      water=plateWater(p,base,sun.x,standard,pixel);
+      if(plant.z>0.) water=mix(water,textureLod(plate,p+plant.xy,0.).rgb,plant.z);
     }
     color = mix(color,water,mask);
     if (tall) {
@@ -473,7 +408,7 @@ export async function mount(canvas, near = false, hybrid = false) {
   gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, near ? shallowsVertex : foliageVertex))
   gl.attachShader(
     program,
-    shader(gl, gl.FRAGMENT_SHADER, near ? common + shallowsFragment : fragment),
+    shader(gl, gl.FRAGMENT_SHADER, near ? common + shallowsFragment : fragment(hybrid)),
   )
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
@@ -511,14 +446,16 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 128, 128, 0, gl.RG, gl.UNSIGNED_BYTE, capillarySlopes())
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, poolOptics())
     gl.generateMipmap(gl.TEXTURE_2D)
-    gl.uniform1i(location('rippled'), 1)
     // One low-resolution copy of the decoded atlas. Never upload a live
     // canvas per frame. The water only needs 32 texels across each pose.
     const sheet = document.createElement('canvas')
     sheet.width = sheet.height = 9 * 32
     sheet.getContext('2d').drawImage(atlas, 0, 0, sheet.width, sheet.height)
+    bind(9, 'arcade', gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     bind(6, 'carving', gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
@@ -670,6 +607,7 @@ export async function mount(canvas, near = false, hybrid = false) {
     setStone(tall, zoom)
     plant(tall, 3, 'grove', 'planted')
     plant(tall, 4, 'basin', 'blooming')
+    plant(tall, 9, 'mirror', 'mirrored')
     render()
   }
 

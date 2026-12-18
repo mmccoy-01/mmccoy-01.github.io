@@ -5,7 +5,8 @@ from studio import *
 from math import cos, sin, tau, pi, sqrt
 import random
 rng=random.Random(159)
-tall=job=='portrait'
+mirror=job in ('mirror','mirror-tall')
+tall=job in ('portrait','mirror-tall')
 if tall:
     width,height,cut,focus,horizon=600,1266,470,1010,395
     # Shaft centres, foot and underside of entablature, shaft half-width.
@@ -190,6 +191,9 @@ for i,(x,base,top,r) in enumerate(anchors):
     root=add('Order %02d'%i,None,((x-width/2)*depth/focus,depth,(horizon-base)*depth/focus))
     root.scale=(size,size,1)
     column(root)
+    if mirror:
+        # The highest tread hides the foundation from the first camera.
+        block('Substructure',1.13,1.13,.31,(0,0,-.154),tread,root,.012)
     tops.append(Vector(root.location)+Vector((0,0,4.615)))
 
 def beam(a,b):
@@ -319,5 +323,19 @@ for pt in tops:
             faces.append((n,n+1,n+2,n+3))
 veil=mesh('Olive penumbra',vertices,faces,leaf,smooth=False)
 veil.visible_camera=veil.visible_glossy=veil.visible_diffuse=False
-if not draft:save(job)
+if mirror:
+    # A reflected view sees the underside of the cornice and the fronts
+    # of the risers. Move the eye through the water plane by twice its
+    # height and keep the real lens and geometry. Only bake the angular
+    # range that a wave can see. The shader inverts Y when sampling.
+    end,span,rim=(.73,.4,.365) if tall else (1.08,.52,.618)
+    cam.location.z=-2*(rim*height-horizon)*courses[-1][0]/focus
+    cut=round(span*height)
+    lens.shift_y=(end*height-horizon-cut*.5)/width
+    factor=1 if draft else (2 if tall else 1)
+    scene.render.resolution_x=width*factor
+    scene.render.resolution_y=cut*factor
+    scene.cycles.samples=6 if draft else 18
+elif not draft:
+    save(job)
 render(job)
