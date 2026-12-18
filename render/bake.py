@@ -10,7 +10,9 @@ if job in ('wide','portrait'):
     import portico
 elif job in ('grove','grove-tall'):
     import grove
+elif job in ('basin','basin-tall'):
+    import basin
 elif job in ('dove','study'):
     import wildlife
 else:
-    raise ValueError('Expected wide, portrait, study, dove, grove or grove-tall')
+    raise ValueError('Expected wide, portrait, study, dove, grove, grove-tall, basin or basin-tall')

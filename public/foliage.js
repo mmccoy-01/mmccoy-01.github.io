@@ -66,7 +66,7 @@ export function canopy(gl, program) {
       if (tall === portraitMode) return
       portraitMode = tall
       const groups = tall ? portrait : wide
-      const [width, height, step, rows] = tall ? [600, 1266, 4, 111] : [1400, 700, 5, 81]
+      const [width, height, step, rows] = tall ? [600, 1266, 4, 148] : [1400, 700, 5, 100]
       const columns = width / step
       const points = new Float32Array((columns + 1) * (rows + 2) * 6)
       const triangles = new Uint16Array(columns * (rows + 1) * 6)
@@ -123,6 +123,9 @@ uniform float clock;
 out vec2 screen;
 out vec2 materialUV;
 out float dapple;
+out vec2 aperture;
+uniform sampler2D plate;
+uniform bool tall;
 void main() {
   materialUV = uv;
   vec2 point = uv;
@@ -143,6 +146,27 @@ void main() {
     vec2 projected = (tip.xy+(branch.xy-.5)*lens*tip.z)/(1.-tip.z);
     point += (projected-arm)/lens;
     dapple = angle*(.81+blade);
+  }
+  // Diffuse light varies slowly over the image. Interpolate it on the
+  // canopy mesh, leaving only the fine dust and vapour to the fragment pass.
+  aperture=vec2(0.);
+  if (point.y < camera.w+.091) {
+    vec2 sun=tall ? vec2(.764,.216) : vec2(.836,.21);
+    for(int i=0;i<6;i++) {
+      vec2 at=mix(point,sun,.19+.136*float(i));
+      vec2 rgb=textureLod(plate,at,1.15).rg;
+      aperture.x+=smoothstep(.37,.85,dot(rgb,vec2(.55,.45)))/6.;
+    }
+    vec2 axis=vec2(camera.x,1.);
+    vec2 ray=(point-sun)*axis;
+    vec2 dir=ray/max(.05,length(ray));
+    float gust=.69*sin(.49*clock-4.1)+.31*sin(.83*clock-2.75);
+    vec2 drift=vec2(gust,.25*sin(clock*.63))*(tall?.0022:.005);
+    for(int i=0;i<4;i++) {
+      float r=(.09+.027*float(i))*(tall?.32:1.);
+      float green=textureLod(plate,sun-(dir*r+drift)/axis,3.7).g;
+      aperture.y+=.25*smoothstep(.26,.93,green);
+    }
   }
   screen = (point-crop.zw)/crop.xy;
   gl_Position = vec4(screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);

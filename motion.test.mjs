@@ -1,3 +1,4 @@
+import { exposure } from './public/dove.js'
 import { terraceBreeze } from './public/terrace.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -111,4 +112,21 @@ test('silk lags the branch and both remain bounded in the breeze', () => {
     lag = Math.max(lag, Math.abs(ribbon - leaves))
   }
   assert(peak > 0.46 && lag > 0.04)
+})
+
+test('dove unfolds and flares through separate poses at the top of the wingbeat', () => {
+  const tile = (kind, t) => exposure(kind, t, 1.8, 8, 1, 0)
+  assert.equal(tile('rest', 0), 0)
+  for (let j = 0; j < 8; j++) {
+    const t = 0.085 + ((j + 0.5) * 0.105) / 8
+    assert.equal(tile('leave', t), 65 + j)
+    assert.equal(tile('land', 1 - t), 80 - j)
+  }
+  for (const kind of ['leave', 'land']) {
+    for (let i = 191; i <= 1000; i++) {
+      const frame = tile(kind, kind === 'leave' ? i / 1000 : 1 - i / 1000)
+      assert(frame >= 49 && frame <= 64)
+      if (i === 191) assert.equal(frame, 49)
+    }
+  }
 })

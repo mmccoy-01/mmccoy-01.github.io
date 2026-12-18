@@ -7,12 +7,12 @@ import random
 rng=random.Random(159)
 tall=job=='portrait'
 if tall:
-    width,height,cut,focus,horizon=600,1266,450,1010,395
+    width,height,cut,focus,horizon=600,1266,470,1010,395
     # Shaft centres, foot and underside of entablature, shaft half-width.
     anchors=[(140,428,276,11),(201,427,263,11),(262,426,250,12),
              (334,424,235,12.7),(420,422,218,14),(530,420,198,16.5)]
 else:
-    width,height,cut,focus,horizon=1400,700,408,1490,349
+    width,height,cut,focus,horizon=1400,700,442,1490,349
     anchors=[(588,386,139,20),(687,385,119,22),(802,384,99,24),
              (932,382,76,26),(1096,379,46,28),(1293,376,9,33)]
 factor=1 if draft else (5 if tall else 3)
@@ -25,21 +25,29 @@ scene.view_settings.exposure=.04
 sky.inputs[0].default_value=(.65,.54,.41,1)
 sky.inputs[1].default_value=.235
 
-def limestone(name,shade):
+# World-space bedding continues around bevels without repeating between shafts.
+quarry=add('Sedimentary beds',None)
+def limestone(name,shade,damp=False):
     mat=material(name,(.64,.5,.37),.63)
     nodes=mat.node_tree.nodes
     link=mat.node_tree.links.new
     sh=nodes.get('Principled BSDF')
     coords=nodes.new('ShaderNodeTexCoord')
-    def texture(size,detail):
+    coords.object=quarry
+    strata=nodes.new('ShaderNodeVectorMath')
+    strata.operation='MULTIPLY'
+    strata.inputs[1].default_value=(1,1,5.4)
+    link(coords.outputs['Object'],strata.inputs[0])
+    def texture(size,detail,bed=False):
         noise=nodes.new('ShaderNodeTexNoise')
         noise.inputs['Scale'].default_value=size
         noise.inputs['Detail'].default_value=detail
         noise.inputs['Roughness'].default_value=.72
-        link(coords.outputs['Object'],noise.inputs['Vector'])
+        link(strata.outputs[0] if bed else coords.outputs['Object'],noise.inputs['Vector'])
         return noise.outputs['Fac']
-    patina=texture(3.5,7)
-    pores=texture(95,3)
+    patina=texture(2.1,6)
+    pores=texture(63,2)
+    band=texture(3.1,5,True)
     ramp=nodes.new('ShaderNodeValToRGB')
     link(patina,ramp.inputs[0])
     stops=ramp.color_ramp.elements
@@ -48,17 +56,49 @@ def limestone(name,shade):
     stops[0].color=(.26*shade,.17*shade,.104*shade,1)
     stops[1].color=(.86*shade,.764*shade,.6*shade,1)
     stops.new(.43).color=(.55*shade,.395*shade,.275*shade,1)
-    link(ramp.outputs[0],sh.inputs['Base Color'])
+    def gradient(f,keys):
+        node=nodes.new('ShaderNodeValToRGB')
+        link(f,node.inputs[0])
+        stops=node.color_ramp.elements
+        stops.remove(stops[1])
+        for i,(at,colour) in enumerate(keys):
+            stop=stops.new(at) if i else stops[0]
+            stop.position=at
+            stop.color=(*colour,1)
+        return node.outputs[0]
+    def tint(a,b,weight):
+        mix=nodes.new('ShaderNodeMixRGB')
+        mix.blend_type='MULTIPLY'
+        mix.inputs[0].default_value=weight
+        link(a,mix.inputs[1])
+        link(b,mix.inputs[2])
+        return mix.outputs[0]
+    veins=gradient(band,[(.26,(.32,.24,.18)),(.45,(.78,.68,.55)),
+                         (.50,(1,.94,.83)),(.54,(.84,.75,.64)),(.68,(1,1,1))])
+    pits=gradient(pores,[(.27,(.09,.058,.04)),(.397,(.62,.54,.49)),(.50,(1,1,1))])
+    color=tint(tint(ramp.outputs[0],veins,.51),pits,.37)
+    if damp:
+        crust=gradient(texture(3.25,5),[(.35,(.042,.056,.024)),(.43,(.23,.27,.1)),
+                   (.48,(.54,.47,.32)),(.57,(1,1,1))])
+        color=tint(color,crust,.79)
+        link(gradient(band,[(.32,(.18,)*3),(.66,(.58,)*3)]),sh.inputs['Roughness'])
+    link(color,sh.inputs['Base Color'])
+    bedding=nodes.new('ShaderNodeBump')
+    bedding.inputs['Strength'].default_value=.44
+    bedding.inputs['Distance'].default_value=.012
+    link(band,bedding.inputs['Height'])
     bump=nodes.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value=.43
-    bump.inputs['Distance'].default_value=.011
-    link(pores,bump.inputs['Height'])
+    link(bedding.outputs[0],bump.inputs['Normal'])
+    bump.inputs['Strength'].default_value=.31
+    bump.inputs['Distance'].default_value=.006
+    link(pits,bump.inputs['Height'])
     link(bump.outputs[0],sh.inputs['Normal'])
     return mat
 
 stone=limestone('Honed travertine',1)
 carved=limestone('Weathered relief',.78)
-terracotta=limestone('Rosso antico',.51)
+tread=limestone('Worn coping',.67,True)
+wet=limestone('Water-darkened edge',.31,True)
 brass=material('Oxidised gold leaf',(.51,.25,.055),.46,.67)
 leaf=material('Canopy shadow',(.021,.038,.009))
 
@@ -178,10 +218,44 @@ for a,b in zip(tops,tops[1:]): beam(a,b)
 beam(tops[0]+(tops[0]-tops[1])*.83,tops[0])
 beam(tops[-1],tops[-1]+(tops[-1]-tops[-2])*1.37)
 
+# The steps recede towards a different vanishing point in each composition.
+# Construct blocks from surveyed front edges. Recess the back of the highest
+# course so the front corners of the plinths cut into the tread naturally.
+def project(x,y,d):
+    return ((x-width/2)*d/focus,d,(horizon-y)*d/focus)
+
+def stairs():
+    # (riser front depth, projected nosing at centre, slope, rise, tread depth)
+    courses=([(18.7,426,-.014,12.5,2.8),(18.2,435,.003,13,.5),
+              (17.7,445,.009,11,.5),(17.2,452,.013,10,.5)] if tall else
+             [(20,384,-.012,26,3.7),(19.45,399,.009,21,.55),
+              (18.9,416,.011,19,.55),(18.35,431,.011,11,.55)])
+    for row,(depth,y,fall,rise,run) in enumerate(courses):
+        x=(96 if tall else 450)-row*(6 if tall else 12)
+        while x<width+5:
+            end=x+rng.uniform(.84,1.53)*focus/depth
+            start=x+.38
+            x=end
+            drift=rng.uniform(-.35,.35)
+            pts=[]
+            for h in (rise+1,0):
+                for d in (depth,depth+run):
+                    for u in (start,end):
+                        v=y+fall*(u-width*.5)+drift+h
+                        pts.append(project(u,horizon+(v-horizon)*depth/d,d))
+            ob=mesh('Travertine block',pts,
+                [(0,2,3,1),(4,5,7,6),(0,1,5,4),(1,3,7,5),(3,2,6,7),(2,0,4,6)],
+                wet if row==3 else tread,smooth=False)
+            bevel=ob.modifiers.new('Worn nosing','BEVEL')
+            bevel.width=rng.uniform(.013,.026)
+            bevel.segments=4
+            bevel.harden_normals=True
+stairs()
+
 # Illumination outside the frame. The canopy casts real penumbras on stone.
 sun=Vector((.84,.77,.32)).normalized()
-light('Late sun','SUN',sun,(0,0,0),(1,.54,.19),10.8,.035)
-light('Pool bounce','AREA',(2,1,-1),(0,18,2),(1,.61,.32),155,9)
+light('Late sun','SUN',sun,(0,0,0),(1,.55,.21),14.4,.045)
+light('Pool bounce','AREA',(2,12,-2),(0,18,2),(.86,.69,.46),205,8)
 light('West terrace','AREA',(11,6,6),(0,16,2),(1,.76,.56),480,7)
 for pt in tops:
     for _ in range(6):

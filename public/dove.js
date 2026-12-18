@@ -62,11 +62,43 @@ const masonry = [
   ],
 ]
 
+// Paired with render/wildlife.py. Launch and landing meet the cyclic
+// stroke at its top reversal. Count backwards from touchdown on approach.
+export function exposure(kind, t, duration, steps, arc, time) {
+  const reach = smooth(clamp(Math.min(t, 1 - t) * duration * 5.5))
+  switch (kind) {
+    case 'walk':
+      return 1 + (Math.round(t * steps * 6) % 12)
+    case 'turn':
+      return 12 + Math.max(1, Math.round(8 * smooth(2 * Math.min(t, 1 - t))))
+    case 'peck':
+      return 20 + Math.max(1, Math.round(8 * reach))
+    case 'preen':
+      return 28 + Math.max(1, Math.round((7.4 + 0.6 * Math.sin(time * 12)) * reach))
+    case 'look':
+      return 36 + Math.max(1, Math.round(8 * reach))
+    case 'hop':
+      return 44 + Math.round(4 * smooth(1 - clamp(Math.abs(t - 0.5) * 2)))
+    case 'land':
+    case 'leave': {
+      const arriving = kind === 'land'
+      const u = arriving ? 1 - t : t
+      if (u < 0.085) return 44 + Math.round((4 * u) / 0.085)
+      if (u < 0.19) {
+        const frame = Math.floor((8 * (u - 0.085)) / 0.105)
+        return arriving ? 80 - frame : 65 + frame
+      }
+      const phase = Math.round((u - 0.19) * duration * 2 * wingRate(arc))
+      return 49 + ((arriving ? -phase : phase) & 15)
+    }
+    default:
+      return 0
+  }
+}
+
 export function rockDove(hero, atlas, modeled = false) {
   const sprite = document.createElement('canvas')
   sprite.className = 'dove ready'
-  // Warm bounce from the stone terrace. Keep the plumage at native detail.
-  if (modeled) sprite.style.filter = 'sepia(52%) saturate(82%) brightness(84%) contrast(93%)'
   sprite.setAttribute('aria-hidden', 'true')
   sprite.width = 384
   sprite.height = 320
@@ -139,7 +171,7 @@ export function rockDove(hero, atlas, modeled = false) {
       track = face * range(0.66, 0.94)
       const steps = Math.max(
         4,
-        Math.round((Math.abs(track - from) * extent * width) / (bird * 0.36)),
+        Math.round((Math.abs(track - from) * extent * width) / (bird * (modeled ? 0.30 * (0.92 + 0.16 * near) : 0.36))),
       )
       const duration = steps * range(0.2, 0.29)
       nextWalk = time + duration + range(7, 19)
@@ -187,7 +219,10 @@ export function rockDove(hero, atlas, modeled = false) {
     if (kind === 'walk') {
       const phase = t * steps
       x = lerp(from, track, t)
-      lift = 0.018 * Math.abs(Math.sin(phase * Math.PI))
+      if (modeled) {
+        // Match translation to the planted foot of each sampled stance.
+        x = lerp(from, track, Math.round(phase * 6) / (steps * 6))
+      } else lift = 0.018 * Math.abs(Math.sin(phase * Math.PI))
       posesAt([5, 4, 5, 6], phase * 2, true)
     } else if (kind === 'turn') {
       heading = t < 0.5 ? face : -face
@@ -206,7 +241,7 @@ export function rockDove(hero, atlas, modeled = false) {
     let air = 0
     if (flight) {
       const u = kind === 'land' ? 1 - t : t
-      const f = clamp((u - 0.12) / 0.88)
+      const f = modeled ? clamp((u - 0.105) / 0.895) : clamp((u - 0.12) / 0.88)
       air = smooth(clamp((u - 0.09) / 0.13))
       x +=
         Math.sign(track) *
@@ -223,6 +258,11 @@ export function rockDove(hero, atlas, modeled = false) {
         posesAt([12, 9, 10, 14, 11, 13, 10, 9], phase, true)
         lift += 0.044 * Math.sin((phase * Math.PI) / 4)
       }
+      if (modeled) {
+        const beat = (u - 0.19) * duration * wingRate(arc) * Math.PI / 4
+        lift = (tall ? 6.5 : 8.2) * arc * f * (1.28 - 0.28 * f)
+        lift += 0.045 * Math.sin(beat) * smooth(clamp((u - 0.19) / 0.1))
+      }
       opacity = 1 - smooth(clamp((f - 0.9) / 0.1))
     }
     const px = centre + extent * x
@@ -237,8 +277,9 @@ export function rockDove(hero, atlas, modeled = false) {
     const unit = 384 / (bird * 3.4)
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, 384, 320)
-    sprite.style.left = left + 'px'
-    sprite.style.top = top + 'px'
+    sprite.style.left = '0'
+    sprite.style.top = '0'
+    sprite.style.transform = `translate(${left}px, ${top}px) translate(-50%, -80%)`
     ctx.save()
     ctx.translate(192, 256)
     if (z < 0.46 && !flight && Math.abs(x) < 0.98) {
@@ -253,10 +294,19 @@ export function rockDove(hero, atlas, modeled = false) {
       ctx.closePath()
       ctx.clip('evenodd')
     }
+    if (modeled && lift < 0.15) {
+      ctx.save()
+      ctx.translate(-1, lift * bird * unit)
+      ctx.scale(23 * scale, 3.7 * scale)
+      ctx.globalAlpha = 1 - lift / 0.15
+      ctx.fillStyle = shadow
+      ctx.fillRect(-1, -1, 2, 2)
+      ctx.restore()
+    }
     if (lift < 0.9) {
       ctx.save()
-      ctx.translate(-21, lift * bird * unit)
-      ctx.scale(88 * scale, 7 * scale)
+      ctx.translate(modeled ? -23 - lift * 35 : -21, lift * bird * unit)
+      ctx.scale((modeled ? 66 : 88) * scale, (modeled ? 5 + 7 * lift : 7) * scale)
       ctx.globalAlpha = (1 - lift / 0.9) * 0.92
       ctx.fillStyle = shadow
       ctx.fillRect(-1, -1, 2, 2)
@@ -265,38 +315,15 @@ export function rockDove(hero, atlas, modeled = false) {
     ctx.scale((heading * scale * 384) / (3.4 * 162), (scale * 384) / (3.4 * 162))
 
     if (modeled) {
-      // See render/wildlife.py. Each exposure is a new articulated pose
-      // viewed through an orthographic camera. Never stretch a wing mid-beat.
-      const reach = smooth(clamp(Math.min(t, 1 - t) * duration * 5.5))
-      const u = kind === 'land' ? 1 - t : t
-      let tile = 0
-      if (kind === 'walk') tile = Math.round(t * steps * 6) % 12
-      if (kind === 'turn') tile = 11 + Math.max(1, Math.round(8 * smooth(2 * Math.min(t, 1 - t))))
-      if (kind === 'peck') tile = 19 + Math.max(1, Math.round(8 * reach))
-      if (kind === 'preen')
-        tile = 27 + Math.max(1, Math.round((7.4 + 0.6 * Math.sin(time * 12)) * reach))
-      if (kind === 'look') tile = 35 + Math.max(1, Math.round(8 * reach))
-      if (kind === 'hop') tile = 44 + Math.round(3 * Math.sin(Math.PI * t))
-      if (flight) {
-        tile =
-          u < 0.16
-            ? 44 + Math.round((3 * u) / 0.16)
-            : 48 + (Math.floor((time - start) * 2 * wingRate(arc)) % 16)
-      }
-      const flying = tile >= 48
-      const pitch = atlas.naturalWidth / 8
-      const size = (162 * 1.2) / (flying ? 0.493 : 1)
+      const tile = exposure(kind, t, duration, steps, arc, time)
+      const pitch = atlas.naturalWidth / 9
+      // Both cameras centre the same bone. Invert the scale about that
+      // point, keeping the toes 0.29 body lengths below it in both gates.
+      const size = (162 * 1.2) / (tile >= 49 ? 0.493 : 1)
       ctx.globalAlpha = opacity
       ctx.drawImage(
-        atlas,
-        (tile % 8) * pitch,
-        Math.floor(tile / 8) * pitch,
-        pitch,
-        pitch,
-        -size / 2,
-        -size / 2 - 162 * (flying ? 0.61 : 0.29),
-        size,
-        size,
+        atlas, (tile % 9) * pitch, Math.floor(tile / 9) * pitch, pitch, pitch,
+        -size / 2, -size / 2 - 162 * 0.29, size, size,
       )
       ctx.restore()
       return

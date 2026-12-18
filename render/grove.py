@@ -15,7 +15,7 @@ scene.cycles.samples = 4 if draft else 16
 lens.type = 'ORTHO'
 lens.ortho_scale = W*.01
 cam.location = (0,-10,0)
-light('Late light','SUN',(.83,1,.41),(0,0,0),(1,.61,.24),9.1,.066)
+light('Late light','SUN',(.67,1,.34),(0,0,0),(1,.61,.24),10.8,.048)
 light('Bounced light','SUN',(-.5,-1,.72),(0,0,0),(.98,.70,.46),.56,.82)
 sky.inputs[1].default_value=.33
 sky.inputs[0].default_value=(.57,.62,.62,1)
@@ -36,7 +36,7 @@ def pigment(name,base,shine=.71,transmit=0):
     if transmit:
         diffuse=tree.nodes.get('Principled BSDF')
         thin=tree.nodes.new('ShaderNodeBsdfTranslucent')
-        thin.inputs[0].default_value=(*base,1)
+        thin.inputs[0].default_value=(base[0]*1.55,base[1]*1.27,base[2]*.67,1)
         mix=tree.nodes.new('ShaderNodeMixShader')
         mix.inputs[0].default_value=transmit
         tree.links.new(diffuse.outputs[0],mix.inputs[1])
@@ -45,7 +45,7 @@ def pigment(name,base,shine=.71,transmit=0):
     return mat
 
 bark=pigment('Bark',(.061,.031,.008))
-leaves=[pigment('Olive leaf',c,.43,.35) for c in
+leaves=[pigment('Olive leaf',c,.39,.42) for c in
        [(.065,.076,.012),(.092,.106,.022),(.15,.158,.045),(.205,.22,.126)]]
 grove=[pigment('Broadleaf',c,.76,.22) for c in
        [(.076,.089,.022),(.114,.133,.035),(.19,.163,.049),(.21,.196,.087)]]
@@ -81,22 +81,62 @@ def spray(x,y,xx,yy,length,count):
         angle=a+(-1)**n*rand(.42,1.31)*(1-.31*t)
         radius=length*rand(.67,1.19)*(1-.17*t)
         leaf=Vector((cos(angle),rand(-.68,.68),-sin(angle)))*radius*.01
-        blade(twig(t),twig(t)+leaf,radius*rand(.00087,.00146),rand(-1.16,1.27),rng.choice(leaves))
+        width=radius*rand(.00078,.00125)
+        twist=rand(-1.16,1.27)
+        blade(twig(t),twig(t)+leaf,width,twist,rng.choice(leaves))
+        tube('Midrib',[(*twig(t),1),(*(twig(t)+leaf*.76),.08)],width*.056,leaves[3])
+        # Pairs turn independently, revealing the silver abaxial surface.
+        if n%3==1:
+            axis=Vector((cos(2*a-angle),rand(-.66,.66),-sin(2*a-angle)))*radius*.008
+            blade(twig(t),twig(t)+axis,width*.9,-twist,rng.choice(leaves))
 
 if tall:
     tips=[(58,34,90,167,31,16),(106,114,127,181,26,9),(292,0,345,92,40,12),
           (323,36,392,100,34,8),(410,89,430,158,19,11),(503,184,469,271,15,16),
-          (504,184,536,242,12,12),(558,78,568,161,19,10),(260,214,283,259,10,8)]
+          (504,184,536,242,12,12),(558,78,568,161,19,10),(260,214,283,259,10,8),
+          (121,40,152,145,23,11),(242,-9,276,140,26,16),(528,174,476,246,16,12),
+          (461,133,412,186,14,13),(575,230,557,286,17,9)]
 else:
     tips=[(143,9,186,191,39,18),(394,9,431,135,44,14),(334,5,316,92,42,10),
           (579,-13,627,105,27,14),(1256,1,1190,173,20,17),(1240,4,1153,97,14,14),
-          (1006,59,1008,126,15,10),(1350,-8,1392,83,25,11),(509,235,567,285,16,10)]
+          (1006,59,1008,126,15,10),(1350,-8,1392,83,25,11),(509,235,567,285,16,10),
+          (1294,31,1185,160,20,16),(1020,37,973,139,15,14),(503,-8,540,117,32,10)]
 for args0 in tips:spray(*args0)
 
 # The valley is registered relative to the bridge parapet in both views.
 S=.61 if tall else 1
 X,Y=(455,346) if tall else (1165,246)
 def land(x,y,z):return point(X+S*x,Y+S*y,S*z)
+
+# Three overlapping, eroded ridges behind the aqueduct. The direct sun
+# lights their folds. Each successive ridge receives more aerial light.
+def ridge(layer,level,centre):
+    mat=material('Limestone ridge',(.34,.205,.107))
+    shader=mat.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Emission Color'].default_value=(1,.45,.165,1)
+    shader.inputs['Emission Strength'].default_value=(.64,.405,.22)[layer]
+    vs=[]
+    faces=[]
+    step=1.6
+    stride=201
+    for j in range(27):
+        for i in range(stride):
+            x=-219+i*step
+            u=x+6*sin(.036*x+layer)+j*.53
+            # Long talus slopes cut by progressively shorter gullies.
+            crest=level+.158*abs(u-centre)+9*sin(u*.034+layer)+4*cos(.067*u-layer)
+            fold=sum(5.3**(1-o*.52)*sin(u*.085*(2.47**o)+layer*3+.28*j) for o in range(5))
+            y=crest+2.6*j+(.31+.61*sin(pi*j/26))*fold
+            # Let the distant slopes disappear into the haze above the roofs.
+            # An opaque backdrop behind the lower crowns leaves visible gaps.
+            y=min(y,3+.026*abs(x))
+            vs.append(land(x,y,685-126*layer-j*3+.5*fold))
+            if i and j:
+                n=j*stride+i
+                faces.append((n-stride-1,n-stride,n,n-1))
+    mesh('Foothills',vs,faces,mat,smooth=False)
+for i,(level,centre) in enumerate([(-48,-89),(-32,54),(-16,-54)]):
+    ridge(i,level,centre)
 
 def box(x,y,z,w,h,d,m):
     vs=[land(x+w*i,y+h*j,z+d*k) for k in (0,1) for j in (0,1) for i in (0,1)]
@@ -174,14 +214,29 @@ for i in range(255):
     t=rand(.03,.99)
     x=(70 if tall else 67)+rng.choice([-1,1])*rand(8,13)*(.20+.80*sin(pi*(t*.71+.26))**1.4)
     crown(x,86-164*(.16+.82*t),rand(57,73),rand(.33,1.45),rand(1,4),rng.choice(evergreen))
+# Individual sunstruck fans emerge from shaded foliage, breaking the
+# rounded clumps without introducing more moving layers in the browser.
+for i in range(1050):
+    t=rand(.08,1)
+    x=(70 if tall else 67)+rand(-14,14)*(.17+.83*sin(pi*(t*.71+.26))**1.4)
+    y=86-164*(.16+.82*t)
+    z=rand(52,68)
+    s=1 if x>68 else -1
+    for j in range(3):
+        blade(land(x,y,z),land(x+s*rand(.1,2.6),y-rand(1,5),z+rand(-1,1)),.0033*S,
+              rand(-1,1),rng.choice(evergreen))
 # Small outer shoots break up the sunward crown contours.
-for j in range(1600):
+for j in range(2600):
     x=rand(-211,113)
     row=j%4
     y=32+row*22+9*sin(x*.043+row)+7*cos(x*.027-row)
     y+=rand(-10,7)
     size=rand(.65,2.9)
-    crown(x,y,99-row*25+rand(-4,5),size,size*.69,rng.choice(grove))
+    z=99-row*25+rand(-4,5)
+    crown(x,y,z,size,size*.69,rng.choice(grove))
+    for n in range(3):
+        blade(land(x,y,z),land(x+rand(-2,2),y-rand(.5,3),z-1),.0038*S,
+              rand(-1,1),rng.choice(grove))
 for m,(vertices,faces) in batches.items():
     mesh(m.name,vertices,faces,m,smooth=m not in stone and m!=tile)
 if not draft:save(job)

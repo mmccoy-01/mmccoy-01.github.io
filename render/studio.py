@@ -3,8 +3,8 @@ import os
 import sys
 import math
 from pathlib import Path
-from mathutils import Vector
 import bpy
+from mathutils import Vector
 
 args = sys.argv[sys.argv.index('--')+1:]
 job = args[0]
