@@ -73,13 +73,20 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 <link rel="icon" href="/lotus.svg">
 <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="${site}">
 <script>try { if(localStorage.getItem('reading-theme')==='light')document.documentElement.dataset.theme='light' } catch {}</script>
-<link rel="stylesheet" href="/style.css"><script src="/site.js" defer></script>
+<link rel="stylesheet" href="/style.css"><script src="/site.js" type="module"></script>
 </head>
 <body class="${home ? 'home' : ''}" data-section="${active}">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="bar">${brand}
   <nav aria-label="Main">${links.map(([href, label]) => `<a href="${href}" ${label === active ? 'aria-current="page"' : ''}>${label === 'Map' ? compass : ''}${label}</a>`).join('')}</nav>
   <a class="menu" href="/map/">${compass}Menu</a>
+  <button type="button" class="audio" aria-label="Sound" aria-pressed="false" title="Play sound" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/>
+      <path class="off" d="m16 10 5 5m0-5-5 5"/>
+      <path class="on" d="M16 8.5q3 3.5 0 7m3-10q5.6 6.5 0 13"/>
+    </svg>
+  </button>
 </div></header>
 <main id="main">${body}</main>
 <footer><div class="foot">${brand}<div><a href="/contact/">Contact</a><a href="/feed.xml">RSS</a><a href="${support}">Support</a></div>
@@ -145,8 +152,6 @@ export function home(live, hybrid = false) {
     <div class="base">
       <a href="#recent">${arrow} Recent writing</a>
       <div class="controls">
-        <audio id="pool-sound" preload="none" src="/courtyard.mp3" loop playsinline></audio>
-        <button class="audio" aria-pressed="false" aria-label="Courtyard sound">${svg('<path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/>')}<span>Play sound</span></button>
         <button class="motion" hidden aria-label="Pause motion">${svg('<path d="M9 6v12m6-12v12"/>')}${svg('<path d="m8 5 11 7-11 7z"/>')}</button>
       </div>
     </div>
@@ -213,7 +218,7 @@ export function essay(post, index) {
     <aside><div class="label">Read next</div>
     <h2><a href="${next.url}">${escape(next.title)}</a></h2>
     <a class="secondary" href="/archive/">All writing ${arrow}</a></aside>
-    </article><script src="/assets/readings.js" defer></script>`,
+    </article>`,
     post.excerpt,
   )
 }

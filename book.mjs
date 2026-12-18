@@ -13,14 +13,36 @@ const partLabels = new Map([
   ['Integration and Transcendence', 'Part III'],
   ['Conclusion', 'Closing pages'],
 ])
-const script = '<script src="/book.js" defer></script>'
 function introduction() {
   const store = 'https://www.lulu.com/shop/michael-mccoy/kat%C3%A2leps%C4%81ra/'
   return page(
     'The book',
     'Book',
     `<section class="jacket" id="katâlepsāra">
-    <img src="/clothbound.webp" alt="Evening light falls on a green linen book embossed with a gold lotus.">
+    <div class="jacket-art">
+      <img class="terrace" src="/clothbound.webp" alt="A book rests on a sunlit stone terrace beside an olive branch.">
+      <div class="book-face" hidden>
+        <img src="/katalepsara-cover.jpg" alt="Katâlepsāra. A pink lotus above a draped Ionic column on the gold-bordered cover.">
+        <svg class="olive-shade" viewBox="0 0 384 576" aria-hidden="true">
+          <defs>
+            <path id="olive-leaf" d="M0 0 Q31 -20 87 -6 Q42 12 0 0"/>
+            <g id="olive-spray">
+              <path d="M-55 0 Q87 6 209 -3" fill="none" stroke="currentColor" stroke-width="3"/>
+              <use href="#olive-leaf" transform="translate(5 0) rotate(38)"/>
+              <use href="#olive-leaf" transform="translate(18 0) rotate(-26)"/>
+              <use href="#olive-leaf" transform="translate(50 0) rotate(28)"/>
+              <use href="#olive-leaf" transform="translate(70 0) rotate(-32)"/>
+              <use href="#olive-leaf" transform="translate(110 0) rotate(24)"/>
+              <use href="#olive-leaf" transform="translate(126 0) rotate(-15)"/>
+              <use href="#olive-leaf" transform="translate(168 0) rotate(6)"/>
+            </g>
+          </defs>
+          <use href="#olive-spray" transform="translate(510 45) rotate(164)"/>
+          <use href="#olive-spray" transform="translate(510 164) rotate(157) scale(1.1)"/>
+          <use href="#olive-spray" transform="translate(566 395) rotate(169) scale(1.25)"/>
+        </svg>
+      </div>
+    </div>
     <div class="book-copy">
       <div class="label"><i></i>Ninth edition</div>
       <h1>Katâlepsāra</h1>
@@ -45,7 +67,7 @@ function introduction() {
       )
       .join('')}
     </div>
-  </section>${script}`,
+  </section>`,
     'A modern philosophical treatise on purpose, resilience, and self-mastery. Read the complete book online for free.',
   )
 }
@@ -84,7 +106,7 @@ function chapter(section, index, body) {
       <h2><a href="${next?.url ?? '/book/'}">${escape(next?.title ?? 'Katâlepsāra')} ${arrow}</a></h2>
       <a class="secondary" href="${previous?.url ?? '/book/'}">← ${escape(previous?.title ?? 'Book cover')}</a>
     </aside>
-  </article>${script}`,
+  </article>`,
   )
 }
 

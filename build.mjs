@@ -21,7 +21,7 @@ import { buildBook } from './book.mjs'
 const origin = 'https://katalepsara.com'
 const output = new URL('./dist/', import.meta.url)
 rmSync(output, { recursive: true, force: true })
-cpSync('public', output, { recursive: true })
+cpSync('public', output, { recursive: true, filter: (path) => !path.endsWith('courtyard.mp3') })
 cpSync('content/assets', 'dist/assets', { recursive: true })
 
 function write(path, content) {
@@ -73,7 +73,10 @@ posts.forEach((post, index) => write(post.url, essay(post, index)))
 write(
   '/search.json',
   JSON.stringify(
-    posts.map(({ title, text, url, category }) => ({ url, body: [title, category, text].join(' ') })),
+    posts.map(({ title, text, url, category }) => ({
+      url,
+      body: [title, category, text].join(' '),
+    })),
   ),
 )
 write(

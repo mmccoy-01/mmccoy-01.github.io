@@ -14,7 +14,7 @@ body:has(.jacket) header {
   color: #f9efdb;
   min-height: clamp(590px, 50vw, 990px);
 }
-.jacket img,
+.jacket-art,
 .jacket:after {
   position: absolute;
   inset: 0;
@@ -217,7 +217,7 @@ body:has(.jacket) header {
     flex-direction: column;
     align-items: start;
   }
-  .jacket img {
+  .jacket-art {
     position: relative;
     margin-left: calc(-1 * var(--gutter));
     width: 100vw;
@@ -260,5 +260,115 @@ body:has(.jacket) header {
 @media (max-height: 490px) and (orientation: landscape) {
   .reading-bar {
     top: 53px;
+  }
+}
+
+.jacket-art {
+  --anchor: 0.66;
+  overflow: hidden;
+  pointer-events: none;
+}
+.jacket-art .terrace {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: calc(var(--anchor) * 100%) center;
+}
+.book-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 384px;
+  height: 576px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #46321e;
+}
+.book-face img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: brightness(1.19) saturate(0.89);
+}
+.book-face:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, #13090036, transparent 28%, #ffc47817 70%, #ffcd822b);
+  box-shadow:
+    inset 2px 2px 2px #ffe8bb70,
+    inset 10px -3px 10px #170d0599,
+    inset -2px 1px 3px #ffcb7847;
+}
+.olive-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #100c06;
+  fill: currentColor;
+  opacity: 0.4;
+  filter: blur(5px);
+  transform-origin: 100% 25%;
+}
+.jacket-art:after {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  background:
+    radial-gradient(ellipse 18% 6% at 86% 83%, #36190329, transparent),
+    radial-gradient(ellipse 21% 8% at 59% 27%, #22190638, transparent),
+    radial-gradient(ellipse 12% 13% at 88% 38%, #ffda8721, transparent);
+}
+@media (max-width: 730px), (max-aspect-ratio: 9/10) {
+  .jacket-art {
+    --anchor: 0.98;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .olive-shade {
+    animation: olive-breeze 13s ease-in-out infinite alternate;
+  }
+  .jacket-art:after {
+    animation: terrace-light 17s ease-in-out infinite alternate;
+  }
+}
+@keyframes olive-breeze {
+  0%,
+  100% {
+    transform: rotate(-2deg) translate(1px, -4px);
+    opacity: 0.4;
+  }
+  26% {
+    transform: rotate(2.2deg) translate(-8px, 4px);
+    opacity: 0.27;
+  }
+  43% {
+    transform: rotate(0.4deg) translate(0, -3px);
+    opacity: 0.36;
+  }
+  78% {
+    transform: rotate(3deg) translate(-16px, 6px);
+    opacity: 0.31;
+  }
+}
+@keyframes terrace-light {
+  0% {
+    transform: translate(-2%, 1%) rotate(1deg);
+    opacity: 0.67;
+  }
+  29% {
+    transform: translate(2%, -1%);
+    opacity: 1;
+  }
+  52% {
+    transform: translate(0, 1%);
+    opacity: 0.54;
+  }
+  100% {
+    transform: translate(3%, -1%) rotate(-2deg);
+    opacity: 0.91;
   }
 }
