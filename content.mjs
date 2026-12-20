@@ -97,5 +97,6 @@ if (new Set(posts.map((post) => post.url)).size !== posts.length) {
   throw new Error('Each published post needs a unique slug')
 }
 
+export const themeHistory = md.render(read('theme-changelog.md'))
 export const aboutHtml = md.render(read('about.md'))
 export const now = JSON.parse(read('now.json'))

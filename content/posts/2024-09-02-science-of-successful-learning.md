@@ -481,7 +481,7 @@ This popular and well-structured method requires the page to be divided into two
 
 ### References
 
-- UNSW. (2013). Effective reading and note-taking. Retrieved from [link](https://student.unsw.adu.au/effective-reading-and-note-taking)
+- UNSW. (2013). Effective reading and note-taking. Retrieved from [link](https://www.unsw.edu.au/student/managing-your-studies/academic-skills-support/toolkit/note-taking/reading)
 - University of Reading. (2015). Study advice: Effective note taking. Retrieved from [link](http://www.reading.ac.uk/internal/studyadvice/StudyResources/Reading/sta-effective.aspx)
 - The Open University. (2013). Skills for OU study: Example of linear notes. Retrieved from [link](http://www2.open.ac.uk/students/skillsforstudy/image-linear-notes.php)
 - Mindtools. (2015). Mind maps: A powerful approach to note-taking. Retrieved from [link](https://www.mindtools.com/pages/article/newISS_01.htm)
@@ -490,7 +490,7 @@ This popular and well-structured method requires the page to be divided into two
 - James, J., & Brooks, J. (1996). Study skills guide. Porirua, New Zealand: Whitireia Community Polytechnic.
 - Infinite Minds. (n.d.). How to use mind maps. Retrieved from [link](http://infiniteminds.info/Problem-Solving-and-Creativity/How-to-use-Mind-Maps.html)
 - Freeman, R., & Meed, J. (1993). How to study effectively. Cambridge, England: Collins Educational.
-- Dartmouth College, Academic Skills Center. (2001). Taking lecture and class notes. Retrieved from [link](http://www.dartmouth.edu/~acskills/success/notes.html.)
+- Dartmouth College, Academic Skills Center. (2001). Taking lecture and class notes. Retrieved from [link](https://www.dartmouth.edu/~acskills/success/notes.html)
 
 ## Mistakes in productivity
 

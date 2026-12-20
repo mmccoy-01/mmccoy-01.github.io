@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { posts, authors } from './content.mjs'
-import { home, archive, map, essay, profile, current, escape } from './templates.mjs'
+import { home, archive, map, essay, profile, current, contact, escape } from './templates.mjs'
 
 test('eight distinct Compass headings and direct invitation', () => {
   assert.equal((map.match(/data-direction=/g) || []).length, 8)
@@ -63,5 +63,29 @@ test('all chapters offer bounded inline images and preserve the originals', () =
         assert.ok(bytes > 0 && bytes < original.size, name)
       }
     }
+  }
+})
+
+test('contact form retains the live field names and a keyboard-safe spam trap', () => {
+  assert.ok(contact.includes('method="post" action="https://formspree.io/f/mleyzkqk"'))
+  for (const field of ['name', 'email', 'message']) {
+    const input = contact.match(new RegExp('<(?:input|textarea) [^>]*name="' + field + '"[^>]*>'))?.[0]
+    assert.ok(input && /\brequired\b/.test(input), field + ' should be required')
+  }
+  assert.match(contact, /name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true"/)
+})
+
+test('guest RSVP has a direct link to the same form as the embed', () => {
+  const html = readFileSync('content/invitation.html', 'utf8')
+  const url = html.match(/src="(https:\/\/docs\.google\.com\/forms\/[^"]+\/viewform)\?embedded=true"/)?.[1]
+  assert.ok(url && html.includes('href="' + url + '"'))
+})
+
+test('the PhD dashboard and CV stay accessible without the Compass dialog', () => {
+  for (const html of [map, home(false, true)]) {
+    assert.ok(html.includes('href="/PhD_Dashboard/"'))
+    assert.ok(html.includes('href="https://katalepsara.com/cv/cv-mfm.pdf"'))
+    assert.ok(!html.includes('/dashboard.css'))
+    assert.ok(!html.includes('api.github.com'))
   }
 })

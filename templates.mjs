@@ -38,13 +38,13 @@ const winds = [
   ['/now/', 'Now', 'Eurus', 81, 80],
   ['/wedding/', 'Wedding', 'Auster', 50, 93],
   ['/about/', 'About', 'Africus', 19, 80],
-  ['https://katalepsara.com/PhD_Dashboard/', 'PhD dashboard', 'Favonius', 14, 50],
+  ['/PhD_Dashboard/', 'PhD dashboard', 'Favonius', 14, 50],
   ['/contact/', 'Contact', 'Caurus', 19, 20],
 ]
 const links = [winds[2], winds[3], winds[5]]
 const extras = [
   ['/authors/', 'Authors'],
-  ['https://mmccoy-01.github.io/cv/cv-mfm.pdf', 'CV (PDF)'],
+  ['https://katalepsara.com/cv/cv-mfm.pdf', 'CV (PDF)'],
   ['/feed.xml', 'RSS feed'],
   [support, 'Ko-fi'],
 ]
@@ -94,10 +94,13 @@ export function page(title, active, body, description = 'Essays and notes by Mic
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)} · ${site}</title>
+<title>${home ? site : escape(title) + ' · ' + site}</title>
 <meta name="description" content="${escape(description)}">
 <meta name="theme-color" content="#101e19">
-<link rel="icon" href="/lotus.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/lotus-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="${site}">
+<meta name="application-name" content="${site}">
 <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="${site}">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="/style.css"><script src="/site.js" type="module"></script>
@@ -168,7 +171,7 @@ function entry(post) {
 export function home(live, hybrid = false) {
   const title = escape(feature.title).replace('Forget to Feel', '<br><em>Forget to Feel</em>')
   return page(
-    'Michael McCoy',
+    site,
     'Home',
     `
   <section class="hero" data-scene="${live ? 'live' : hybrid ? 'hybrid' : 'cinematic'}">
@@ -195,7 +198,7 @@ export function home(live, hybrid = false) {
       <a class="secondary" href="/archive/">All writing ${arrow}</a>
     </div>
   </section>`,
-    feature.excerpt,
+    site,
   )
 }
 

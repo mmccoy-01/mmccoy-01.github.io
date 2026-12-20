@@ -1,0 +1,98 @@
+<link rel="stylesheet" href="/dashboard.css">
+<div class="research-dashboard-tabs" role="tablist" aria-label="Research dashboards">
+  <button type="button" role="tab" id="phd-research-tab" aria-controls="phd-research-panel" aria-selected="true">PhD research</button>
+  <button type="button" role="tab" id="chemosciences-research-tab" aria-controls="chemosciences-research-panel" aria-selected="false" tabindex="-1">Chemosciences</button>
+</div>
+<noscript><p class="research-dashboard-loading">The interactive dashboard needs JavaScript. <a href="https://github.com/mmccoy-01/pubmed/tree/main/output">Open the weekly files on GitHub</a>.</p></noscript>
+<section id="phd-research-panel" class="research-dashboard-panel" role="tabpanel" aria-labelledby="phd-research-tab">
+<div id="phd-lit-dashboard"><div class="dashboard-shell">
+  <section class="digest-intro">
+    <div class="eyebrow">Personal PhD Literature Signal</div>
+    <h1>Gustatory Development &amp; Signaling Digest</h1>
+    <p class="subtitle">A weekly, ontology-scored literature digest for taste organ development, Hedgehog signaling, tissue homeostasis, and mechanistic bridge papers.</p>
+    <figure class="hero-preview-card">
+      <div class="hero-preview-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 2h2v3h6V2h2v3h4v17H3V5h4zm-2 9v9h14v-9zm0-4v2h14V7z"/></svg>
+      </div>
+      <img src="https://res.cloudinary.com/dtf8hxbjn/image/upload/f_auto,q_auto,w_840/v1779631543/tongue_zaeecx.png" data-original="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1779631543/tongue_zaeecx.png" alt="" decoding="async" loading="lazy">
+    </figure>
+  </section>
+
+  <div class="top-controls">
+    <div>
+      <label>Search coverage</label>
+      <week-calendar id="phd-week-calendar"></week-calendar>
+      <select id="weekSelect" hidden aria-hidden="true" tabindex="-1"><option>Loading weeks…</option></select>
+    </div>
+    <div>
+      <label for="searchInput">Search</label>
+      <input id="searchInput" type="search" placeholder="Title, author, journal, term…" />
+    </div>
+    <div>
+      <label for="labelFilter">Priority</label>
+      <select id="labelFilter"><option value="all">All priorities</option></select>
+    </div>
+    <button class="btn" id="resetBtn" type="button">Reset filters</button>
+  </div>
+
+  <div class="view-toggle" role="group" aria-label="Digest view">
+    <button class="btn" type="button" data-view="digest" aria-pressed="true">Weekly digest</button>
+    <button class="btn" type="button" data-view="map" aria-pressed="false">Connection map</button>
+  </div>
+
+  <div id="status" role="status" class="status">Loading digest index from GitHub…</div>
+
+  <section id="summarySection" hidden>
+    <div class="stats" id="stats"></div>
+    <p class="note">Some PubMed records are preprints indexed through the NIH/NLM preprint pilot. Source summaries distinguish sources searched from papers represented in the current digest.</p>
+  </section>
+
+  <section id="editorSection" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Editor Digest</h2>
+        <p class="section-subtitle">Top weekly signals selected from the ontology-ranked digest.</p>
+      </div>
+    </div>
+    <div class="editor-grid" id="editorGrid"></div>
+  </section>
+
+  <section id="papersSection" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Full Weekly Digest</h2>
+        <p class="section-subtitle" id="countLine"></p>
+      </div>
+    </div>
+    <div class="paper-grid" id="paperGrid"></div>
+  </section>
+
+  <section id="phdMapSection" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Connection Map</h2>
+        <p class="section-subtitle">Papers that share matched terms or authors are linked; papers with more connections are drawn larger. Typing in the search box above lights up matching papers.</p>
+      </div>
+    </div>
+    <div class="pm-controls">
+      <label>Papers <select id="pmScope"><option value="week">This week</option><option value="recent">This week + 3 earlier</option><option value="all">All weeks</option></select></label>
+      <label>Show <select id="pmLimit"><option value="50">Top 50</option><option value="100" selected>Top 100</option><option value="200">Top 200</option></select></label>
+      <label>Rank by <select id="pmRank"><option value="score">Highest scored</option><option value="connected">Most connections</option></select></label>
+      <label>Link by <select id="pmLayer"><option value="concept">Shared terms</option><option value="author">Shared authors</option></select></label>
+      <label>Colour by <select id="pmColor"><option value="topic">Topic</option><option value="week">Week found</option></select></label>
+      <button class="btn" type="button" id="pmReset">Fit network</button>
+    </div>
+    <div class="pm-status" id="pmStatus" role="status"></div>
+    <div class="pm-status" id="pmMatch" role="status"></div>
+    <div class="pm-layout">
+      <div class="pm-network" id="pmNetwork"></div>
+      <aside class="pm-inspector" id="pmInspector"></aside>
+    </div>
+    <div class="pm-legend" id="pmLegend"></div>
+    <details class="pm-list" id="pmList"></details>
+  </section>
+</div></div>
+</section>
+<section id="chemosciences-research-panel" class="research-dashboard-panel" role="tabpanel" aria-labelledby="chemosciences-research-tab" data-panel-url="/PhD_Dashboard/chemosciences-panel.html" hidden>
+  <p class="research-dashboard-loading" role="status">Opening Chemosciences…</p>
+</section>

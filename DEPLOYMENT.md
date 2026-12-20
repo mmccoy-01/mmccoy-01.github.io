@@ -16,26 +16,29 @@ npm run preview:release
 
 Open [the release preview](http://127.0.0.1:4194/). Its root uses the hybrid courtyard. For visual comparisons use `npm start` on port 4193, where `/` is cinematic, `/hybrid/` is the proposed home and `/live/` is the real-time comparison. The preview servers bind to loopback. Keep any temporary phone access private.
 
-`npm run release` builds **release/** and runs unit and offline artifact checks. A passing build still prints warnings for the dashboard and CV. Review those dependencies before switching hosts. Never upload the source tree, node_modules, the comparison build or the scratch directory.
+`npm run release` builds **release/** and runs the unit and offline artifact checks. Never upload the source tree, node_modules, the comparison build or the scratch directory.
+
+Run `npm run check:external` separately with network access to check public provider responses against the release. It uses GET and HEAD without account credentials. It cannot confirm delivery, private provider settings, sign-in, purchases or playback.
 
 ## Before authorizing publication
 
 1. Record the current hosting configuration, last good published revision and a restorable copy of the served files, including any domain configuration. Establish which process owns updates to the current site. Prevent an old scheduled publish from replacing the new site after cutover. The Now page here is a local snapshot.
-2. Compare the prior URL inventory against the candidate. Preserve article paths, redirects, old downloads and fragment links. Giscus uses the original discussion repository and pathname. Verify that an old essay still opens its existing thread. The old dashboard, its subpaths, and the CV need their own route checks.
+2. Recheck the legacy URL inventory and public feeds at cutover. Preserve the case of /PhD_Dashboard/ and /Chemosciences/. Keep the CV publisher reachable under /cv/. Keep GitHub Discussions on the existing repository and its original article pathnames.
 3. Check the release in Safari on a physical iPhone over Wi-Fi and a cellular connection. Try a fresh load, rapid scroll while loading, the first tap, 2× and 3× pinch, landscape rotation, background and return, and several minutes of animation. Check Reduce Motion with the manual control in Compass. Confirm the page stays dark even with a previous light preference. Repeat on an older phone if available.
-4. Check the featured essay and writing filters, book search and resume, sound continuing into an essay, the invitation, comments, embeds, contact validation and print links. Keep production submissions out of preview testing. Verify external providers only in an authorized environment.
+4. Check the featured essay and writing filters, book search and resume, sound continuing into an essay, the invitation, comments, embeds, contact validation and print links. Use test endpoints for write operations. Review the actual domain allowlists and Formspree redirect settings in the provider dashboards before publication.
 5. Approve the exact artifact after review. No change to the live repository, domain, DNS, production settings or public files is part of the local release command.
 
 ### Routes and external services
 
 | Dependency | Check before the switch |
 | --- | --- |
-| `/PhD_Dashboard/` | Preserve the existing project or route the full prefix to its host. Test the dashboard, its assets and `/Chemosciences/` redirect to the named section. |
-| CV | Follow the legacy `mmccoy-01.github.io/cv/cv-mfm.pdf` link end to end. If it redirects to the publication domain, preserve the PDF at the resulting path. |
-| RSS and bookmarks | Verify `/feed.xml`, `/timeline/`, `/staff.html`, article aliases, OPML download and direct chapter URLs. Ensure old feeds and bookmarks still resolve. |
-| Giscus, Formspree, Google Forms | Check allowed domains, sign-in return, required fields and embed behavior. The forms connect to real services. Use test endpoints for any write checks. |
+| `/PhD_Dashboard/` | The build serves both research tabs, calendars, maps and the lazy HTML panel. Allow reads from api.github.com and raw.githubusercontent.com. Keep the existing data publishing jobs independent. The primary PhD tab needs GitHub. The Chemosciences tab can show its saved October editions when the index is unreachable. |
+| CV | The [canonical PDF](https://katalepsara.com/cv/cv-mfm.pdf) belongs to the separate weekly CV project. Keep the [GitHub Pages project domain mapping](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages) on the same account or explicitly route /cv/ to that publisher before moving hosts. The release validator rejects any files under /cv/. |
+| Now | The issue workflow in the previous project writes _data/now.json. It matches content/now.json as of December 2. Connect the workflow to the new build or refresh this file manually before each release. The monthly reminder and form processing still belong to the original project. |
+| RSS and bookmarks | Recheck /feed.xml, /timeline/, /staff.html, article aliases, the OPML download and direct chapter URLs. Old category and tag routes lead to the writing archive. |
+| Giscus, Formspree, Google Forms | Confirm permitted domains, sign-in return and delivery using test settings. Keep the original path mapping for Giscus. The contact receipt at /contact/message-sent/ is available for a [Formspree redirect](https://help.formspree.io/articles/form-and-project-settings/thank-you-redirect/). The guest RSVP has a direct link when cookies prevent embedding. |
 | Remote media | Check Cloudinary image transformations and fallback URLs, wedding photography and trailer, embedded audio, external article media and Apple Music. Test failure of a third-party host. |
-| Offsite citations | Two imported references in the successful learning essay contain a likely UNSW domain typo and a trailing period in a Dartmouth URL. Verify their original sources before changing the citations. |
+| Offsite citations | Corrected the UNSW domain and the stray period in the Dartmouth link. [UNSW](https://www.unsw.edu.au/student/managing-your-studies/academic-skills-support/toolkit/note-taking/reading) served its updated reading page. The corrected Dartmouth address redirected to the [note-taking page](https://academic-skills.dartmouth.edu/learning-resources/learning-strategies/notetaking-listening), which blocked automated requests. Confirm it in a regular browser. |
 
 ## Cutover and rollback
 
@@ -69,9 +72,22 @@ The comparison starts at revision 706c1bd. Each browser run used a fresh Chromiu
 
 The cold run took longer to show moving water. The still and text appear first, and asynchronous shader compilation leaves the main thread available during most of the wait. Full resolution returns when the frame budget allows. Draw intervals describe calls issued by the browser, not frames displayed on a phone. Actual iPhone heat, sustained frame rate, first visit over mobile data and external media costs remain unmeasured.
 
-The candidate includes the original illustrations plus smaller renditions, increasing the static upload to about 80 MB. The originals remain available on tap. All 98 reader renditions decoded with the expected widths. Both engines chose the smaller inline file for the 19.6 MB image and retained its original link.
+The candidate includes the original illustrations plus smaller renditions, increasing the static upload to about 83 MB. The originals remain available on tap. All 98 reader renditions decoded with the expected widths. Both engines chose the smaller inline file for the 19.6 MB image and retained its original link.
 
-- The generator checked 56 HTML routes including redirects, 2,437 local references and external URL entries, 16 essays and their RSS and search records. The sitemap contains 45 entries. The invitation remains standalone. The comparisons and missing-page template are excluded from indexing.
-- Chromium checked the 49 nonredirect pages at 320, 390, 844 and 1280 px widths. Playwright WebKit on Windows checked them at 390 px. The smoke tests covered keyboard and touch navigation, Compass focus, dark rendering with a previous light preference, table sorting, form constraints, archive filters, chapter search, bookmarks and text sizing.
+- All 23 tests passed. The generator checked 72 HTML files including redirects and one lazy fragment, 2,624 references and 16 essays with matching RSS and search entries. The sitemap has 46 entries. The contact receipt, old theme changelog, comparison routes and missing-page template are excluded from indexing.
+- Chromium checked the 52 full pages at 320, 390, 844 and 1280 px widths. Playwright WebKit on Windows checked them at 390 px. The smoke tests covered keyboard and touch navigation, Compass focus, dark rendering with a previous light preference, table sorting, form constraints, archive filters, chapter search, bookmarks and text sizing.
 - Additional checks covered touch ripples, offscreen suspension, 2× and 3× zoom, orientation changes, a simulated context loss, unavailable optical textures, keeping audio through an essay and back, HTTP byte ranges, and the book fallback without WebGL. A real provider sign-in or message submission was outside these tests.
 - The standalone invitation retains its muted YouTube player. Embedded third-party pages control their own appearance and network behavior. Check those separately on a phone with the production provider settings.
+
+## Integration review, December 20, 2026
+
+The candidate was tested locally. Public provider requests were anonymous reads. The site remains unpublished.
+
+- Both local previews and the existing private Tailscale preview served the new dashboard, the 180 × 180 Apple touch icon and the 768 × 512 pink lotus card. The homepage title, Open Graph title and Twitter title are all Katâlepsāra. The article and book previews retain their own artwork. Confirm the actual icon on a fresh iPhone shortcut.
+- All 45 content and data paths from the prior sitemap resolve in the candidate. The other three entries were retired theme stylesheets. All 16 item GUIDs, 17 chapter paths, three front matter paths and 19 book section IDs matched. The original OPML ZIP was identical and contained 167 feed entries.
+- Chromium and WebKit loaded the December 14 PhD and Chemosciences editions, switched weeks and rendered both maps. Keyboard navigation, the saved Chemosciences fallback with external requests blocked, and a dated bookmark passed. Chromium also preserved active audio when navigating away from the dashboard and back. No dashboard requests occurred on the home page.
+- The legacy CV address redirected to the canonical PDF. The 52,213-byte response had a PDF header and end marker. The Now page data matched the publication project at the time of review.
+- The public Giscus client and Comments category loaded. The widget used the original repository, category IDs and pathname. [Discussion 40](https://github.com/mmccoy-01/mmccoy-01.github.io/discussions/40) links to the Consciousness essay, but the widget found no matching thread for that path. The direct category link remains visible. No discussion was created or reassigned.
+- Contact required fields, the destination and the submitted field names passed an intercepted browser test. The browser supplied a simulated redirect to the local confirmation page. No submission left the test browser. The embedded Google form presented a cookie prompt. The guest link showed the RSVP form directly.
+- Both Lulu editions, all six Apple Music embeds and their six public links responded. A song and a playlist opened on demand in the page. The three YouTube frame URLs, wedding trailer headers, remote poster and Cloudinary checks succeeded. Four failed finance essay covers now use a local lotus mark beside their title and author. A later cover failure gets the same treatment.
+- Ko-fi presented a browser challenge. Confirm the destination in a regular browser. Sign-in, provider administration, real delivery, form completion, playback and payment were outside this read-only review.

@@ -23,10 +23,15 @@ for (const name of readdirSync(root, { recursive: true })) {
   if (path.endsWith('.html')) pages.set(path.replace(/index\.html$/, ''), read(path))
 }
 const seo = files.has('/sitemap.xml') || root === 'release'
-const required = ['/style.css', '/site.js', '/feed.xml', '/search.json', '/book/search.json']
+const panel = '/PhD_Dashboard/chemosciences-panel.html'
+const required = [
+  '/apple-touch-icon.png', '/assets/img/blog-image.png', '/dashboard.css', '/style.css', '/site.js',
+  '/feed.xml', '/search.json', '/book/search.json', '/assets/data/chemosciences/index.json',
+  '/assets/data/chemosciences/network.json',
+]
 if (seo) required.push('/sitemap.xml', '/robots.txt')
 for (const path of required) check(files.has(path), 'Missing asset ' + path)
-for (const path of ['/', '/404.html', '/book/', '/archive/', '/map/'])
+for (const path of ['/', '/404.html', '/book/', '/archive/', '/map/', '/contact/message-sent/', '/PhD_Dashboard/'])
   check(pages.has(path), 'Missing page ' + path)
 
 if (root === 'release')
@@ -43,9 +48,13 @@ for (const [path, html] of pages) {
   ids.set(path, anchors)
   const title = markup.match(/<title>(.*?)<\/title>/is)?.[1].trim()
   let description, url, hidden
-  check(/<meta name="color-scheme" content="dark">/.test(html), 'Missing dark-only scheme ' + path)
+  if (path !== panel) {
+    check(/<meta name="color-scheme" content="dark">/.test(html), 'Missing dark-only scheme ' + path)
+    check(title, 'Missing title ' + path)
+    if (!markup.includes('http-equiv="refresh"'))
+      check(markup.includes('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"'), 'Missing Apple icon ' + path)
+  }
   check(!/reading-theme|class="theme"|data-theme=/.test(html), 'Obsolete theme markup ' + path)
-  check(title, 'Missing title ' + path)
   for (const [tag, name] of markup.matchAll(/<([a-z][\w:-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
     const a = {}
     for (const [, key, , value] of tag.matchAll(/\s([\w:-]+)\s*=\s*(["'])(.*?)\2/gs))
@@ -63,23 +72,59 @@ for (const [path, html] of pages) {
       check(target, 'Malformed redirect ' + path)
       if (target) redirects.set(path, target)
     }
-    for (const value of [a.href, a.src, a.action, a.poster, a['data-original']])
+    for (const value of [a.href, a.src, a.action, a.poster, a['data-original'], a['data-panel-url'], a['data-player']])
       if (value != null) refs.push([path, value])
     // Commas inside Cloudinary transformation URLs are part of the URL.
     const candidate = /(?:^|,)\s*([^\s,]\S*?)(?:\s+[\d.]+[wx]\s*(?=,|$)|(?=,\s|$))/g
     for (const [, value] of (a.srcset || '').trim().matchAll(candidate)) refs.push([path, value])
   }
-  if (redirects.has(path) || path === '/wedding/') continue
+  if (redirects.has(path) || path === '/wedding/' || path === panel) continue
   check(description, 'Missing description ' + path)
   if (description?.length > 200 || title?.length > 85) warnings.add('Long metadata ' + path)
   if (!seo && !url) continue
   const alternate = path === '/hybrid/' || path === '/live/'
-  if (alternate || path === '/404.html') check(hidden, 'Expected noindex ' + path)
+  const unlisted = path === '/contact/message-sent/' || path === '/CHANGELOG/'
+  if (alternate || unlisted || path === '/404.html') check(hidden, 'Expected noindex ' + path)
   if (path === '/404.html') continue
   check(url === origin + (alternate ? '/' : path), 'Wrong canonical ' + path)
-  if (!alternate) {
+  if (!alternate && !unlisted) {
     check(!hidden, 'Unexpected noindex ' + path)
     canonical.add(origin + path)
+  }
+}
+
+const homeTitle = 'Katâlepsāra'
+for (const path of ['/', '/hybrid/', '/live/']) {
+  const html = pages.get(path) || ''
+  check(html.includes('<meta name="apple-mobile-web-app-title" content="' + homeTitle + '">') &&
+    html.includes('<meta name="twitter:title" content="' + homeTitle + '">') &&
+    html.includes('<title>' + homeTitle + '</title>') &&
+    html.includes('<meta property="og:title" content="' + homeTitle + '">') &&
+    html.includes('<meta property="og:image" content="' + origin + '/assets/img/blog-image.png">'),
+    'Unexpected homepage preview ' + path)
+}
+const touchIcon = files.has('/apple-touch-icon.png') ? readFileSync(root + '/apple-touch-icon.png') : Buffer.alloc(0)
+check(touchIcon.toString('hex', 0, 8) === '89504e470d0a1a0a' &&
+  touchIcon.readUInt32BE(16) === 180 && touchIcon.readUInt32BE(20) === 180, 'Invalid Apple touch icon')
+
+const dashboard = pages.get('/PhD_Dashboard/') || ''
+const map = pages.get('/map/') || ''
+check(map.includes('href="/PhD_Dashboard/"'), 'Compass must open the local dashboard')
+check(map.includes('href="' + origin + '/cv/cv-mfm.pdf"'), 'Compass must link to the independently published CV')
+check(![...files].some((path) => path.startsWith('/cv/')), 'The CV project owns the /cv/ prefix')
+check(redirects.get('/Chemosciences/') === '/PhD_Dashboard/#chemosciences', 'Missing dashboard shortcut')
+check(dashboard.includes('data-panel-url="' + panel + '"') && pages.get(panel)?.includes('id="chemo-dashboard"'),
+  'Missing Chemosciences panel')
+check(![dashboard, pages.get(panel)].some((html) => /\{[{%]/.test(html)), 'Unrendered dashboard template')
+const snapshots = '/assets/data/chemosciences/'
+if (files.has(snapshots + 'index.json')) {
+  const { runs } = JSON.parse(read(snapshots + 'index.json'))
+  check(runs.length > 0, 'Empty dashboard fallback index')
+  for (const run of runs) {
+    const path = snapshots + run.path
+    const records = files.has(path) && JSON.parse(read(path)).records
+    check(Array.isArray(records) && records.length === run.candidates &&
+      records.filter((r) => r.reading_list).length === run.count, 'Incomplete snapshot ' + path)
   }
 }
 
@@ -96,17 +141,16 @@ for (const [path, value] of refs) {
   const label = path + ' → ' + value
   try {
     const url = new URL(value, origin + path)
-    if (url.hostname === 'mmccoy-01.github.io' && url.pathname.startsWith('/cv/'))
-      warnings.add('Check the legacy CV host before cutover')
-    if (url.origin !== origin) continue
+    if (url.origin !== origin || value === origin + '/cv/cv-mfm.pdf') continue
     const target = decodeURIComponent(url.pathname)
-    if (/^\/(?:PhD_Dashboard|cv)\//.test(target) && !files.has(target) && !pages.has(target)) {
-      warnings.add('Verify separately hosted route ' + target)
-      continue
-    }
     check(value && (files.has(target) || pages.has(target)), 'Broken reference ' + label)
     if (redirects.get(path) === value) check(!redirects.has(target), 'Redirect chain ' + label)
     const fragment = decodeURIComponent(url.hash.slice(1))
+    // The tab controller handles these hashes without scrolling the page.
+    if (target === '/PhD_Dashboard/' && ['phd', 'chemosciences'].includes(fragment)) {
+      check(ids.get(target)?.has(fragment + '-research-tab'), 'Missing research tab ' + label)
+      continue
+    }
     if (fragment && ids.has(target)) check(ids.get(target).has(fragment), 'Missing fragment ' + label)
   } catch {
     failures.add('Invalid URL ' + label)

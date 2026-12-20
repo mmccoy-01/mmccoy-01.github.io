@@ -121,6 +121,16 @@ function mountPage(signal) {
     if (image.complete && !image.naturalWidth) fallback()
   }
 
+  // The book title and author remain in the adjacent cells if a remote cover disappears.
+  for (const image of document.querySelectorAll('.prose td img[alt^="Cover of "]')) {
+    const placeholder = () => {
+      image.alt = ''
+      image.src = '/lotus.svg'
+    }
+    if (image.complete && !image.naturalWidth) placeholder()
+    else image.addEventListener('error', placeholder, { once: true })
+  }
+
   const comments = document.querySelector('.giscus')
   if (comments) {
     const showComments = () => {
@@ -163,6 +173,13 @@ function mountPage(signal) {
     }
   }
 
+  if (document.querySelector('.research-dashboard-tabs')) {
+    import('../content/dashboard/dashboard-tabs.js').then(({ mountDashboard }) => {
+      if (!signal.aborted) mountDashboard(signal)
+    }).catch(() => {
+      if (!signal.aborted) document.querySelector('#status').textContent = 'Dashboard unavailable. Reload to try again.'
+    })
+  }
   const art = document.querySelector('.jacket-art')
   if (art) import('./jacket.js').then(({ bindCover }) => {
     if (!signal.aborted) bindCover(art, signal)

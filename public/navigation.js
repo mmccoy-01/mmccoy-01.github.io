@@ -6,7 +6,7 @@ export function readingNavigation(sound, mount) {
   let subscription
   let home
   let enhanced = false
-  const metadata = 'meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"], meta[name="twitter:card"]'
+  const metadata = 'meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"]'
   const snapshot = (doc) => ({
     body: doc.body,
     title: doc.title,

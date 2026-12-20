@@ -1,7 +1,7 @@
-import { mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { build } from 'esbuild'
-import { authors, posts } from './content.mjs'
+import { authors, posts, themeHistory } from './content.mjs'
 import {
   contact,
   page,
@@ -37,21 +37,30 @@ const sitemap = []
 function metadata(path, html) {
   const comparison = path === '/hybrid/' || path === '/live/'
   const missing = path === '/404.html'
+  const noindex = comparison || missing || path === '/contact/message-sent/' || path === '/CHANGELOG/'
   const url = origin + (comparison ? '/' : path)
-  if (!comparison && !missing) sitemap.push(url)
+  if (!noindex) sitemap.push(url)
   const title = html.match(/<title>(.*?)<\/title>/s)[1]
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1]
   const post = posts.find((item) => item.url === path)
-  const picture = post?.image || (path.startsWith('/book/') ? '/clothbound.webp' : '/courtyard.webp')
+  const picture = post?.image || (path.startsWith('/book/') ? '/clothbound.webp' : '/assets/img/blog-image.png')
   const tags = [
-    comparison || missing ? '<meta name="robots" content="noindex,follow">' : '',
+    noindex ? '<meta name="robots" content="noindex,follow">' : '',
     missing ? '' : '<link rel="canonical" href="' + url + '">',
     '<meta property="og:title" content="' + title + '">',
-    '<meta property="og:description" content="' + description + '">',
+    path === '/' || comparison ? '' : '<meta property="og:description" content="' + description + '">',
     '<meta property="og:type" content="' + (post ? 'article' : 'website') + '">',
     '<meta property="og:url" content="' + url + '">',
     '<meta property="og:image" content="' + escape(new URL(picture, origin).href) + '">',
+    ...(picture === '/assets/img/blog-image.png' ? [
+      '<meta property="og:image:type" content="image/png">',
+      '<meta property="og:image:width" content="768">',
+      '<meta property="og:image:height" content="512">',
+      '<meta property="og:image:alt" content="Pink lotus flower">',
+    ] : []),
     '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="' + title + '">',
+    '<meta name="twitter:image" content="' + escape(new URL(picture, origin).href) + '">',
   ]
   return html.replace('</head>', () => tags.filter(Boolean).join('\n') + '\n</head>')
 }
@@ -75,7 +84,7 @@ for (const font of [
   cpSync('node_modules/' + font + '/LICENSE', root + '/licenses/' + font.split('/').at(-1) + '.txt')
 }
 await build({
-  entryPoints: { style: 'screen.css', live: 'scene/live.js' },
+  entryPoints: { style: 'screen.css', live: 'scene/live.js', dashboard: 'content/dashboard/dashboard.css' },
   outdir: root,
   format: 'esm',
   bundle: true,
@@ -109,6 +118,20 @@ for (const [key, author] of Object.entries(authors))
   write('/authors/' + author.slug + '/', profile(key))
 write('/about/', about)
 write('/contact/', contact)
+write('/CHANGELOG/', page(
+  'Theme changelog', '', '<article class="reader prose">' + themeHistory + '</article>',
+  'Archived release notes for the previous Katâlepsāra theme.',
+))
+write(
+  '/contact/message-sent/',
+  page('Message sent', 'Contact', '<article class="reader"><h1>Message sent</h1><p>Thank you for getting in touch.</p><a class="secondary" href="/">Return home</a></article>'),
+)
+const dashboard = (file) => readFileSync('content/dashboard/' + file, 'utf8')
+write('/PhD_Dashboard/', page(
+  'PhD dashboard', 'PhD dashboard', dashboard('dashboard.html'),
+  'Explore the weekly PhD literature digest and Chemosciences Observatory, including past editions and interactive connection maps.',
+))
+write('/PhD_Dashboard/chemosciences-panel.html', dashboard('chemosciences-panel.html'))
 mkdirSync(root + '/wedding', { recursive: true })
 cpSync('content/invitation.html', root + '/wedding/index.html')
 write('/map/', map)
@@ -148,7 +171,18 @@ const aliases = {
   '/timeline/': '/archive/?view=timeline',
   '/staff/': '/authors/',
   '/staff.html': '/authors/',
-  '/Chemosciences/': 'https://katalepsara.com/PhD_Dashboard/#chemosciences',
+  '/Chemosciences/': '/PhD_Dashboard/#chemosciences',
+  '/tags/': '/archive/',
+  ...Object.fromEntries(
+    ['blog', 'consciousness', 'life', 'philosophy', 'tips', 'tutorial', 'work']
+      .map((slug) => ['/category/' + slug + '/', '/archive/']),
+  ),
+  ...Object.fromEntries(
+    JSON.parse(readFileSync('content/assets/data/chemosciences/index.json', 'utf8')).runs.map(({ id }) => [
+      '/assets/data/chemosciences/' + id + '/digest/',
+      '/PhD_Dashboard/?week=' + id + '#chemosciences',
+    ]),
+  ),
   ...Object.fromEntries(
     Object.values(authors).map((a) => ['/authors/' + a.slug + '.html', '/authors/' + a.slug + '/']),
   ),
