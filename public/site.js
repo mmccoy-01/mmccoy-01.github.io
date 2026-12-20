@@ -1,12 +1,11 @@
 import { connectCompass, readingTools } from './reading.js'
 import { soundtrack } from './soundtrack.js'
 import { readingNavigation } from './navigation.js'
-import { bindCover } from './jacket.js'
-import { bookTools } from './book.js'
-import { sortTables } from './assets/readings.js'
+import { courtyard } from './courtyard.js'
 
 readingNavigation(soundtrack(), mountPage)
 function mountPage(signal) {
+  let setActive
   const header = document.querySelector('header')
   try {
     const homes = ['/live/', '/hybrid/']
@@ -76,142 +75,53 @@ function mountPage(signal) {
     form.onsubmit = (event) => event.preventDefault()
     form.onreset = () => requestAnimationFrame(filter)
     filter()
-    fetch('/search.json')
-      .then((response) => response.json())
-      .then((index) => {
-        for (const entry of index) search.set(entry.url, normalize(entry.body))
-        filter()
-      })
-      .catch(() => {
-        query.placeholder = 'Search titles'
-      })
+    let loading
+    function loadIndex() {
+      if (loading) return
+      loading = fetch('/search.json', { signal })
+        .then((response) => response.json())
+        .then((index) => {
+          for (const entry of index) search.set(entry.url, normalize(entry.body))
+          filter()
+        })
+        .catch(() => {
+          loading = null
+          query.placeholder = 'Search titles'
+        })
+    }
+    query.addEventListener('focus', loadIndex)
+    query.addEventListener('input', loadIndex)
+    if (query.value.trim()) loadIndex()
   }
 
   const hero = document.querySelector('.hero')
   if (hero) {
     function alignHeader() {
+      if (!header.isConnected) return
       header.classList.toggle('solid', window.scrollY > 32)
     }
     window.addEventListener('scroll', alignHeader, { passive: true, signal })
     alignHeader()
-    const motion = hero.querySelector('.motion')
-    const canvas = hero.querySelector('canvas')
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-    const live = hero.dataset.scene === 'live'
-    let scene, shallows, loadingWater
-    const foreground = document.querySelector('.shallows canvas')
-    const approach = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting || paused || loadingWater) return
-      loadingWater = true
-      approach.disconnect()
-      try {
-        const { mount } = await import('/light.js')
-        shallows = await mount(foreground, true)
-        if (!paused) shallows.resume()
-      } catch {
-        // Leave the full-resolution water photograph in place without WebGL.
-      } finally {
-        loadingWater = false
-      }
-    })
-    let paused = reduce.matches || Boolean(navigator.connection?.saveData)
-    async function setPaused(value) {
-      paused = value
-      motion.disabled = true
-      try {
-        if (paused) {
-          scene?.pause()
-          shallows?.pause()
-          approach.disconnect()
-        } else {
-          if (!scene) {
-            const module = await import(live ? '/live.js' : '/light.js')
-            scene = await module.mount(canvas, false, hero.dataset.scene === 'hybrid')
-            canvas.classList.add('ready')
-          }
-          if (paused) scene.pause()
-          else {
-            scene.resume()
-            if (shallows) shallows.resume()
-            else if (foreground) approach.observe(foreground)
-          }
-        }
-        motion.classList.toggle('paused', paused)
-        motion.setAttribute('aria-label', paused ? 'Play motion' : 'Pause motion')
-        motion.title = motion.getAttribute('aria-label')
-        motion.hidden = false
-      } catch (error) {
-        console.warn('Courtyard still active', error)
-        motion.hidden = true
-        canvas.classList.remove('ready')
-        if (live) {
-          const message = document.createElement('span')
-          message.textContent = '3D unavailable · Still view'
-          message.className = 'fallback'
-          hero.querySelector('.controls').append(message)
-        }
-      } finally {
-        motion.disabled = false
-      }
+    const onAttach = courtyard(hero, signal)
+    setActive = (value) => {
+      onAttach(value)
+      if (value) alignHeader()
     }
-    motion.onclick = () => setPaused(!paused)
-    reduce.addEventListener('change', (event) => setPaused(event.matches))
-    canvas.addEventListener('webglcontextlost', () => {
-      canvas.classList.remove('ready')
-      setPaused(true)
-    })
-    canvas.addEventListener('webglcontextrestored', () => canvas.classList.add('ready'))
-    setPaused(paused)
   }
 
   for (const image of document.querySelectorAll('img[data-original]')) {
     function fallback() {
-      if (image.src !== image.dataset.original) image.src = image.dataset.original
-      else image.hidden = true
+      const original = new URL(image.dataset.original, document.baseURI).href
+      if (image.src !== original || image.hasAttribute('srcset')) {
+        image.removeAttribute('srcset')
+        image.src = original
+      } else image.hidden = true
     }
     image.addEventListener('error', fallback)
     if (image.complete && !image.naturalWidth) fallback()
   }
 
-  const pageTheme = document.documentElement
-  const controls = document.querySelectorAll('.theme')
   const comments = document.querySelector('.giscus')
-  function giscusTheme() {
-    return pageTheme.dataset.theme === 'light' ? 'light' : 'dark_dimmed'
-  }
-  function updateControls() {
-    for (const button of controls) {
-      button.hidden = false
-      button.textContent = pageTheme.dataset.theme === 'light' ? 'Dark mode' : 'Light mode'
-    }
-    comments
-      ?.querySelector('iframe')
-      ?.contentWindow.postMessage(
-        { giscus: { setConfig: { theme: giscusTheme() } } },
-        'https://giscus.app',
-      )
-  }
-  for (const button of controls) {
-    button.onclick = () => {
-      pageTheme.dataset.theme = pageTheme.dataset.theme === 'light' ? 'dark' : 'light'
-      try {
-        localStorage.setItem('reading-theme', pageTheme.dataset.theme)
-      } catch {}
-      updateControls()
-    }
-  }
-  window.addEventListener(
-    'pageshow',
-    () => {
-      try {
-        pageTheme.dataset.theme =
-          localStorage.getItem('reading-theme') === 'light' ? 'light' : 'dark'
-      } catch {}
-      updateControls()
-    },
-    { signal },
-  )
-  updateControls()
   if (comments) {
     const showComments = () => {
       if (signal.aborted) return
@@ -230,7 +140,7 @@ function mountPage(signal) {
         inputPosition: 'top',
         emitMetadata: '0',
         lang: 'en',
-        theme: giscusTheme(),
+        theme: 'dark_dimmed',
       })
       client.onerror = () => {
         comments.textContent = 'Comments could not load. You can open the discussion on GitHub.'
@@ -254,7 +164,18 @@ function mountPage(signal) {
   }
 
   const art = document.querySelector('.jacket-art')
-  if (art) bindCover(art, signal)
-  if (document.body.dataset.section === 'Book') bookTools(signal)
-  if (comments) sortTables()
+  if (art) import('./jacket.js').then(({ bindCover }) => {
+    if (!signal.aborted) bindCover(art, signal)
+  })
+  if (document.body.dataset.section === 'Book') {
+    import('./book.js').then(({ bookTools }) => {
+      if (!signal.aborted) bookTools(signal)
+    })
+  }
+  if (comments && document.querySelector('details .table-scroll')) {
+    import('../content/assets/readings.js').then(({ sortTables }) => {
+      if (!signal.aborted) sortTables()
+    })
+  }
+  return setActive
 }

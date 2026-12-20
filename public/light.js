@@ -1,5 +1,5 @@
 import { reflectionGLSL } from './reflection.js'
-import { frameSize } from './viewport.js'
+import { frameBudget, frameSize } from './viewport.js'
 import { rockDove } from './dove.js'
 import { petalsGLSL, shallowsVertex, shallowsFragment } from './petals.js'
 import { canopy, foliageVertex } from './foliage.js'
@@ -387,34 +387,80 @@ function shader(gl, type, source) {
   const stage = gl.createShader(type)
   gl.shaderSource(stage, source)
   gl.compileShader(stage)
-  if (!gl.getShaderParameter(stage, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(stage))
   return stage
 }
 
+// Querying shader status immediately can block scrolling for the entire
+// compile. Submit both stages and the link first, then poll once per frame.
+async function linkProgram(gl, vertex, fragment) {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
+  const program = gl.createProgram()
+  const stages = [
+    shader(gl, gl.VERTEX_SHADER, vertex),
+    shader(gl, gl.FRAGMENT_SHADER, fragment),
+  ]
+  for (const stage of stages) gl.attachShader(program, stage)
+  gl.linkProgram(program)
+  try {
+    if (parallel) {
+      while (gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false) {
+        if (gl.isContextLost()) throw Error('Context lost during courtyard setup')
+        await new Promise(requestAnimationFrame)
+      }
+    }
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const logs = [gl.getProgramInfoLog(program), ...stages.map((s) => gl.getShaderInfoLog(s))]
+      throw Error(logs.filter(Boolean).join('\n') || 'Courtyard shader link failed')
+    }
+    return program
+  } catch (error) {
+    gl.deleteProgram(program)
+    throw error
+  } finally {
+    for (const stage of stages) gl.deleteShader(stage)
+  }
+}
+
+async function decodePlate(photo) {
+  try {
+    await photo.decode()
+  } catch (error) {
+    // An orientation change can replace the picture source during decode.
+    if (!photo.complete) await photo.decode()
+    else if (!photo.naturalWidth) throw error
+  }
+}
+
 export async function mount(canvas, near = false, hybrid = false) {
-  const photo = canvas.parentElement.querySelector('img')
-  const wool = new Image()
-  const atlas = new Image()
-  if (!near) atlas.src = hybrid ? '/columba.webp' : '/doves.webp'
-  if (!near) wool.src = '/standard.webp'
-  await Promise.all([photo.decode(), near ? null : Promise.all([wool.decode(), atlas.decode()])])
+  const host = canvas.parentElement
+  const photo = host.querySelector('img')
+  if (!near) {
+    // Present the still and text before a cold GPU context can delay paint.
+    await decodePlate(photo)
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  }
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: false,
     antialias: false,
+    depth: false,
   })
   if (!gl) throw new Error('Pool lighting requires WebGL 2')
-  const program = gl.createProgram()
-  gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, near ? shallowsVertex : foliageVertex))
-  gl.attachShader(
-    program,
-    shader(gl, gl.FRAGMENT_SHADER, near ? common + shallowsFragment : fragment(hybrid)),
-  )
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(program))
+  const wool = new Image()
+  const atlas = new Image()
+  if (!near) {
+    wool.src = '/standard.webp'
+    const compact = matchMedia('(max-width: 600px) and (pointer: coarse)').matches
+    atlas.src = hybrid ? (compact ? '/columba-small.webp' : '/columba.webp') : '/doves.webp'
+  }
+  const poses = near ? null : atlas.decode().then(() => atlas, () => null)
+  const [program] = await Promise.all([
+    linkProgram(gl, near ? shallowsVertex : foliageVertex, near ? common + shallowsFragment : fragment(hybrid)),
+    near ? decodePlate(photo) : null,
+    near ? null : wool.decode(),
+  ])
   gl.useProgram(program)
-  const dove = near ? null : rockDove(canvas.parentElement, atlas, hybrid)
+  let dove
   const trees = near ? null : canopy(gl, program)
   const location = (name) => gl.getUniformLocation(program, name)
   function bind(unit, name, filter) {
@@ -448,11 +494,6 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, poolOptics())
     gl.generateMipmap(gl.TEXTURE_2D)
-    // One low-resolution copy of the decoded atlas. Never upload a live
-    // canvas per frame. The water only needs 32 texels across each pose.
-    const sheet = document.createElement('canvas')
-    sheet.width = sheet.height = 9 * 32
-    sheet.getContext('2d').drawImage(atlas, 0, 0, sheet.width, sheet.height)
     bind(9, 'arcade', gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
@@ -460,11 +501,8 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     bind(5, 'plumage', gl.LINEAR)
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet)
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     for (const [index, name] of ['stone', 'landscape', 'beds'].entries()) {
       bind(index + 2, name, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
@@ -474,12 +512,37 @@ export async function mount(canvas, near = false, hybrid = false) {
   const bird = location('bird[0]')
   const impacts = location('impacts[0]')
   const time = location('clock')
-  let crop, camera, playing, request, source, insects
-  let elapsed = 0
-  let previous = 0
-  let visible = !near
+  let crop, camera, source, insects
+  let elapsed = 0, previous = 0, request = 0
+  let visible = !near, playing = false, disposed = false, fitPending = false
+  const view = window.visualViewport
+  const adaptive = hybrid && !near ? frameBudget(matchMedia('(any-pointer: coarse)').matches) : null
+
+  // A missing pose sheet should never disable the water. Install it on
+  // the next visible frame with the correct camera and reflection.
+  let birdSheet, sprite
+  poses?.then((image) => {
+    if (!disposed) birdSheet = image
+  })
+  function addDove(image) {
+    dove = rockDove(host, image, hybrid)
+    sprite = host.querySelector('.dove')
+    dove.fit(camera[0] < 1, crop)
+    if (!hybrid) return
+    // Only the bird's reflection needs a WebGL texture.
+    const sheet = document.createElement('canvas')
+    sheet.width = sheet.height = 9 * 32
+    sheet.getContext('2d').drawImage(image, 0, 0, sheet.width, sheet.height)
+    gl.activeTexture(gl.TEXTURE5)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.activeTexture(gl.TEXTURE1)
+  }
 
   const waves = reservoir(canvas, (x, y) => {
+    if (!crop) return
     const px = x * crop[0] + crop[2]
     const py = y * crop[1] + crop[3]
     const [aspect, horizon, focal, rim] = camera
@@ -494,20 +557,18 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.clear(gl.COLOR_BUFFER_BIT)
     if (near) gl.drawArrays(gl.TRIANGLES, 0, 3)
     else {
-      dove.draw(elapsed)
-      if (dove.reflection) gl.uniform4fv(bird, dove.reflection)
+      if (birdSheet) {
+        addDove(birdSheet)
+        birdSheet = null
+      }
+      dove?.draw(elapsed)
+      if (dove?.reflection) gl.uniform4fv(bird, dove.reflection)
       trees.draw()
       insects?.(elapsed, camera, crop)
     }
   }
 
-  let requested = '',
-    loaded = '',
-    frameRequest = 0
-  const view = window.visualViewport
-  let budget = near ? 1250000 : 2100000
-  let samples = 0,
-    cost = 0
+  let requested = '', loaded = ''
 
   // Download the close-up render only when it has visible detail to add.
   // Keep the previous texture until its replacement has decoded.
@@ -529,10 +590,10 @@ export async function mount(canvas, near = false, hybrid = false) {
     try {
       await image.decode()
     } catch {
-      if (requested === url && close) return setStone(tall, 1)
+      if (!disposed && requested === url && close) return setStone(tall, 1)
       return
     }
-    if (requested !== url) return
+    if (disposed || requested !== url) return
     gl.activeTexture(gl.TEXTURE2)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
@@ -541,7 +602,6 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.activeTexture(gl.TEXTURE1)
     loaded = url
     gl.uniform1i(location('built'), 1)
-    render()
   }
 
   const layerPaths = new Map()
@@ -558,7 +618,7 @@ export async function mount(canvas, near = false, hybrid = false) {
     } catch {
       return
     }
-    if (layerPaths.get(unit) !== path) return
+    if (disposed || layerPaths.get(unit) !== path) return
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, layer)
@@ -566,16 +626,22 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.activeTexture(gl.TEXTURE1)
     gl.uniform1i(location(flag), 1)
-    if (crop) render()
   }
+
+  let lastWidth, lastHeight, lastZoom
   function resize() {
-    frameRequest = 0
-    const host = canvas.parentElement
+    fitPending = false
     const width = host.clientWidth
     const height = host.clientHeight
     if (!width || !height || !photo.naturalWidth) return
     const zoom = Math.max(1, view?.scale || 1)
+    const budget = near ? 1250000 : adaptive?.pixels ?? 2100000
     const { pixelsX, pixelsY } = frameSize(width, height, devicePixelRatio, zoom, budget)
+    if (width === lastWidth && height === lastHeight && zoom === lastZoom &&
+      canvas.width === pixelsX && canvas.height === pixelsY && source === photo.currentSrc) return
+    lastWidth = width
+    lastHeight = height
+    lastZoom = zoom
     if (canvas.width !== pixelsX) canvas.width = pixelsX
     if (canvas.height !== pixelsY) canvas.height = pixelsY
     gl.viewport(0, 0, pixelsX, pixelsY)
@@ -608,67 +674,77 @@ export async function mount(canvas, near = false, hybrid = false) {
     plant(tall, 3, 'grove', 'planted')
     plant(tall, 4, 'basin', 'blooming')
     plant(tall, 9, 'mirror', 'mirrored')
-    render()
+    return true
   }
 
+  // Image decoders only update textures. This clock composites their
+  // results together, at most once per frame and only on visible pages.
   function tick(now) {
-    request = requestAnimationFrame(tick)
-    if (now - previous < (near ? 48 : hybrid && !(view?.scale > 1.01) ? 15 : 31)) return
-    if (hybrid && previous && now - previous < 250 && !(view?.scale > 1.01)) {
-      cost += now - previous
-      if (++samples === 90) {
-        const prior = budget
-        if (cost / samples > 29) budget = Math.max(950000, budget * 0.77)
-        else if (cost / samples < 18) budget = Math.min(2100000, budget * 1.06)
-        if (prior !== budget) queueFit()
-        samples = cost = 0
-      }
+    request = 0
+    if (disposed || !visible || document.hidden || !canvas.isConnected) return
+    if (playing) request = requestAnimationFrame(tick)
+    const fitted = fitPending && resize()
+    if (!crop) return
+    const ms = now - previous
+    const zoomed = view?.scale > 1.01
+    if (!playing || ms < (near ? 48 : hybrid && !zoomed ? 15 : 31)) {
+      if (fitted) render()
+      return
     }
-    const dt = Math.min(0.075, (now - previous) / 1000)
+    if (!zoomed && adaptive?.sample(ms)) fitPending = true
+    const dt = Math.min(0.075, ms / 1000)
     elapsed += dt
     previous = now
     waves.advance(dt)
     cloth?.advance(dt)
     render()
   }
+
   function schedule() {
     cancelAnimationFrame(request)
+    request = 0
     waves.pause()
-    if (playing && visible && !document.hidden) {
+    if (disposed || !visible || document.hidden) return
+    if (playing) {
       previous = performance.now()
       waves.start()
-      request = requestAnimationFrame(tick)
     }
+    if (playing || fitPending) request = requestAnimationFrame(tick)
   }
+
   function queueFit() {
-    if (!frameRequest) frameRequest = requestAnimationFrame(resize)
+    fitPending = true
+    if (!request) schedule()
   }
-  new ResizeObserver(queueFit).observe(canvas.parentElement)
+
   // Avoid reallocating the drawing buffer on every step of a pinch.
   // Panning never changes the camera or the canvas bounds.
   let zoomTimer
-  view?.addEventListener('resize', () => {
+  function zoomChanged() {
     clearTimeout(zoomTimer)
     zoomTimer = setTimeout(queueFit, 160)
-  })
-  new IntersectionObserver(
+  }
+  const sizeWatch = new ResizeObserver(queueFit)
+  const inView = new IntersectionObserver(
     ([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio > 0
       schedule()
     },
     { threshold: 0.001 },
-  ).observe(near ? canvas.closest('#recent') : canvas.parentElement)
+  )
+  if (resize()) render()
+  sizeWatch.observe(host)
+  inView.observe(near ? canvas.closest('#recent') : host)
+  view?.addEventListener('resize', zoomChanged)
   document.addEventListener('visibilitychange', schedule)
-  photo.addEventListener('load', resize)
-  resize()
+  photo.addEventListener('load', queueFit)
   if (hybrid && !near) {
     plant(false, 6, 'marble', 'sculpted')
     const sheet = new Image()
     sheet.src = '/pollinators.webp'
     Promise.all([import('./pollinators.js'), sheet.decode()])
       .then(([module]) => {
-        insects = module.pollinators(gl, program, shader, sheet)
-        if (crop) render()
+        if (!disposed) insects = module.pollinators(gl, program, shader, sheet)
       })
       .catch((error) => console.warn('Garden insects unavailable', error))
   }
@@ -680,6 +756,20 @@ export async function mount(canvas, near = false, hybrid = false) {
     pause() {
       playing = false
       schedule()
+    },
+    dispose(lose = true) {
+      if (disposed) return
+      disposed = true
+      cancelAnimationFrame(request)
+      clearTimeout(zoomTimer)
+      inView.disconnect()
+      sizeWatch.disconnect()
+      view?.removeEventListener('resize', zoomChanged)
+      document.removeEventListener('visibilitychange', schedule)
+      photo.removeEventListener('load', queueFit)
+      waves.dispose()
+      sprite?.remove()
+      if (lose) gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
   }
 }

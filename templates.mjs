@@ -77,6 +77,19 @@ function directory() {
   <div class="extras">${extras.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}</div>`
 }
 export function page(title, active, body, description = 'Essays and notes by Michael McCoy.') {
+  const summaries = {
+    Writing: 'Browse Michael McCoy’s essays by year, search the archive or explore the writing timeline.',
+    Authors: 'Meet the contributors to Katâlepsāra and browse the essays by each author.',
+    About: 'About Michael McCoy, the researcher and philosopher behind Katâlepsāra.',
+    Contact: 'Send Michael McCoy a message about Katâlepsāra, the book or an essay.',
+    Compass: 'Find the writing archive, the book, current projects and other destinations on Katâlepsāra.',
+  }
+  if (description === 'Essays and notes by Michael McCoy.') {
+    description = active === 'Authors' && title !== 'Authors'
+      ? 'Read essays by ' + title + ' and explore their profile on Katâlepsāra.'
+      : summaries[active] || description
+  }
+  if (description.length > 165) description = description.slice(0, 163).replace(/\s+\S*$/, '') + '…'
   const home = active === 'Home'
   return `<!doctype html>
 <html lang="en"><head>
@@ -86,7 +99,7 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 <meta name="theme-color" content="#101e19">
 <link rel="icon" href="/lotus.svg">
 <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="${site}">
-<script>try { if(localStorage.getItem('reading-theme')==='light')document.documentElement.dataset.theme='light' } catch {}</script>
+<meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="/style.css"><script src="/site.js" type="module"></script>
 </head>
 <body class="${home ? 'home' : ''}" data-section="${active}">
@@ -104,13 +117,14 @@ export function page(title, active, body, description = 'Essays and notes by Mic
 </div></header>
 <main id="main">${body}</main>
 <footer><div class="foot">${brand}<div><a href="/contact/">Contact</a><a href="/feed.xml">RSS</a><a href="${support}">Support</a></div>
-<small>© Michael McCoy</small>${themeControl}</div></footer>
+<small>© Michael McCoy</small></div></footer>
 ${
   active === 'Compass'
     ? ''
     : `<dialog aria-labelledby="map-title">
 <button class="close" aria-label="Close compass">${svg('<path d="m6 6 12 12M6 18 18 6"/>')}</button>
-<h2 id="map-title">Compass</h2>${directory()}</dialog>`
+<h2 id="map-title">Compass</h2>${directory()}
+${home ? '<button class="motion" type="button" hidden>Pause motion</button>' : ''}</dialog>`
 }
 </body></html>`
 }
@@ -131,7 +145,11 @@ function cover(post, small = false) {
     '" data-original="' +
     url +
     '" ' +
-    (small ? 'loading="lazy" width="104" height="72"' : 'class="front" fetchpriority="high"') +
+    (small ? 'loading="lazy" width="104" height="72"' : 'class="front" fetchpriority="high"' + (optimized !== url
+      ? ' srcset="' + [640, 960, 1440].map((w) =>
+          optimized.replace('w_1440,', 'w_' + w + ',') + ' ' + w + 'w'
+        ).join(', ') + '" sizes="(max-width: 810px) 88vw, 713px"'
+      : '')) +
     '>'
   return small
     ? image
@@ -141,8 +159,6 @@ function cover(post, small = false) {
         image +
         '</a>'
 }
-
-const themeControl = '<button type="button" class="theme" hidden>Light mode</button>'
 
 function entry(post) {
   return `<li data-year="${post.date.slice(0, 4)}"><a href="${post.url}">${cover(post, true)}<time datetime="${post.date}">${date(post.date)}</time>
@@ -165,18 +181,12 @@ export function home(live, hybrid = false) {
       <h1>${title}</h1>
       <p>${escape(feature.excerpt)}</p>
       <div class="actions"><a href="${feature.url}" class="primary">Read the essay ${arrow}</a>
-      <a href="/archive/" class="secondary">Browse all writing</a></div>
-    </div>
-    <div class="base">
-      <a href="#recent">${arrow} Recent writing</a>
-      <div class="controls">
-        <button class="motion" hidden aria-label="Pause motion">${svg('<path d="M9 6v12m6-12v12"/>')}${svg('<path d="m8 5 11 7-11 7z"/>')}</button>
       </div>
     </div>
   </section>
   <section id="recent" aria-labelledby="recent-title">
     <div class="shallows" aria-hidden="true">
-      <img src="/shallows.webp" alt="" fetchpriority="low" loading="lazy">
+      <img src="/shallows.webp" srcset="/shallows-small.webp 1080w, /shallows.webp 1536w" sizes="(max-width: 600px) 350px, 100vw" alt="" fetchpriority="low" loading="lazy">
       <canvas></canvas>
     </div>
     <div class="wrap">
@@ -261,7 +271,7 @@ export function essay(post, index) {
     `<article class="reader essay"><div class="meta"><a href="/archive/">Writing</a> · ${date(post.date)} · ${post.minutes} min read</div>
     <h1>${escape(post.title)}</h1>
     ${post.subtitle ? `<p class="dek">${escape(post.subtitle)}</p>` : ''}
-    <div class="author"><a class="byline-link" href="${authorUrl(author)}">${escape(author.name)}</a> ${themeControl} <a href="#comments">Comments ↓</a></div>
+    <div class="author"><a class="byline-link" href="${authorUrl(author)}">${escape(author.name)}</a> <a href="#comments">Comments ↓</a></div>
     ${cover(post)}
     <div class="prose">${post.html}</div>
     <div class="essay-tools"><button hidden class="share" type="button">Copy link</button><a href="#main">Back to top ↑</a></div>

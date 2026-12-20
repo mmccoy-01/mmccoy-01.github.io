@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { posts, authors } from './content.mjs'
-import { archive, map, essay, profile, current, escape } from './templates.mjs'
+import { home, archive, map, essay, profile, current, escape } from './templates.mjs'
 
 test('eight distinct Compass headings and direct invitation', () => {
   assert.equal((map.match(/data-direction=/g) || []).length, 8)
@@ -31,4 +31,37 @@ test('Now has in-page navigation and loads music players on demand', () => {
   }
   assert.match(current, /data-player=/)
   assert.doesNotMatch(current, /<iframe/)
+})
+
+test('the featured essay is the only hero action and motion lives inside Compass', () => {
+  for (const html of [home(false), home(false, true), home(true)]) {
+    const hero = html.match(/<section class="hero"[^]*?<\/section>/)[0]
+    assert.equal((hero.match(/<a /g) || []).length, 1)
+    assert.match(hero, />Read the essay /)
+    assert.doesNotMatch(hero, /<button|href="#recent"|Browse all writing/)
+    assert.match(html, /<dialog[^]*?class="motion"[^]*?<\/dialog>/)
+    assert.match(html, /<section id="recent"/)
+    assert.match(html, /name="color-scheme" content="dark"/)
+    assert.doesNotMatch(html, /reading-theme|class="theme"|data-theme=/)
+  }
+})
+
+test('all chapters offer bounded inline images and preserve the originals', () => {
+  const chapters = JSON.parse(readFileSync('content/book/contents.json', 'utf8'))
+  const files = readdirSync('content/book/previews')
+  for (const { file } of chapters) {
+    const html = readFileSync('content/book/' + file, 'utf8')
+    for (const [, src, width, height] of html.matchAll(/<img src="\.\.\/images\/([^"]+)" width="(\d+)" height="(\d+)"/g)) {
+      const original = statSync('content/book/images/' + src)
+      assert.ok(width > 0 && height > 0 && width < 20000 && height < 20000, src)
+      if (original.size < 600000 && width * height < 1800000) continue
+      const stem = src.match(/(rId\d+)\./)[1]
+      const choices = files.filter((name) => name.startsWith(stem + '-'))
+      assert.ok(choices.length, src)
+      for (const name of choices) {
+        const bytes = statSync('content/book/previews/' + name).size
+        assert.ok(bytes > 0 && bytes < original.size, name)
+      }
+    }
+  }
 })

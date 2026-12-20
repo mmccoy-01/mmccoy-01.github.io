@@ -2,8 +2,10 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 
-const root = resolve('dist')
+const release = process.argv.includes('--release')
+const root = resolve(release ? 'release' : 'dist')
 const types = {
+  '.txt': 'text/plain; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -56,9 +58,9 @@ const server = createServer(async (request, response) => {
   } catch {
     response
       .writeHead(404, { 'Content-Type': types['.html'] })
-      .end(await readFile('dist/404.html').catch(() => 'Run npm run build first.'))
+      .end(await readFile(resolve(root, '404.html')).catch(() => 'Run npm run build first.'))
   }
 })
-server.listen(Number(process.env.PORT || 4193), '127.0.0.1', () =>
+server.listen(Number(process.env.PORT || (release ? 4194 : 4193)), '127.0.0.1', () =>
   console.log('Preview http://127.0.0.1:' + server.address().port),
 )

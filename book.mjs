@@ -1,4 +1,4 @@
-import { cpSync, readFileSync } from 'node:fs'
+import { cpSync, readdirSync, readFileSync } from 'node:fs'
 import { arrow, escape, page } from './templates.mjs'
 
 const read = (file) => readFileSync('content/book/' + file, 'utf8')
@@ -20,7 +20,7 @@ function introduction() {
     'Book',
     `<section class="jacket" id="katâlepsāra">
     <div class="jacket-art">
-      <img class="terrace" src="/clothbound.webp" alt="A book rests on a sunlit stone terrace beside an olive branch.">
+      <img class="terrace" fetchpriority="high" src="/clothbound.webp" alt="A book rests on a sunlit stone terrace beside an olive branch.">
       <div class="book-face" hidden>
         <img src="/katalepsara-cover.jpg" alt="Katâlepsāra. A pink lotus above a draped Ionic column on the gold-bordered cover.">
       </div>
@@ -91,11 +91,40 @@ function chapter(section, index, body) {
       <a class="secondary" href="${previous?.url ?? '/book/'}">← ${escape(previous?.title ?? 'Book cover')}</a>
     </aside>
   </article>`,
+    section.title + ' · ' + section.group + ' of Katâlepsāra. Read the ninth edition of Michael F. McCoy III’s philosophical treatise online.',
   )
 }
 
-export function buildBook(write) {
-  cpSync('content/book/images', 'dist/book/images', { recursive: true })
+// Match the reading column on both small screens and high-density displays.
+// Always keep the original behind the full-size link.
+function bookImages(root) {
+  cpSync('content/book/images', root + '/book/images', { recursive: true })
+  const previews = new Map()
+  for (const file of readdirSync('content/book/previews')) {
+    const match = file.match(/^(rId\d+)-(\d+)\.webp$/)
+    if (!match) continue
+    const [, key, width] = match
+    if (!previews.has(key)) previews.set(key, [])
+    previews.get(key).push({ url: '../previews/' + file, width: Number(width) })
+  }
+  cpSync('content/book/previews', root + '/book/previews', { recursive: true })
+  return (image, url) => {
+    const key = url.match(/\/(rId\d+)\./)?.[1]
+    const choices = previews.get(key)?.sort((a, b) => a.width - b.width)
+    if (choices) {
+      const srcset = choices.map((item) => item.url + ' ' + item.width + 'w').join(', ')
+      image = image.replace(
+        'src="' + url + '"',
+        'src="' + choices.at(-1).url + '" srcset="' + srcset +
+          '" sizes="auto, (max-width: 810px) 88vw, 713px" decoding="async" data-original="' + url + '"',
+      )
+    }
+    return '<a href="' + url + '" aria-label="Open full-size illustration">' + image + '</a>'
+  }
+}
+
+export function buildBook(write, root) {
+  const illustration = bookImages(root)
   const search = []
   let group
   sections.forEach((section, index) => {
@@ -104,11 +133,7 @@ export function buildBook(write) {
     section.group = group
     let number = 0
     const body = read(section.file)
-      .replace(
-        /<img src="([^"]+)"[^>]*>/g,
-        (image, url) =>
-          '<a href="' + url + '" aria-label="Open full-size illustration">' + image + '</a>',
-      )
+      .replace(/<img src="([^"]+)"[^>]*>/g, illustration)
       .replace(/<(p|h[23]|li|dt|dd)>(.*?)<\/\1>/gs, (block, tag, content) => {
         const text = content
           .replace(/<[^>]*>/g, '')

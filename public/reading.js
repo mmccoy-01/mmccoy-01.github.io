@@ -35,6 +35,8 @@ export function connectCompass(dialog) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     const bounds = opener.querySelector('svg').getBoundingClientRect()
+    // A tap in WebKit may leave the old focus outside the opener.
+    opener.focus({ preventScroll: true })
     dialog.showModal()
     const panel = dialog.getBoundingClientRect()
     dialog.style.transformOrigin =

@@ -15,7 +15,6 @@ function gardenSeed() {
 }
 
 export async function mount(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: 'low-power' })
   const scene = new THREE.Scene()
   const random = gardenSeed()
   const loader = new THREE.TextureLoader()
@@ -23,6 +22,7 @@ export async function mount(canvas) {
     loader.loadAsync('/marble.webp'),
     loader.loadAsync('/standard.webp'),
   ])
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: 'low-power' })
   wool.flipY = false
   wool.premultiplyAlpha = true
   const cloth = hangingCloth()
@@ -43,6 +43,12 @@ export async function mount(canvas) {
   frame.frustumCulled = false
   const still = new THREE.Camera()
   const uniforms = surface.uniforms
+  // Compile against the same targets used in drawViews and draw. Three
+  // checks parallel link completion before it issues the first frame.
+  renderer.setRenderTarget(view)
+  const courtyardReady = renderer.compileAsync(scene, camera)
+  renderer.setRenderTarget(null)
+  await Promise.all([courtyardReady, renderer.compileAsync(frame, still)])
   const waves = reservoir(canvas, (x, y) => {
     const horizon = 1 - uniforms.horizon.value
     if (y < horizon + 0.02) return
@@ -58,7 +64,8 @@ export async function mount(canvas) {
   uniforms.drape.value = cloth.shape
   uniforms.wool.value = wool
 
-  let width, height
+  let width, height, density
+  let disposed = false
   let lastScroll = -1
   let playing = false
   let visible = true
@@ -115,9 +122,13 @@ export async function mount(canvas) {
   }
 
   function resize() {
-    width = canvas.clientWidth || window.innerWidth
-    height = canvas.clientHeight || window.innerHeight
-    const scale = Math.min(devicePixelRatio, Math.sqrt(1720000 / (width * height)))
+    if (disposed || !canvas.clientWidth || !canvas.clientHeight) return
+    if (canvas.clientWidth === width && canvas.clientHeight === height && devicePixelRatio === density)
+      return
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    density = devicePixelRatio
+    const scale = Math.min(density, Math.sqrt(1720000 / (width * height)))
     const w = Math.round(width * scale)
     const h = Math.round(height * scale)
     renderer.setSize(w, h, false)
@@ -128,6 +139,7 @@ export async function mount(canvas) {
   }
 
   function update(time) {
+    if (disposed || !canvas.isConnected || !width) return
     request = requestAnimationFrame(update)
     if (time - previous < 1000 / 32) return
     const delta = Math.min(0.07, (time - previous) * 0.001)
@@ -141,7 +153,8 @@ export async function mount(canvas) {
   function schedule() {
     cancelAnimationFrame(request)
     waves.pause()
-    if (playing && visible && !document.hidden) {
+    if (!disposed && playing && visible && !document.hidden) {
+      previous = performance.now()
       waves.start()
       request = requestAnimationFrame(update)
     }
@@ -156,8 +169,6 @@ export async function mount(canvas) {
   resizeWatch.observe(canvas)
   inView.observe(canvas)
   document.addEventListener('visibilitychange', schedule)
-  playing = true
-  schedule()
   return {
     pause() {
       playing = false
@@ -167,7 +178,9 @@ export async function mount(canvas) {
       playing = true
       schedule()
     },
-    dispose() {
+    dispose(lose = true) {
+      if (disposed) return
+      disposed = true
       playing = false
       schedule()
       resizeWatch.disconnect()
@@ -186,6 +199,7 @@ export async function mount(canvas) {
       frame.geometry.dispose()
       surface.dispose()
       renderer.dispose()
+      if (lose) renderer.forceContextLoss()
     },
   }
 }

@@ -2,6 +2,14 @@
 
 Run with Node 24. Install dependencies with `npm ci`, build with `npm run build`, and preview locally with `npm start`. Open http://127.0.0.1:4193/ for the cinematic courtyard, http://127.0.0.1:4193/live/ for the real-time courtyard, or http://127.0.0.1:4193/hybrid/ for the Cycles and WebGL version. The server serves only the generated dist folder. Rebuild after edits.
 
+## Local release candidate
+
+For the proposed deployment, run `npm run release` and `npm run preview:release`. Open http://127.0.0.1:4194/ for the hybrid homepage. Only the generated release folder is a publication candidate. The commands do not publish. See [DEPLOYMENT.md](DEPLOYMENT.md) for validation, existing routes and rollback.
+
+All pages use a dark color scheme. The home motion control is in Compass. Reduced motion starts on the still and visitors can opt into animation. On browsers that report Data Saver the same starting behavior applies. The first mobile frame uses up to 1.45 million pixels on touch displays in the hybrid scene. Subsequent frames adjust within the budget in response to frame time. Recent writing keeps a still until it enters view. On narrow touch screens the dove uses a 144-pixel pose and the water foreground can use a smaller image.
+
+Illustrations in the reader use responsive WebP previews. Tapping an illustration still opens the source. After replacing book art, regenerate previews with `node render/illustrations.mjs` from the project root with FFmpeg and ffprobe installed. Keep only current sizes under content/book/previews. Commit these previews alongside their originals. The regular build only copies files.
+
 ## Writing
 
 Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front matter for title, date, and author. The author value is a key from content/authors.json. Add a profile there for each new contributor. The filename determines the URL. Setting draft to true excludes a post. Keep the input author-controlled because it supports HTML. The archive, full-text search, reading estimates, timeline, and feed are generated from the same posts. The featured post and the Ko-fi target are in templates.mjs. Edit content/now.json for the Now page.
@@ -40,6 +48,8 @@ ffmpeg -i BAKES/portrait.png -vf scale=2160:1692 -c:v libwebp -quality 96 public
 ffmpeg -i BAKES/mirror.png -c:v libwebp -quality 89 public/mirror.webp
 ffmpeg -i BAKES/mirror-tall.png -vf scale=840:-2 -c:v libwebp -quality 89 public/mirror-tall.webp
 ffmpeg -i BAKES/dove.png -c:v libwebp -quality 95 public/columba.webp
+ffmpeg -i public/columba.webp -vf scale=1296:1296:flags=lanczos -c:v libwebp -quality 94 -compression_level 5 public/columba-small.webp
+ffmpeg -i public/shallows.webp -vf scale=1080:720:flags=lanczos -c:v libwebp -quality 90 -compression_level 5 public/shallows-small.webp
 ```
 
 The main Blender jobs write editable .blend files on a full bake. The two mirror jobs reuse the portico source and output only a PNG. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs sound.test.mjs to check projection, motion, sound transitions and input.

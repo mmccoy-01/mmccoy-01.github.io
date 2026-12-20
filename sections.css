@@ -254,10 +254,6 @@ dialog h2,
   width: 17px;
 }
 .views button[aria-pressed='true'] {
-  background: var(--forest);
-  color: var(--paper);
-}
-:root:not([data-theme='light']) .views button[aria-pressed='true'] {
   background: #e5c48c;
   color: #11221b;
 }

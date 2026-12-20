@@ -120,6 +120,11 @@ body:has(.jacket) header {
   background: var(--paper);
   font-size: 14px;
 }
+.reading-bar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .reading-bar a:first-child {
   font: italic 600 24px var(--display);
   margin-right: auto;
@@ -134,8 +139,8 @@ body:has(.jacket) header {
   transform: scaleX(0);
 }
 .reading-bar button {
-  width: 39px;
-  height: 42px;
+  width: 42px;
+  height: 44px;
   font-weight: 600;
 }
 .reading-bar button:disabled {
@@ -155,6 +160,7 @@ body:has(.jacket) header {
   font-size: 15px;
 }
 .subcontents summary {
+  padding-block: 10px;
   cursor: pointer;
 }
 .subcontents a {
@@ -208,7 +214,7 @@ body:has(.jacket) header {
     font-size: 20px;
   }
   .reading-bar button {
-    width: 32px;
+    width: 36px;
   }
 }
 @media (max-width: 730px), (max-aspect-ratio: 9/10) {

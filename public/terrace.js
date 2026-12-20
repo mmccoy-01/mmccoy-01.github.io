@@ -211,7 +211,7 @@ export async function animateTerrace(stage, board, signal) {
   canvas.width = canvas.height = photo.naturalHeight
   canvas.className = 'breeze'
   canvas.setAttribute('aria-hidden', 'true')
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
   if (!gl) return
   const program = gl.createProgram()
   for (const [type, source] of [

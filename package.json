@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "check": "node --test && node validate.mjs",
+    "release": "node build.mjs --release && node --test && node validate.mjs --release",
+    "preview:release": "node serve.mjs --release"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",

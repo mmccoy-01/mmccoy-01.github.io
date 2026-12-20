@@ -9,8 +9,9 @@
   --paper: #f7f4eb;
   --forest: #101e19;
   --brass: #e9c58a;
-  --line: #cdc9b9;
-  --muted: #656958;
+  color-scheme: dark;
+  --line: #364640;
+  --muted: #b0bcb4;
   --gutter: clamp(28px, 6vw, 130px);
   --display: 'Cormorant Garamond Variable', Georgia, serif;
   --text: 'EB Garamond', Georgia, serif;
@@ -18,8 +19,8 @@
     16px/1.5 'DM Sans Variable',
     Arial,
     sans-serif;
-  background: var(--paper);
-  color: var(--forest);
+  background: #0e1715;
+  color: #f3ede0;
   scroll-padding-top: 90px;
 }
 * {
@@ -107,9 +108,6 @@ nav a,
 .actions,
 .primary,
 .secondary,
-.base,
-.controls,
-.base a,
 .audio,
 .label,
 .section-heading,
@@ -120,7 +118,6 @@ nav a,
 }
 .bar,
 .foot,
-.base,
 .section-heading {
   justify-content: space-between;
 }
@@ -168,8 +165,7 @@ nav a:hover,
 [aria-current],
 .foot div a:hover,
 .extras a:hover,
-.base a:hover,
-.controls button:hover {
+.motion:hover {
   color: var(--brass);
 }
 .home main {
@@ -243,8 +239,7 @@ nav a:hover,
 .intro {
   text-shadow: 0 2px 28px #0006;
 }
-.label,
-.base a {
+.label {
   gap: 16px;
   font-size: 12px;
   font-weight: 600;
@@ -339,28 +334,6 @@ h3 {
 .secondary:hover {
   color: #946221;
 }
-.hero .secondary:hover {
-  color: var(--brass);
-}
-.base {
-  position: absolute;
-  bottom: 32px;
-  left: var(--gutter);
-  right: var(--gutter);
-}
-.base a {
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  min-height: 44px;
-  gap: 13px;
-}
-.base a svg {
-  transform: rotate(90deg);
-  color: var(--brass);
-}
-.controls {
-  gap: 24px;
-}
 .bar nav {
   margin-left: auto;
 }
@@ -397,25 +370,20 @@ h3 {
     margin: 0 -10px 0 -6px;
   }
 }
-.motion,
 .close {
   border-radius: 50%;
   border: 1px solid #fffbdf85;
   height: 43px;
   width: 43px;
 }
-.fallback {
-  font-size: 12px;
-  display: inline-block;
-  max-width: 100px;
-}
-.motion svg {
-  width: 19px;
-  stroke-width: 2.5;
-}
-.motion:not(.paused) svg + svg,
-.motion.paused svg:first-child {
-  display: none;
+.motion {
+  display: block;
+  min-height: 42px;
+  margin: 0 auto;
+  font-size: 14px;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .wrap,
 .reader {
@@ -552,6 +520,21 @@ aside {
 .prose pre,
 .table-scroll {
   overflow-x: auto;
+}
+.prose details .table-scroll table {
+  min-width: 660px;
+}
+.prose .table-scroll th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.prose th button {
+  padding: 10px 6px;
+  margin: -10px -6px;
+}
+.reset {
+  min-height: 44px;
+  min-width: 44px;
 }
 .prose .youtube-video iframe,
 .prose iframe[src*='youtube'] {
@@ -731,7 +714,7 @@ dialog h2,
   .hero {
     align-items: flex-end;
     min-height: max(745px, 100svh);
-    padding: 47svh var(--gutter) clamp(100px, 12svh, 170px);
+    padding: 47svh var(--gutter) clamp(65px, 9svh, 120px);
   }
   .hero img {
     object-position: 63% 40%;
@@ -758,28 +741,17 @@ dialog h2,
     max-width: 22em;
     font-size: clamp(19px, 2.55svh, 26px);
   }
-  .base {
-    bottom: 19px;
-  }
   .actions {
     margin-top: 24px;
   }
-  .label,
-  .base a {
+  .label {
     font-size: 10px;
     gap: 10px;
   }
   .primary {
     min-height: 48px;
   }
-  .controls {
-    gap: 14px;
-  }
 
-  .motion {
-    width: 40px;
-    height: 40px;
-  }
 }
 @media (max-width: 500px) {
   .primary,
@@ -812,9 +784,6 @@ dialog h2,
   .secondary {
     font-size: 13px;
   }
-  .base a {
-    letter-spacing: 0.07em;
-  }
 }
 @media (min-aspect-ratio: 9/10) and (max-height: 650px) {
   .hero {
@@ -831,9 +800,6 @@ dialog h2,
   .intro p {
     font-size: 19px;
   }
-  .base {
-    bottom: 16px;
-  }
   .actions {
     margin-top: 22px;
   }
@@ -841,7 +807,7 @@ dialog h2,
 @media (max-aspect-ratio: 9/10) and (max-height: 744px) {
   .hero {
     min-height: 100svh;
-    padding: 46svh var(--gutter) 76px;
+    padding: 46svh var(--gutter) 48px;
   }
   .intro p {
     font-size: 18px;
@@ -856,9 +822,6 @@ dialog h2,
   }
   .primary {
     min-height: 43px;
-  }
-  .base {
-    bottom: 10px;
   }
 }
 @media (orientation: landscape) and (max-height: 490px) {
@@ -886,9 +849,6 @@ dialog h2,
     min-height: 39px;
     padding-inline: 15px;
   }
-  .base {
-    bottom: 6px;
-  }
   .bar {
     height: 53px;
   }
@@ -900,10 +860,6 @@ dialog h2,
   }
   .label {
     font-size: 10px;
-  }
-  .motion {
-    width: 36px;
-    height: 36px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -917,20 +873,13 @@ dialog h2,
   }
 }
 
-:root:not([data-theme='light']) {
-  color-scheme: dark;
-  --line: #364640;
-  --muted: #b0bcb4;
-  background: #0e1715;
-  color: #f3ede0;
-}
-:root:not([data-theme='light']) :is(.prose, .search input, .search select) {
+:root :is(.prose, .search input, .search select) {
   color: #e4e3d9;
 }
-:root:not([data-theme='light']) :is(.reading-bar, .search select, .skip) {
+:root :is(.reading-bar, .search select, .skip) {
   background: #12211e;
 }
-:root:not([data-theme='light'])
+:root
   :is(
     .label,
     .prose a,
@@ -945,18 +894,18 @@ dialog h2,
   ) {
   color: var(--brass);
 }
-:root:not([data-theme='light']) .chapter .prose > p:first-child:first-letter {
+:root .chapter .prose > p:first-child:first-letter {
   color: var(--brass);
 }
-:root:not([data-theme='light']) :is(#book-results mark, .chapter .prose :target) {
+:root :is(#book-results mark, .chapter .prose :target) {
   background: #61491c;
   color: #fff8df;
 }
-:root:not([data-theme='light']) .prose a:hover {
+:root .prose a:hover {
   color: #fff6df;
 }
-:root:not([data-theme='light']) .search :is(input, select) {
-  border-color: #62746e;
+:root :is(.search input, .search select, #book-search) {
+  border-color: #718579;
 }
 .essay .author {
   display: flex;
@@ -966,10 +915,9 @@ dialog h2,
   padding-bottom: 14px;
   margin-bottom: 26px;
 }
-.author .theme {
+.author a:last-child {
   margin-left: auto;
 }
-.theme,
 .discussion-link,
 .author a {
   font-size: 14px;
@@ -979,7 +927,6 @@ dialog h2,
   text-underline-offset: 4px;
   padding-block: 9px;
 }
-.theme:hover,
 .author a:hover,
 .discussion-link:hover {
   color: #bd904d;
@@ -1077,11 +1024,6 @@ dialog h2,
   }
   .essay .author > * {
     font-size: 13px;
-  }
-}
-@media (max-width: 355px) {
-  .essay .author .theme {
-    margin-left: 0;
   }
 }
 

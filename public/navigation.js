@@ -6,12 +6,19 @@ export function readingNavigation(sound, mount) {
   let subscription
   let home
   let enhanced = false
-  const describe = () => document.querySelector('meta[name="description"]')
+  const metadata = 'meta[name="description"], meta[name="robots"], link[rel="canonical"], meta[property^="og:"], meta[name="twitter:card"]'
+  const snapshot = (doc) => ({
+    body: doc.body,
+    title: doc.title,
+    tags: [...doc.head.querySelectorAll(metadata)],
+  })
   function start() {
     subscription = new AbortController()
-    if (document.body.classList.contains('home'))
-      home = { body: document.body, subscription, path: location.pathname }
-    mount(subscription.signal)
+    const setActive = mount(subscription.signal)
+    if (document.body.classList.contains('home')) {
+      home?.subscription.abort()
+      home = { ...snapshot(document), subscription, setActive, path: location.pathname }
+    }
   }
   start()
 
@@ -21,30 +28,38 @@ export function readingNavigation(sound, mount) {
     const restore = home && home.path === url.pathname
     const scroll = back ? history.state?.readingY : 0
     try {
-      const response = await fetch(url, { signal: task.signal })
-      if (
-        !response.ok ||
-        response.redirected ||
-        !response.headers.get('content-type')?.includes('text/html')
-      )
-        throw Error()
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html')
-      if (!page.querySelector('body[data-section] > main#main') || task.signal.aborted)
-        throw Error()
+      let next = home
+      if (!restore) {
+        const response = await fetch(url, { signal: task.signal })
+        if (
+          !response.ok ||
+          response.redirected ||
+          !response.headers.get('content-type')?.includes('text/html')
+        )
+          throw Error()
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html')
+        if (!page.querySelector('body[data-section] > main#main') || task.signal.aborted)
+          throw Error()
+        next = snapshot(page)
+      }
       if (!enhanced) {
         enhanced = true
         history.scrollRestoration = 'manual'
       }
       if (!back) history.replaceState({ ...history.state, readingY: scrollY }, '')
       document.querySelector('dialog[open]')?.close()
-      if (subscription !== home?.subscription) subscription.abort()
+      if (subscription === home?.subscription) home.setActive?.(false)
+      else subscription.abort()
       if (!back) history.pushState({ readingY: 0 }, '', url)
       current = location.pathname
-      document.title = page.title
-      describe().content = page.querySelector('meta[name="description"]').content
-      document.body.replaceWith(restore ? home.body : page.body)
-      if (restore) subscription = home.subscription
-      else start()
+      document.title = next.title
+      for (const tag of document.head.querySelectorAll(metadata)) tag.remove()
+      document.head.append(...next.tags)
+      document.body.replaceWith(next.body)
+      if (restore) {
+        subscription = home.subscription
+        home.setActive?.(true)
+      } else start()
       sound.enter()
       const target = url.hash && document.getElementById(decodeURIComponent(url.hash.slice(1)))
       const main = document.querySelector('main')

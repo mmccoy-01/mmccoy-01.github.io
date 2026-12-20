@@ -1,17 +1,19 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#191412">
 <title>Michael &amp; Mackenzie · Wedding</title>
 <meta property="og:image" content="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767297709/Wedding/preview_mjeyfx.png">
 <link rel="icon" href="/lotus.svg">
-<style>html,body{padding:0;margin:0;width:100%}</style>
+<style>html,body{color-scheme:dark;background:#191412;color:#f5e6d3;padding:0;margin:0;width:100%}</style>
 </head><body class="wedding-page">
 <style>
   * { box-sizing: border-box; }
 </style>
 
 <iframe
-  id="yt-audio"
+  id="yt-audio" title="Wedding soundtrack" tabindex="-1"
   width="1"
   height="1"
   frameborder="0"
@@ -19,7 +21,7 @@
   src="https://www.youtube.com/embed/qiKOif0UKRM?enablejsapi=1&autoplay=1&mute=1&controls=0&loop=1&playlist=qiKOif0UKRM">
 </iframe>
 
-<button id="audioToggle">
+<button id="audioToggle" type="button" aria-label="Wedding music" aria-pressed="false">
   <svg id="icon-muted" width="24" height="24" fill="#b2926b" viewBox="0 0 24 24">
     <path d="M16.5 12c0-1.77-.77-3.29-2-4.31v8.63c1.23-1.02 2-2.54 2-4.32z" opacity=".3"/>
     <path d="M12 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77zM5 9v6h4l5 5V4l-5 5H5z"/>
@@ -41,7 +43,7 @@
     height: 54px;
     border-radius: 50%;
     border: 1px solid rgba(178,146,107,0.45); /* soft gold line */
-    background: rgba(255,255,255,0.6); /* pearl white glass */
+    background: rgba(30,22,19,0.88);
     backdrop-filter: blur(6px) saturate(180%);
     display: flex;
     align-items: center;
@@ -58,7 +60,7 @@
 
   /* gold shimmer on hover */
   #audioToggle:hover {
-    background: rgba(255,255,255,0.8);
+    background: #392d25;
     box-shadow:
       0 6px 18px rgba(178,146,107,0.35),
       inset 0 0 8px rgba(255,255,255,0.6);
@@ -73,6 +75,7 @@
 
 <script>
 function toggleIcons(isMuted) {
+  document.getElementById('audioToggle').setAttribute('aria-pressed', String(!isMuted));
   document.getElementById('icon-muted').style.display = isMuted ? 'block' : 'none';
   document.getElementById('icon-sound').style.display = isMuted ? 'none' : 'block';
 }
@@ -90,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function() {
       event: 'command',
       func: func,
       args: args
-    }), '*');
+    }), 'https://www.youtube.com');
   }
 
   button.addEventListener('click', function() {
@@ -111,9 +114,9 @@ document.addEventListener('DOMContentLoaded', function() {
 <style>
   /* Autumnal Color Palette */
   :root {
-    --color-autumn-rust: #C65D3B;
+    --color-autumn-rust: #f0a479;
     --color-autumn-gold: #D4A574;
-    --color-autumn-burgundy: #8B3A3A;
+    --color-autumn-burgundy: #f3baa8;
     --color-autumn-sage: #8B9556;
     --color-autumn-cream: #F5E6D3;
     --color-autumn-brown: #4A3228;
@@ -124,12 +127,12 @@ document.addEventListener('DOMContentLoaded', function() {
     font-family: Georgia, 'Times New Roman', serif;
     margin: 0;
     padding: 0;
-    background: #FDFBF7;
-    color: var(--color-autumn-brown);
+    background: #191412;
+    color: var(--color-autumn-cream);
     line-height: 1.8;
   }
 
-  h1 {
+  h1, .story-heading {
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 3.5rem;
     font-weight: 400;
@@ -169,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
   /* Hero Section */
   .hero {
   position: relative;
-  height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center; /* was flex-end */
   justify-content: center;
@@ -177,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function() {
   background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767288997/Wedding/engagement_ai_inl9tv.jpg');
   background-size: cover;
   background-position: center;
-  padding-top: 23rem; /* optional fine-tuning */
+  padding-top: min(23rem, 32svh); /* optional fine-tuning */
 }
 
   .hero::before {
@@ -199,7 +202,7 @@ document.addEventListener('DOMContentLoaded', function() {
   /* Our Story Section */
   .our-story {
     padding: 6rem 1rem;
-    background: var(--color-autumn-cream);
+    background: #231c19;
   }
 
   .container {
@@ -225,7 +228,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .story-card {
-    background: rgba(255, 255, 255, 0.6);
+    background: #302623;
     padding: 2rem;
     border-radius: 0.5rem;
     margin-bottom: 2rem;
@@ -238,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .story-card p {
-    color: #6B5A4C;
+    color: #d7c7b5;
   }
 
   /* Event Details */
@@ -260,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .event-card {
-    background: var(--color-autumn-cream);
+    background: #231c19;
     padding: 2rem;
     border-radius: 0.5rem;
   }
@@ -287,18 +290,18 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .event-note {
-    background: var(--color-autumn-cream);
+    background: #231c19;
     padding: 1rem 2rem;
     border-radius: 0.5rem;
     display: inline-block;
     margin-top: 3rem;
-    color: #6B5A4C;
+    color: #d7c7b5;
   }
 
   /* Gallery */
   .gallery {
     padding: 6rem 1rem;
-    background: var(--color-autumn-cream);
+    background: #231c19;
   }
 
   .gallery-grid {
@@ -340,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function() {
   /* Travel Section */
   .travel {
     padding: 6rem 1rem;
-    background: var(--color-autumn-cream);
+    background: #231c19;
   }
 
   .travel-grid {
@@ -357,7 +360,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .travel-card {
-    background: rgba(255, 255, 255, 0.6);
+    background: #302623;
     padding: 1.5rem;
     border-radius: 0.5rem;
     text-align: center;
@@ -369,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .travel-card p {
-    color: #6B5A4C;
+    color: #d7c7b5;
     font-size: 1rem;
   }
 
@@ -397,7 +400,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .rsvp-form {
-    background: var(--color-autumn-cream);
+    background: #231c19;
     padding: 2rem;
     border-radius: 0.5rem;
     margin: 2rem 0;
@@ -421,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function() {
     padding: 0.75rem 1rem;
     border: 1px solid #E5D3C0;
     border-radius: 0.25rem;
-    background: white;
+    background: #191412;
     font-family: Georgia, serif;
     font-size: 1rem;
     box-sizing: border-box;
@@ -472,7 +475,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .contact-info {
-    color: #6B5A4C;
+    color: #d7c7b5;
     margin-top: 2rem;
   }
 
@@ -608,7 +611,7 @@ document.addEventListener('DOMContentLoaded', function() {
   bottom: -10px;
   left: 50%;
   transform: translateX(-50%);
-  background: white; /* match your background */
+  background: #191412;
   padding: 0 6px;
   font-size: 1rem;
 }
@@ -628,6 +631,7 @@ document.addEventListener('DOMContentLoaded', function() {
   /* .our-story { display: none; } */
 </style>
 
+<main>
 <section class="hero">
   <div class="hero-content">
     <div class="divider"></div>
@@ -669,7 +673,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </h4>
 
 <section class="parallax-section" data-parallax>
-  <img class="parallax-bg" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767117967/Wedding/text-pad_hppcof.png" alt="Couple walking in autumn">
+  <img loading="lazy" decoding="async" class="parallax-bg" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767117967/Wedding/text-pad_hppcof.png" alt="Couple walking in autumn">
   <div class="parallax-overlay"></div>
   <div class="parallax-content" data-fade-in>
     <div class="parallax-divider"></div>
@@ -681,7 +685,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </section>
 
 <section class="parallax-section" data-parallax>
-  <img class="parallax-bg" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767116058/Wedding/pool_meymni.jpg" alt="Romantic dinner">
+  <img loading="lazy" decoding="async" class="parallax-bg" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767116058/Wedding/pool_meymni.jpg" alt="Romantic dinner">
   <div class="parallax-overlay"></div>
   <div class="parallax-content" data-fade-in>
     <div class="parallax-divider"></div>
@@ -693,7 +697,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </section>
 
 <section class="parallax-section" data-parallax>
-  <img class="parallax-bg" src="https://pbs.twimg.com/media/ETnqN3iWAAAsBsW.jpg" alt="Scotland highlands">
+  <img loading="lazy" decoding="async" class="parallax-bg" src="https://pbs.twimg.com/media/ETnqN3iWAAAsBsW.jpg" alt="Scotland highlands">
   <div class="parallax-overlay"></div>
   <div class="parallax-content" data-fade-in>
     <div class="parallax-divider"></div>
@@ -705,7 +709,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </section>
 
 <section class="parallax-section" data-parallax>
-  <img class="parallax-bg" src="https://images.unsplash.com/photo-1630326844982-9b35b01cfe59?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" alt="Wedding rings">
+  <img loading="lazy" decoding="async" class="parallax-bg" src="https://images.unsplash.com/photo-1630326844982-9b35b01cfe59?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080" alt="Wedding rings">
   <div class="parallax-overlay"></div>
   <div class="parallax-content" data-fade-in>
     <div class="parallax-divider"></div>
@@ -722,7 +726,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <div style="text-align: center; padding: 4rem 1rem;">
-  <h1>They're getting married!</h1>
+  <h2 class="story-heading">They're getting married!</h2>
   <p>Michael and Mackenzie are so excited to celebrate with their favorite people.</p>
   <p>That is, if they can make it there...</p>
 </div>
@@ -1036,8 +1040,8 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   .initial-gap { height: 80vh; }
   .content-card {
-    background: rgba(255, 255, 255, 0.9);
-    color: #222;
+    background: rgba(27, 20, 19, 0.94);
+    color: #f5e6d3;
     max-width: 400px;
     margin-left: 5%;
     margin-bottom: 100vh;
@@ -1074,7 +1078,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <div class="scrolly-wrapper">
   <div class="sticky-visual">
-    <img src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767048358/Wedding/3_poxe5p.jpg" alt="Wedding Photo">
+    <img loading="lazy" decoding="async" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767048358/Wedding/3_poxe5p.jpg" alt="Wedding Photo">
   </div>
   <div class="scrolling-text-overlay">
     <div class="initial-gap"></div>
@@ -1227,7 +1231,7 @@ document.addEventListener('DOMContentLoaded', function() {
   padding: 2.5rem;
   border: 2px solid #d4c59c;
   border-radius: 14px;
-  background: rgba(255, 250, 245, 0.85);
+  background: #231c19;
   backdrop-filter: blur(6px);
   box-shadow:
     0 4px 16px rgba(0,0,0,0.15),
@@ -1263,7 +1267,7 @@ document.addEventListener('DOMContentLoaded', function() {
   font-family: "Playfair Display", serif;
   font-size: 1.3rem;
   letter-spacing: 0.5px;
-  color: #6b5e44;
+  color: #d7c7b5;
 }
 
   @keyframes promoFadeUp {
@@ -1305,9 +1309,9 @@ document.addEventListener('DOMContentLoaded', function() {
       New Series Event
     </div>
 
-    <h1 class="promo-title">
+    <h2 class="promo-title">
       <span>Promise Me This</span>
-    </h1>
+    </h2>
 
     <div class="promo-divider"></div>
 
@@ -1332,7 +1336,7 @@ document.addEventListener('DOMContentLoaded', function() {
     display: flex;
     justify-content: center;
     padding: 4rem 1rem 2rem;
-    background: radial-gradient(circle at top, #fdf5f7 0, #f3e3e7 40%, #e2d2d9 100%);
+    background: radial-gradient(circle at top, #362624 0, #231c19 40%, #191412 100%);
   }
 
   .ornate-video-frame {
@@ -1391,7 +1395,7 @@ document.addEventListener('DOMContentLoaded', function() {
     transform: translateX(-50%);
     padding: 0.35rem 1.1rem;
     border-radius: 999px;
-    background: rgba(255,255,255,0.95);
+    background: #241c1a;
     box-shadow: 0 6px 15px rgba(0,0,0,0.25);
     font-family: "Georgia", serif;
     font-size: 0.8rem;
@@ -1461,6 +1465,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   .panel-bg {
+    object-fit: cover;
     position: absolute;
     top: 0;
     left: 0;
@@ -1489,7 +1494,7 @@ document.addEventListener('DOMContentLoaded', function() {
   .glass-card {
     position: relative;
     z-index: 3; /* Sit on top of overlay */
-    background: rgba(255,255,255,0.18);
+    background: rgba(19,15,14,0.55);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: #fff;
@@ -1541,6 +1546,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     .panel-bg {
+      object-fit: contain;
       left: auto;
       right: clamp(2rem, 5vw, 6rem);
       width: min(52vw, 48rem);
@@ -1593,9 +1599,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="horizontal-track">
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052629/Wedding/4_dqille.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052629/Wedding/4_dqille.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>For one couple, everything is about to change.</h3>
@@ -1603,9 +1607,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/5_fr6cdl.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/5_fr6cdl.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Watch as they face the beautiful, terrifying waters of engagement and discover whether love can truly carry them to the altar.</h3>
@@ -1613,9 +1615,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052629/Wedding/6_hsjbgw.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052629/Wedding/6_hsjbgw.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Critics are calling it "A show that definitely does not exist."</h3>
@@ -1623,9 +1623,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/7_iewtwe.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/7_iewtwe.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Against all odds, they're renewed for two more seasons.</h3>
@@ -1633,9 +1631,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052700/Wedding/8_d3sehm.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052700/Wedding/8_d3sehm.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>This new series explores big questions like:</h3>
@@ -1643,9 +1639,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052632/Wedding/9_jdzh3m.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052632/Wedding/9_jdzh3m.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Can two people grow without growing apart?</h3>
@@ -1653,9 +1647,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052700/Wedding/10_xpdwut.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052700/Wedding/10_xpdwut.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>How much truth can a relationship survive?</h3>
@@ -1663,9 +1655,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/11_xthe9x.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/11_xthe9x.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>What does it mean to choose someone, forever, when you're still figuring out who you are?</h3>
@@ -1673,9 +1663,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/12_k4bsrg.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/12_k4bsrg.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Filmed on location in Michael's imagination.</h3>
@@ -1683,9 +1671,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/13_iefxbq.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052631/Wedding/13_iefxbq.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>Can their love withstand the storms ahead...</h3>
@@ -1693,9 +1679,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/14_bgpnpq.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/14_bgpnpq.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>... and will anyone tune in to watch it?</h3>
@@ -1703,9 +1687,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/15_xtknyh.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/15_xtknyh.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <p>“I still have no idea what the plot is, but the cinematography is gorgeous.”</p>
@@ -1714,9 +1696,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/16_kw9w6g.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/16_kw9w6g.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <p>“Is it a drama? A comedy? A romance? Yes. And the only thing more turbulent than their engagement is the lake they keep having emotional conversations beside.”</p>
@@ -1725,9 +1705,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/17_nk2ohk.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052635/Wedding/17_nk2ohk.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <p>“A show that proves a wedding timeline can feel genuinely high-stakes. The pacing is chaotic, the budget is questionable, and the lead actors are constantly stressed. It’s a masterpiece.”</p>
@@ -1736,9 +1714,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/18_rc5xug.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052633/Wedding/18_rc5xug.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card">
           <h3>The finale you won't want to miss.</h3>
@@ -1746,9 +1722,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
 
       <div class="scrolly-panel">
-        <div class="panel-bg" style="
-          background-image: url('https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052634/Wedding/19_lwzjov.jpg');
-        "></div>
+        <img class="panel-bg" loading="lazy" decoding="async" alt="" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767052634/Wedding/19_lwzjov.jpg">
         <div class="panel-overlay"></div>
         <div class="glass-card" style="text-align:center;">
           <h2>Promise Me This</h2>
@@ -2018,7 +1992,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Date</h4>
-            <p style="color: #6B5A4C;">Saturday, September 23, 2028</p>
+            <p style="color: #d7c7b5;">Saturday, September 23, 2028</p>
           </div>
         </div>
 
@@ -2029,7 +2003,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Time</h4>
-            <p style="color: #6B5A4C;">TBD</p>
+            <p style="color: #d7c7b5;">TBD</p>
           </div>
         </div>
 
@@ -2040,7 +2014,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Location</h4>
-            <p style="color: #6B5A4C;">
+            <p style="color: #d7c7b5;">
               TBD<br>
               TBD<br>
               TBD
@@ -2057,8 +2031,8 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Attire</h4>
-            <p style="color: #6B5A4C;">Semi-Formal / Cocktail</p>
-            <p style="color: #6B5A4C; margin-top: 0.25rem;">Autumn tones encouraged!</p>
+            <p style="color: #d7c7b5;">Semi-Formal / Cocktail</p>
+            <p style="color: #d7c7b5; margin-top: 0.25rem;">Autumn tones encouraged!</p>
           </div>
         </div>
       </div>
@@ -2075,7 +2049,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Date</h4>
-            <p style="color: #6B5A4C;">Saturday, September 23, 2028</p>
+            <p style="color: #d7c7b5;">Saturday, September 23, 2028</p>
           </div>
         </div>
 
@@ -2086,7 +2060,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Time</h4>
-            <p style="color: #6B5A4C;">TBD</p>
+            <p style="color: #d7c7b5;">TBD</p>
           </div>
         </div>
 
@@ -2097,7 +2071,7 @@ document.addEventListener('DOMContentLoaded', function() {
           </svg>
           <div>
             <h4>Location</h4>
-            <p style="color: #6B5A4C;">
+            <p style="color: #d7c7b5;">
               TBD<br>
               TBD<br>
               Light refreshments during cocktail hour
@@ -2105,8 +2079,8 @@ document.addEventListener('DOMContentLoaded', function() {
           </div>
         </div>
 
-        <div style="background: rgba(255, 255, 255, 0.6); padding: 1rem; border-radius: 0.25rem; margin-top: 1.5rem;">
-          <p style="color: #6B5A4C;">
+        <div style="background: #302623; padding: 1rem; border-radius: 0.25rem; margin-top: 1.5rem;">
+          <p style="color: #d7c7b5;">
             Dinner, dancing, and celebration to follow. Signature autumn cocktails and seasonal menu featuring local fare.
           </p>
         </div>
@@ -2127,13 +2101,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <div class="gallery-grid">
       <div class="gallery-item">
-        <img src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767291723/Wedding/YKMA2133_wlr1ja.jpg" alt="Autumn foliage">
+        <img loading="lazy" decoding="async" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767291723/Wedding/YKMA2133_wlr1ja.jpg" alt="Autumn foliage">
       </div>
       <div class="gallery-item">
-        <img src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767292538/Wedding/a_dubp91.jpg" alt="Golden autumn leaves">
+        <img loading="lazy" decoding="async" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767292538/Wedding/a_dubp91.jpg" alt="Golden autumn leaves">
       </div>
       <div class="gallery-item">
-        <img src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767292261/Wedding/IMG_5203_ar2nuf.jpg" alt="Wedding venue">
+        <img loading="lazy" decoding="async" src="https://res.cloudinary.com/dtf8hxbjn/image/upload/v1767292261/Wedding/IMG_5203_ar2nuf.jpg" alt="Wedding venue">
       </div>
     </div>
   </div>
@@ -2207,6 +2181,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <div class="google-form-embed">
   <iframe
+    title="RSVP form" loading="lazy"
     src="https://docs.google.com/forms/d/e/1FAIpQLSckcV_78GVUzi1PzlLJhtsyS5oicC6LIrp-cDAEn4FRrrnFpw/viewform?embedded=true"
     width="100%"
     height="900"
@@ -2237,6 +2212,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="ornate-video-inner">
       <div class="ornate-video-label">Official Trailer</div>
       <iframe
+        title="Wedding trailer" loading="lazy"
         src="https://res.cloudinary.com/dtf8hxbjn/video/upload/v1767207783/Wedding/engraving_vccooh.mp4"
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowfullscreen
@@ -2250,6 +2226,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 </div>
 
+</main>
 <footer class="footer">
   <div class="footer-divider">
     <div class="footer-line"></div>
@@ -2269,7 +2246,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const parallaxSections = document.querySelectorAll('[data-parallax]');
     const fadeInElements = document.querySelectorAll('[data-fade-in]');
 
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     function handleScroll() {
+      if (motion.matches) return;
       const scrollPos = window.scrollY;
       const windowHeight = window.innerHeight;
 
@@ -2310,8 +2289,34 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
 
+    motion.addEventListener("change", handleScroll);
     // Initial check on page load
     handleScroll();
   });
 </script>
+<style>
+  @media (max-width: 400px) {
+    .text-center, .promo-title, .story-heading, h1 { overflow-wrap: anywhere; }
+    h2.text-center { font-size: 9vw; }
+    .promo-title { font-size: 9.5vw; }
+    h1 { font-size: 14vw; }
+  }
+  .wedding-banner a { color: var(--color-autumn-gold); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .promo-inner > *, .stat-card, .stat-percentage, .parallax-content, .glass-card {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .parallax-bg { transform: none !important; }
+    .story-wrapper, .horizontal-scroll, .horizontal-track {
+      display: block;
+      position: static;
+      height: auto !important;
+      width: 100%;
+      transform: none !important;
+      will-change: auto;
+    }
+  }
+</style>
 </body></html>

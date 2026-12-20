@@ -21,7 +21,7 @@ export function bookTools(signal) {
     const controls = document.querySelector('.type-tools')
     const sizeKey = 'katalepsara:type'
     const buttons = controls.querySelectorAll('button')
-    let size = Number(read(sizeKey)) || 22
+    let size = Math.min(30, Math.max(18, Number(read(sizeKey)) || 22))
     function applySize() {
       chapter.querySelector('.prose').style.fontSize = size + 'px'
       buttons[0].disabled = size <= 18
@@ -89,7 +89,9 @@ export function bookTools(signal) {
       contents.hidden = !!query
       if (!query) return
       output.textContent = 'Searching…'
-      index ??= fetch('/book/search.json').then((response) => response.json())
+      index ??= fetch('/book/search.json', { signal })
+        .then((response) => response.json())
+        .then((items) => items.map((item) => ({ ...item, normalized: normalize(item.text) })))
       let passages
       try {
         passages = await index
@@ -99,10 +101,10 @@ export function bookTools(signal) {
         output.textContent = 'Search unavailable. Choose a chapter below.'
         return
       }
-      if (normalize(input.value.trim()) !== query) return
+      if (signal.aborted || normalize(input.value.trim()) !== query) return
       const matches = links.map(() => [])
       for (const passage of passages) {
-        const at = normalize(passage.text).indexOf(query)
+        const at = passage.normalized.indexOf(query)
         if (at >= 0) matches[passage.index].push({ ...passage, at })
       }
       output.replaceChildren()
@@ -117,19 +119,24 @@ export function bookTools(signal) {
           label.textContent = results.length + (results.length === 1 ? ' passage' : ' passages')
           hits.append(label)
           hits.open = results.length <= 4
-          for (const { id, text, at } of results) {
-            const result = document.createElement('a')
-            result.href = link.pathname + '#' + id
-            const mark = document.createElement('mark')
-            mark.textContent = text.slice(at, at + query.length)
-            result.append(
-              (at > 60 ? '…' : '') + text.slice(Math.max(0, at - 60), at),
-              mark,
-              text.slice(at + query.length, at + query.length + 100) +
-                (text.length > at + query.length + 100 ? '…' : ''),
-            )
-            hits.append(result)
+          function fill() {
+            if (!hits.open || hits.childElementCount > 1) return
+            for (const { id, text, at } of results) {
+              const result = document.createElement('a')
+              result.href = link.pathname + '#' + id
+              const mark = document.createElement('mark')
+              mark.textContent = text.slice(at, at + query.length)
+              result.append(
+                (at > 60 ? '…' : '') + text.slice(Math.max(0, at - 60), at),
+                mark,
+                text.slice(at + query.length, at + query.length + 100) +
+                  (text.length > at + query.length + 100 ? '…' : ''),
+              )
+              hits.append(result)
+            }
           }
+          if (hits.open) fill()
+          else hits.addEventListener('toggle', fill)
           group.append(hits)
         }
         output.append(group)
