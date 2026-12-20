@@ -126,8 +126,7 @@ ${
     ? ''
     : `<dialog aria-labelledby="map-title">
 <button class="close" aria-label="Close compass">${svg('<path d="m6 6 12 12M6 18 18 6"/>')}</button>
-<h2 id="map-title">Compass</h2>${directory()}
-${home ? '<button class="motion" type="button" hidden>Pause motion</button>' : ''}</dialog>`
+<h2 id="map-title">Compass</h2>${directory()}</dialog>`
 }
 </body></html>`
 }

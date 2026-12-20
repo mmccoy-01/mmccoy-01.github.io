@@ -33,13 +33,13 @@ test('Now has in-page navigation and loads music players on demand', () => {
   assert.doesNotMatch(current, /<iframe/)
 })
 
-test('the featured essay is the only hero action and motion lives inside Compass', () => {
+test('the featured essay is the only hero action and there is no manual motion control', () => {
   for (const html of [home(false), home(false, true), home(true)]) {
     const hero = html.match(/<section class="hero"[^]*?<\/section>/)[0]
     assert.equal((hero.match(/<a /g) || []).length, 1)
     assert.match(hero, />Read the essay /)
     assert.doesNotMatch(hero, /<button|href="#recent"|Browse all writing/)
-    assert.match(html, /<dialog[^]*?class="motion"[^]*?<\/dialog>/)
+    assert.doesNotMatch(html, /class="motion"|Pause motion|Play motion/)
     assert.match(html, /<section id="recent"/)
     assert.match(html, /name="color-scheme" content="dark"/)
     assert.doesNotMatch(html, /reading-theme|class="theme"|data-theme=/)

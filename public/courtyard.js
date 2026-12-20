@@ -1,14 +1,12 @@
-// The hero and foreground share a pause control, but only the visible
-// section needs a drawing buffer or a running clock.
 export function courtyard(hero, signal) {
-  const motion = document.querySelector('dialog .motion')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const live = hero.dataset.scene === 'live'
   const hybrid = hero.dataset.scene === 'hybrid'
   const recent = document.querySelector('#recent')
   const foreground = recent.querySelector('.shallows canvas')
   const canvas = hero.querySelector('canvas')
-  let paused = reduced.matches || Boolean(navigator.connection?.saveData)
+  const connection = navigator.connection
+  let paused = false, unavailable = false
   let attached = true
   let near = false
 
@@ -41,7 +39,7 @@ export function courtyard(hero, signal) {
         failed = true
         console.warn('Courtyard still active', error)
         if (!water) {
-          motion.hidden = true
+          unavailable = true
           paused = true
           pool.update()
         }
@@ -74,18 +72,14 @@ export function courtyard(hero, signal) {
   watch.observe(recent)
   signal.addEventListener('abort', () => watch.disconnect(), { once: true })
 
-  function setPaused(value) {
-    paused = value
-    motion.classList.toggle('paused', paused)
-    motion.setAttribute('aria-label', paused ? 'Play motion' : 'Pause motion')
-    motion.textContent = motion.getAttribute('aria-label')
+  function syncPreferences() {
+    paused = unavailable || reduced.matches || Boolean(connection?.saveData)
     scene.update()
     pool.update()
   }
-  motion.hidden = false
-  motion.onclick = () => setPaused(!paused)
-  reduced.addEventListener('change', (event) => setPaused(event.matches), { signal })
-  setPaused(paused)
+  reduced.addEventListener('change', syncPreferences, { signal })
+  connection?.addEventListener?.('change', syncPreferences, { signal })
+  syncPreferences()
   return (active) => {
     attached = active
     scene.update()

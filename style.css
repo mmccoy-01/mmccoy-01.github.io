@@ -164,8 +164,7 @@ nav a:hover,
 .menu:hover,
 [aria-current],
 .foot div a:hover,
-.extras a:hover,
-.motion:hover {
+.extras a:hover {
   color: var(--brass);
 }
 .home main {
@@ -375,15 +374,6 @@ h3 {
   border: 1px solid #fffbdf85;
   height: 43px;
   width: 43px;
-}
-.motion {
-  display: block;
-  min-height: 42px;
-  margin: 0 auto;
-  font-size: 14px;
-  color: var(--brass);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .wrap,
 .reader {

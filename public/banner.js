@@ -80,18 +80,33 @@ vec3 vexillum(vec3 background, vec2 p, float aspect, vec3 mountPoint, float time
   vec4 centre=mix(drape[i],drape[i+1],fract(index));
   float u=(q.x-centre.x)/cos(centre.w);
   float z=centre.z+u*sin(centre.w);
-  float freeHem=smoothstep(.02,1.95,q.y);
-  float fold=13.*u+.45*q.y+.32*sin(time*.64-q.y);
-  float v=q.y+(min(q.y,2.)-centre.y)-.14*z + freeHem*.012*cos(fold);
-  u+=freeHem*.018*sin(fold+.5*time);
+  // A gust reaches the upper left first. The wave travels across and down
+  // the weave, with a shorter ripple running along the loose lower edge.
+  float hang=smoothstep(.065,1.98,q.y);
+  float give=smoothstep(.065,.95,q.y)*(.54+.46*hang);
+  float breeze=.73+.17*sin(.83*time-1.2*q.y)+.10*sin(1.37*time-.6*q.y);
+  float phase=5.4*u+3.65*q.y-2.28*time+.42*sin(.91*time);
+  float crest=sin(phase);
+  float slope=cos(phase);
+  float pleat=16.*u-2.4*q.y-2.95*time+1.25*crest;
+  float curl=sin(pleat);
+  float lift=give*breeze;
+  float depth=lift*(.092*crest+.021*curl);
+  // Project depth and foreshortening into the same material coordinates
+  // as the embroidery. The fabric gathers where a ridge turns away.
+  float v=q.y+(min(q.y,2.)-centre.y)-.14*(z+depth)
+    +lift*(.031*slope+.012*curl)+hang*.022*(1.-slope);
+  u+=lift*(.048*crest+.012*curl+.019*sin(4.3*q.y-2.05*time));
   vec2 uv=vec2(.5+u/1.13,(v+.055)/2.19);
   if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))) return base;
   float lod=max(0.,log2(aa*269.));
   vec4 sampleCloth=textureLod(wool,uv,lod);
   // Texture is premultiplied before mipmapping so fine frayed edges
   // take the colour of wool, even at phone size.
-  float facing=sin(fold)*freeHem*.065+.32*centre.w;
+  // Tilt the surface toward the side light using the depth gradient.
+  float tilt=lift*(.497*slope+(.336+.142*slope)*cos(pleat));
+  float facing=.32*centre.w-.39*tilt-.13*tilt*tilt;
   float rim=smoothstep(.12,.55,u)*.16;
-  vec3 lit=sampleCloth.rgb*(1.05+facing)+vec3(1.,.62,.27)*sampleCloth.a*(.098+rim+.10*z);
+  vec3 lit=sampleCloth.rgb*(1.05+facing)+vec3(1.,.62,.27)*sampleCloth.a*(.098+rim+.10*(z+depth)-.054*tilt);
   return base*(1.-sampleCloth.a)+lit;
 }`
