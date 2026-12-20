@@ -1,5 +1,6 @@
 import { exposure } from './public/dove.js'
 import { terraceBreeze } from './public/terrace.js'
+import { coverProjection, terraceFit } from './public/jacket.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hangingCloth } from './public/banner.js'
@@ -175,6 +176,27 @@ test('a still visitor sees continuous water before any automatic drops', () => {
   for (let i = 0; i < 300; i++) pool.advance(1 / 60)
   assert(pool.impacts.every((v) => v === 0))
   pool.dispose()
+})
+
+test('the supplied artwork meets all four corners inside the cloth lip', () => {
+  const m = coverProjection()
+  for (const [u, v, x, y] of [
+    [0, 0, 584, 127],
+    [1, 0, 825, 83],
+    [1, 1, 998, 346],
+    [0, 1, 714, 407],
+  ]) {
+    const w = m[2] * u + m[5] * v + m[8]
+    assert.ok(w > 0)
+    assert.ok(Math.abs((m[0] * u + m[3] * v + m[6]) / w - x) < 1e-7)
+    assert.ok(Math.abs((m[1] * u + m[4] * v + m[7]) / w - y) < 1e-7)
+  }
+})
+
+test('the cover and animated half follow the terrace crop on resize', () => {
+  assert.deepEqual(terraceFit(1440, 720, 0.66), { side: 720, left: 0, top: 0 })
+  assert.deepEqual(terraceFit(390, 345, 0.98), { side: 345, left: -294, top: 0 })
+  assert.deepEqual(terraceFit(2160, 990, 0.66), { side: 1080, left: 0, top: -45 })
 })
 
 test('silk lags the branch and both remain bounded in the breeze', () => {

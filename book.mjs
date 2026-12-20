@@ -23,39 +23,7 @@ function introduction() {
       <img class="terrace" src="/clothbound.webp" alt="A book rests on a sunlit stone terrace beside an olive branch.">
       <div class="book-face" hidden>
         <img src="/katalepsara-cover.jpg" alt="Katâlepsāra. A pink lotus above a draped Ionic column on the gold-bordered cover.">
-        <svg class="olive-shade" viewBox="0 0 384 576" aria-hidden="true">
-          <defs>
-            <path id="olive-leaf" d="M0 0 Q31 -20 87 -6 Q42 12 0 0"/>
-            <g id="olive-spray">
-              <path d="M-55 0 Q87 6 209 -3" fill="none" stroke="currentColor" stroke-width="3"/>
-              <use href="#olive-leaf" transform="translate(5 0) rotate(38)"/>
-              <use href="#olive-leaf" transform="translate(18 0) rotate(-26)"/>
-              <use href="#olive-leaf" transform="translate(50 0) rotate(28)"/>
-              <use href="#olive-leaf" transform="translate(70 0) rotate(-32)"/>
-              <use href="#olive-leaf" transform="translate(110 0) rotate(24)"/>
-              <use href="#olive-leaf" transform="translate(126 0) rotate(-15)"/>
-              <use href="#olive-leaf" transform="translate(168 0) rotate(6)"/>
-            </g>
-          </defs>
-          <use href="#olive-spray" transform="translate(510 45) rotate(164)"/>
-          <use href="#olive-spray" transform="translate(510 164) rotate(157) scale(1.1)"/>
-          <use href="#olive-spray" transform="translate(566 395) rotate(169) scale(1.25)"/>
-        </svg>
       </div>
-      <svg class="cast-light" aria-hidden="true" viewBox="0 0 1100 550" preserveAspectRatio="none">
-        <g fill="#110c04" color="#110c04">
-          <g class="sun-shadow">
-            <use href="#olive-spray" transform="translate(1140 360) rotate(154) scale(1.25)"/>
-            <use href="#olive-spray" transform="translate(1030 310) rotate(165) scale(1.1)"/>
-            <use href="#olive-spray" transform="translate(920 197) rotate(161) scale(.85)"/>
-          </g>
-          <g class="bough-shadow">
-            <use href="#olive-spray" transform="translate(1144 54) rotate(160) scale(1.65)"/>
-            <use href="#olive-spray" transform="translate(1120 527) rotate(183) scale(1.4)"/>
-            <use href="#olive-spray" transform="translate(496 89) rotate(10) scale(.99)"/>
-          </g>
-        </g>
-      </svg>
     </div>
     <div class="book-copy">
       <div class="label"><i></i>Ninth edition</div>
