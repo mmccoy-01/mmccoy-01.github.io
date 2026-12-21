@@ -10,7 +10,7 @@
 <meta name="application-name" content="Katâlepsāra">
 <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Katâlepsāra">
 <meta name="color-scheme" content="dark">
-<link rel="stylesheet" href="/style.css"><script src="/site.js" type="module"></script>
+<link rel="stylesheet" href="/style.css"><script src="/site.js?v=d687ab1dcd40" type="module"></script>
 <link rel="canonical" href="https://katalepsara.com/">
 <meta property="og:title" content="Katâlepsāra">
 <meta property="og:type" content="website">
@@ -54,9 +54,14 @@
 </div></header>
 <main id="main">
   <section class="hero" data-scene="hybrid">
-    <picture><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
-      <img fetchpriority="high" src="/courtyard.webp" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
+    <picture><source media="(max-aspect-ratio: 9/10)" srcset="/courtyard-first-tall.webp?v=d687ab1dcd40">
+      <img fetchpriority="high" src="/courtyard-first-wide.webp?v=d687ab1dcd40" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
     </picture>
+    <template class="scene-source">
+      <picture hidden><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp?v=d687ab1dcd40">
+        <img src="/courtyard.webp?v=d687ab1dcd40" alt="">
+      </picture>
+    </template>
     <canvas aria-hidden="true"></canvas>
     <div class="intro">
       <div class="label"><i></i>Featured essay</div>
@@ -68,7 +73,7 @@
   </section>
   <section id="recent" aria-labelledby="recent-title">
     <div class="shallows" aria-hidden="true">
-      <img src="/shallows.webp" srcset="/shallows-small.webp 1080w, /shallows.webp 1536w" sizes="(max-width: 600px) 350px, 100vw" alt="" fetchpriority="low" loading="lazy">
+      <img src="/shallows.webp?v=d687ab1dcd40" srcset="/shallows-small.webp?v=d687ab1dcd40 1080w, /shallows.webp?v=d687ab1dcd40 1536w" sizes="(max-width: 600px) 350px, 100vw" alt="" fetchpriority="low" loading="lazy">
       <canvas></canvas>
     </div>
     <div class="wrap">
