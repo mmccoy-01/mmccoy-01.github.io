@@ -42,7 +42,15 @@ Run `npm run check:external` separately with network access to check public prov
 
 ## Offline handoff, December 20, 2026
 
-All branch names below are local to a disconnected rehearsal clone. Nothing has been pushed. The live repository's public main revision matched 9a53a32 when the backup was made. The public Pages API returned 404, so record the actual Pages source, folder, deployment revision, HTTPS and custom domain in Settings before any switch. Never infer them from main alone.
+The independent candidate and proposed workflow remain local. GitHub settings were inspected read-only on December 20, 2026. The [successful Pages build #208](https://github.com/mmccoy-01/mmccoy-01.github.io/actions/runs/48098030601) deployed 9a53a32 from main, matching the original backup.
+
+### Verified GitHub settings and launch conditions
+
+- [Pages](https://github.com/mmccoy-01/mmccoy-01.github.io/settings/pages) uses Deploy from a branch, main, / (root). The domain is katalepsara.com with Enforce HTTPS selected. The primary DNS check passed. HTTP redirected to HTTPS with 301 and HTTPS returned 200.
+- [Environment protection](https://github.com/mmccoy-01/mmccoy-01.github.io/settings/environments/2085826831/edit) allows one branch, main, and no tags. **Before switching the publishing source**, ensure the exact branch codex/pages is also allowed. Retain main for rollback. Keep the selected-branches restriction and exclude the Now proposal branches. No classic branch protection or repository rulesets were listed. See [GitHub environment rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+- [Actions](https://github.com/mmccoy-01/mmccoy-01.github.io/settings/actions) allows all actions and reusable workflows. Full SHA pinning is optional. Default token permissions are read and write. Creating and approving pull requests is enabled. The OMDB_API_KEY name is present. Its value and external service authentication were not tested. Giscus is installed. The proposed Now job requests only contents and pull request access and creates a draft for human review.
+- GitHub reported InvalidDNSError for www.katalepsara.com. Its CNAME was mmccoy-01github.io, missing a dot. With separate DNS authorization, correct only the www target to mmccoy-01.github.io and confirm the redirect and certificate. Leave the four apex A records intact. See [GitHub custom domain instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+- After an authorized switch, check for a successful deployment from the candidate commit. Roll back to main and / (root) if required. Recheck the environment still permits main. An alternate recovery branch would need its own explicit deployment allowance.
 
 ### Recovery material
 
@@ -53,16 +61,16 @@ Keep the ignored .local-deploy folder private. Its Git bundles contain history, 
 | legacy.bundle | Complete locally available original Git history and refs, verified by restoring main |
 | design-before.bundle | Independent source before this round of preparation |
 | served-XOtd3i/manifest.json | Hashes and headers for 74 anonymous public responses including sitemap entries, book pages, OPML ZIP and the current PDF. This is a comparison snapshot. External services, settings and Discussions are separate. |
-| trial-Z3PMLy/verified.json | Successful trial, exact commits and SHA-256 hashes for both bundles |
-| trial-Z3PMLy/candidate.bundle | Original main, local recovery tag, static codex/pages and proposed codex/now-bridge |
-| trial-Z3PMLy/source | Restored repository with no remote, checked out at the verified 350-file static candidate 80a1a70 |
+| trial-T1wXvs/verified.json | Successful trial, exact commits and SHA-256 hashes for both bundles |
+| trial-T1wXvs/candidate.bundle | Original main, local recovery tag, static codex/pages and proposed codex/now-bridge |
+| trial-T1wXvs/source | Restored repository with no remote, checked out at the verified 350-file static candidate ec1d6ab |
 
 The first trial detected Windows CRLF conversion in six JSON files. Use the verified trial above. The corrected local clone pins LF. In an empty folder, verify the SHA-256 values against verified.json before restoring. From .local-deploy use a fresh destination for each clone.
 
 ```sh
 git clone -c core.autocrlf=false -c core.eol=lf -b main legacy.bundle restored-legacy
 git -C restored-legacy rev-parse HEAD
-git clone -c core.autocrlf=false -c core.eol=lf -b codex/pages trial-Z3PMLy/candidate.bundle restored-candidate
+git clone -c core.autocrlf=false -c core.eol=lf -b codex/pages trial-T1wXvs/candidate.bundle restored-candidate
 git -C restored-candidate rev-parse HEAD
 ```
 
@@ -70,10 +78,10 @@ The expected original revision is 9a53a32c42512d0142c0a28b7f1c079bb5ef60af. The 
 
 ### Now handoff
 
-- Keep main as the default branch for the existing monthly reminder, owner issue form, OMDb and Apple Music enrichment, tests and data PR. Keep the existing OMDB_API_KEY in the repository's secrets. Verify Actions may create pull requests. No credentials belong in the static branch.
+- Keep main as the default branch for the existing monthly reminder, owner issue form, OMDb and Apple Music enrichment, tests and data PR. Keep the existing OMDB_API_KEY in the repository's secrets. The draft PR permission was verified in GitHub. No credentials belong in the static branch.
 - After the Pages switch is approved and verified, review the three-file codex/now-bridge change against main. It adds scripts/render-now.mjs, scripts/sync-now.mjs and .github/workflows/pages-now.yml. In this source project these files live in automation/ and are inactive. Keep both renderer copies in step on future template changes.
 - After a reviewed data PR merges into main, the workflow uses the current codex/pages shell to render only now/index.html into codex/now-preview. That branch is bot-owned. Review the latest draft against main's _data/now.json and merge it yourself into codex/pages. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) skips branch builds for bot commits using GITHUB_TOKEN. If the input reverts to the published version, close any obsolete preview. After a conflicting site update, rerun the workflow from main before reviewing.
-- The offline exercise passed the legacy issue tests, an owner form edit, escaping, repeat execution, data restore and the workflow shell against a file-only Git remote with simulated PR creation and refresh. Hosted permissions, notifications, scheduling, secrets and metadata requests still require confirmation after activation.
+- The offline exercise passed the legacy issue tests, an owner form edit, escaping, repeat execution, data restore and the workflow shell against a file-only Git remote with simulated PR creation and refresh. Hosted execution, notifications, scheduling and metadata requests still require confirmation after activation.
 - Before another full release, compare the current public main commit with the backup. Refresh the backup from a trusted current checkout if it changed. Reconcile content/now.json with approved _data/now.json. Run npm run release and node automation/rehearse.mjs in this project. Each rehearsal creates a fresh trial, checks data parity and creates a local initial branch. For subsequent updates preserve the existing publishing branch history and review the new tree as a normal commit. Never force-push the candidate over a live branch.
 
 ### Rollback decision
@@ -84,7 +92,7 @@ If the domain, CV, dashboard, main navigation, Now or a prior article fails afte
 
 1. Keep `mmccoy-01/mmccoy-01.github.io` active so existing Discussions, issue forms and the domain stay together. Tag the last published commit and retain the original source branch. Save the current Pages branch, folder, domain and HTTPS settings. Make an independent backup of the old source and served files.
 2. After publication is authorized, put only the contents of the verified `release/` folder at the root of a dedicated publishing branch. Include the existing domain in a root `CNAME` file and keep `.nojekyll`. Check whether an existing workflow could also deploy. Keep this source project separate.
-3. In Settings → Pages, choose the new branch and its root. Confirm the existing domain and HTTPS, then check the homepage, a previous article, comments, CV, dashboard and feed. If any critical check fails, restore the recorded source and settings. Review and activate the Now bridge only after verifying the switch.
+3. Verify that both main and codex/pages are allowed in the github-pages environment. In Settings → Pages, choose codex/pages and / (root). Confirm the existing domain and HTTPS, then check the homepage, a previous article, comments, CV, dashboard and feed. If any critical check fails, restore the recorded source and settings. Review and activate the Now bridge only after verifying the switch.
 4. If a separate read-only archive is desired, archive a copy. Archiving the active repository freezes collaboration. Reusing a renamed repository’s name can break old redirects.
 
 See [GitHub Pages sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [domain settings](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) and [repository archival](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories).

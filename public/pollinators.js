@@ -55,7 +55,7 @@ export function gardenFlight(random = Math.random) {
       const lift = 0.51 * Math.sin(2 * k) + 0.14 * Math.sin(5 * k + drift) + 0.04 * Math.cos(beat)
       const y = perch + (tall ? 0.053 : 0.111) * (air * (lift - 0.23) + (i ? 1.3 : 0.32) * reach)
       const heading = (f < 0.5 ? 1 : -1) * (i ? -1 : 1)
-      const size = (tall ? 0.027 : 0.022) * (0.91 + 0.15 * air)
+      const size = (tall ? 0.019 : 0.0195) * (0.91 + 0.15 * air)
       const tilt = air * (0.32 * Math.cos(k * 2) + 0.18 * Math.cos(5 * k + drift))
       const row = i * 2 + (Math.abs(f - 0.50) < 0.112 ? 0 : 1)
       pose(i, x, y, heading * size / aspect, size, tilt, 0.81 + 0.15 * air, col, row)

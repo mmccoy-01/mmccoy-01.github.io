@@ -116,7 +116,9 @@ test('the first phone flight leaves the flowers early and both insects remain vi
     const data = at(frame / 10)
     for (const j of [0, 8, 16, 24, 32]) {
       assert.ok(data[j] > .139 && data[j] < .919)
-      assert.ok(data[j + 3] * 800 > (j < 16 ? 18 : 7))
+      const span = data[j + 3] * 800
+      if (j < 16) assert.ok(span > 13 && span < 17)
+      else assert.ok(span > 7)
     }
   }
 })
