@@ -37,7 +37,7 @@ jobs:
         run: node scripts/update-now.mjs --write
 
       - name: Run site checks
-        run: npm test
+        run: node tests/now-issue-update.test.mjs
 
       - name: Create or update the preview pull request
         id: pull-request

@@ -1,35 +1,23 @@
 {
-  "name": "mmccoy-01.github.io",
-  "version": "1.0.0",
+  "name": "katalepsara",
   "private": true,
-  "description": "Personal Jekyll site for mmccoy-01.",
   "type": "module",
-  "homepage": "https://mmccoy-01.github.io",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/mmccoy-01/mmccoy-01.github.io.git"
-  },
-  "bugs": {
-    "url": "https://github.com/mmccoy-01/mmccoy-01.github.io/issues"
-  },
-  "license": "MIT",
   "scripts": {
-    "build": "gulp build",
-    "build:assets": "gulp assets",
-    "build:scripts": "gulp scripts",
-    "dev": "gulp",
-    "test": "node tests/github-highlight-static.test.mjs && node tests/now-page-static.test.mjs && node tests/now-issue-update.test.mjs && node tests/site-theme-static.test.mjs && node tests/site-integrity-static.test.mjs && node tests/chemosciences.test.mjs",
-    "audit": "npm audit --audit-level=high"
+    "build": "node build.mjs",
+    "start": "node serve.mjs",
+    "check": "node --test \"*.test.mjs\" && node validate.mjs",
+    "release": "node build.mjs --release && node --test \"*.test.mjs\" && node validate.mjs --release",
+    "check:external": "node verify-external.mjs",
+    "preview:release": "node serve.mjs --release"
   },
-  "engines": {
-    "node": ">=20"
-  },
-  "devDependencies": {
-    "gulp": "^5.0.1",
-    "gulp-concat": "^2.6.1",
-    "gulp-include": "^2.4.1",
-    "gulp-plumber": "^1.2.1",
-    "gulp-uglify": "^3.0.2",
-    "yaml": "^2.9.0"
+  "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/dancing-script": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "markdown-it": "^15.1.0",
+    "three": "^0.187.0",
+    "yaml": "^2.9.1"
   }
 }

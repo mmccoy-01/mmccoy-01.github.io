@@ -1,0 +1,78 @@
+name: Prepare Now page for Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - _data/now.json
+      - scripts/render-now.mjs
+      - scripts/sync-now.mjs
+  workflow_dispatch:
+    inputs:
+      verify_draft:
+        description: Verify draft creation without publishing a Now update
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pages-now
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mmccoy-01/mmccoy-01.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Render the approved data into the latest Pages shell
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFY_DRAFT: ${{ inputs.verify_draft }}
+        run: |
+          set -euo pipefail
+          base=codex/pages
+          branch=codex/now-preview
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            branch="codex/now-verification-$GITHUB_RUN_ID"
+          fi
+          git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
+          snapshot=$(git rev-parse "origin/$base")
+          lease=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          target="$RUNNER_TEMP/pages"
+          git worktree add --detach "$target" "$snapshot"
+          node scripts/sync-now.mjs "$target"
+          cd "$target"
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            printf '\n<!-- Now publishing workflow verification -->\n' >> now/index.html
+          fi
+          if git diff --quiet -- now/index.html; then
+            echo "Now already matches main. Check for any obsolete preview before merging."
+            exit 0
+          fi
+          git add -- now/index.html
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Now from approved main data"
+          test "$(git ls-remote --heads origin "refs/heads/$base" | cut -f1)" = "$snapshot"
+          git push --force-with-lease="refs/heads/$branch:$lease" origin "HEAD:refs/heads/$branch"
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            pr=$(gh pr create --draft --base "$base" --head "$branch" --title "Verify Now publishing (test only)" \
+              --body "Verifies that the workflow can open a draft without publishing. This test closes automatically.")
+            test "$(gh pr view "$pr" --json isDraft --jq .isDraft)" = true
+            echo "Verified draft: $pr"
+            gh pr close "$pr"
+            exit 0
+          fi
+          pr=$(gh pr list --base "$base" --head "$branch" --state open --json url --jq '.[0].url')
+          if [ -z "$pr" ]; then
+            gh pr create --draft --base "$base" --head "$branch" --assignee "$GITHUB_REPOSITORY_OWNER" --title "Refresh Now on Pages" \
+              --body "Review now/index.html against the approved data. Merge manually to trigger branch publishing."
+          else
+            echo "Updated $pr"
+          fi

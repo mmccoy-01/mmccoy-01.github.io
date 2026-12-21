@@ -1,0 +1,14 @@
+{
+  "Michael": {
+    "slug": "michael",
+    "name": "Michael McCoy",
+    "photo": "/michael.png",
+    "position": "Researcher and Philosopher",
+    "links": {
+      "About Michael": "/about/",
+      "GitHub": "https://github.com/mmccoy-01",
+      "LinkedIn": "https://www.linkedin.com/in/themichaelmccoy/",
+      "Contact": "/contact/"
+    }
+  }
+}

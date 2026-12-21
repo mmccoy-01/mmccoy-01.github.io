@@ -1,8 +1,7 @@
-.idea
-.DS_Store
-.sass-cache
-Gemfile.lock
-package-json.lock
-_site
-node_modules
-_drafts
+node_modules/
+dist/
+release/
+*.log
+
+# Private rescue copies and disconnected publication rehearsal
+.local-deploy/

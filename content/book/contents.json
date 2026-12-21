@@ -1,0 +1,82 @@
+[
+  {
+    "file": "frontmatter/copyright.html",
+    "title": "Copyright"
+  },
+  {
+    "file": "frontmatter/dedication.html",
+    "title": "Dedication"
+  },
+  {
+    "file": "frontmatter/epigraph.html",
+    "title": "Epigraph"
+  },
+  {
+    "file": "chapters/01-foreword.html",
+    "title": "Foreword"
+  },
+  {
+    "file": "chapters/02-preface.html",
+    "title": "Preface"
+  },
+  {
+    "file": "chapters/03-acknowledgments.html",
+    "title": "Acknowledgments"
+  },
+  {
+    "file": "chapters/04-introduction.html",
+    "title": "Introduction"
+  },
+  {
+    "file": "chapters/05-navigating-self-and-circumstance.html",
+    "title": "Navigating Self and Circumstance"
+  },
+  {
+    "file": "chapters/06-dichotomy-of-control-for-freedom.html",
+    "title": "Dichotomy of Control for Freedom"
+  },
+  {
+    "file": "chapters/07-emotional-resonance-regulation.html",
+    "title": "Emotional Resonance Regulation"
+  },
+  {
+    "file": "chapters/08-the-struggle-against-disruption.html",
+    "title": "The Struggle Against Disruption"
+  },
+  {
+    "file": "chapters/09-a-grave-threat-to-mental-health.html",
+    "title": "A Grave Threat to Mental Health"
+  },
+  {
+    "file": "chapters/10-if-the-threat-wins.html",
+    "title": "If the Threat Wins"
+  },
+  {
+    "file": "chapters/11-resolves-to-an-imperiled-perception.html",
+    "title": "Resolves to an Imperiled Perception"
+  },
+  {
+    "file": "chapters/12-integration-and-transcendence.html",
+    "title": "Integration and Transcendence"
+  },
+  {
+    "file": "chapters/13-duty-and-death.html",
+    "title": "Duty and Death"
+  },
+  {
+    "file": "chapters/14-shore-of-ignorance.html",
+    "title": "Shore of Ignorance"
+  },
+  {
+    "file": "chapters/15-conclusion.html",
+    "title": "Conclusion"
+  },
+  {
+    "file": "chapters/16-glossary.html",
+    "title": "Glossary"
+  },
+  {
+    "file": "chapters/17-about-the-author.html",
+    "title": "About the Author"
+  }
+]

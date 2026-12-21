@@ -1,332 +1,74 @@
-# mmccoy-01.github.io
+# Katâlepsāra
 
-## Dynamic color theme
+Run with Node 24. Install dependencies with `npm ci`, build with `npm run build`, and preview locally with `npm start`. Open http://127.0.0.1:4193/ for the cinematic courtyard, http://127.0.0.1:4193/live/ for the real-time courtyard, or http://127.0.0.1:4193/hybrid/ for the Cycles and WebGL version. The server serves only the generated dist folder. Rebuild after edits.
 
-The site and rendered book automatically use the visitor's operating-system
-light/dark preference on their first visit. A moon/sun button appears beside
-the search control in both the Jekyll header and Quarto chapter toolbar. The
-button is keyboard accessible, has a visible focus state, and provides a
-44&nbsp;px touch target on mobile and desktop.
+## Local release candidate
 
-After a reader uses the button, the selected mode is stored in
-`localStorage` under `katalepsara-color-theme` and follows them between posts
-and book chapters. The controller also synchronizes changes between open tabs.
-Post comments receive the matching high-contrast Giscus theme.
-To return to automatic system behavior, remove that storage entry in browser
-site settings or run this in the browser console:
+For the proposed deployment, run `npm run release` and `npm run preview:release`. Open http://127.0.0.1:4194/ for the hybrid homepage. Only the generated release folder is a publication candidate. The commands do not publish. Run `npm run check:external` separately after the release build for anonymous public endpoint checks. See [DEPLOYMENT.md](DEPLOYMENT.md) for validation, existing routes and rollback.
 
-```js
-window.SiteTheme.useSystemPreference();
+All pages use a dark color scheme. The courtyard stays still when the browser reports reduced motion or Data Saver. The first mobile frame uses up to 1.45 million pixels on touch displays in the hybrid scene. Subsequent frames adjust within the budget in response to frame time. Recent writing keeps a still until it enters view. On narrow touch screens the dove uses a 144-pixel pose and the water foreground can use a smaller image.
+
+Illustrations in the reader use responsive WebP previews. Tapping an illustration still opens the source. After replacing book art, regenerate previews with `node render/illustrations.mjs` from the project root with FFmpeg and ffprobe installed. Keep only current sizes under content/book/previews. Commit these previews alongside their originals. The regular build only copies files.
+
+## Writing
+
+Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front matter for title, date, and author. The author value is a key from content/authors.json. Add a profile there for each new contributor. The filename determines the URL. Setting draft to true excludes a post. Keep the input author-controlled because it supports HTML. The archive, full-text search, reading estimates, timeline, and feed are generated from the same posts. The featured post and the Ko-fi target are in templates.mjs. The build and the Now workflow read the same approved data in _data/now.json on main. The Now automation proposal and offline rollback exercise are described in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Origins
+
+- Michael McCoy’s posts, About text, RSS list download, Now data, and standalone wedding invitation were imported from his existing publication. Local links and markup were adapted, including text versions of flow diagrams. Cloudinary covers, inline images and embedded videos retain their original hosts. The dashboard at /PhD_Dashboard/ includes both research tabs, the existing public readers and the four saved Chemosciences editions. Its scripts and styles load only on that route. The CV remains a separate project at https://katalepsara.com/cv/cv-mfm.pdf. The original pink lotus is used for the phone icon and default shared image. The invitation uses the original standalone content and assets at /wedding/ with its own sound. Now reads a local snapshot. The monthly reminder and issue-based updates remain in the publication repository. The live repository keeps this source and the Now workflow on main, and publishes the generated site from codex/pages. Its source counterparts in automation/ share this renderer and prepare draft publishing PRs for codex/pages.
+- This project has its own Git history, templates, generator, visual design, scripts, and assets. Only the manuscript body, headings, front matter and referenced images from the existing Quarto book are used in the new book reader. The desktop and phone courtyard stills, pool foreground, marble bust, hanging cloth, dove pose sheet and book artwork were generated with OpenAI ImageGen and compressed as WebP. Both courtyards use projected ripples, drifting mist, light scattering and a wind-blown Roman standard. The cinematic courtyard uses the generated still as its environment. Its branch mesh, shifting sunlight, floating petals and animated rock dove use one animation clock. The dove uses 16 registered poses and a randomized schedule, with a separate column outline for each camera. Both scenes simulate a suspended cloth strip and superimpose dispersive surface ripples at the locations of taps and droplets. The foreground pool beneath Recent writing respects those same preferences. The WebGL version uses procedural geometry, materials and reflections. The header sound button starts an original Web Audio composition for acoustic harp with evolving phrases and a separate water layer. Following internal links in the same tab keeps the audio context alive and fades out water away from the courtyard. Reloads and new tabs start silent. The book uses the author’s supplied cover on the original terrace scene. The projected cover takes its grain and dappled light from the cloth underneath. A single WebGL canvas covers the right half of the terrace. It limits motion to the olive sprig, the loose end of the silk ribbon and the light falling on the cover and stone. Reduced motion renders one frame. Data Saver and browsers without WebGL 2 use the same cover projection in CSS. The wordmark is outlined from Dancing Script at weight 600.
+- Motion reference only, from [Atardecer mzt, Williams Osuna](https://commons.wikimedia.org/wiki/File:Atardecer_mzt.webm). No footage is bundled.
+- The archived Jekflix changelog includes its original MIT notice in public/licenses. The Consciousness essay credits the Creative Commons image where it appears. Fontsource supplies Dancing Script, Cormorant Garamond, EB Garamond and DM Sans under the SIL Open Font License. The build copies their licenses and the Three.js MIT notice to dist/licenses. The package lock records exact dependency versions.
+- Posts use the original GitHub Discussions repository and pathname mapping through Giscus. The contact form uses the existing Formspree form ID. Submitting a comment or message from this preview reaches the real service.
+- The local preview has no publishing credentials or deployment pipeline. RSS item links use the publication domain.
+
+## Hybrid rendering
+
+The colonnade, reliefs, shadows and articulated rock dove in /hybrid/ are original Blender geometry rendered offline with Cycles. The aqueduct, hillsides, olive sprays, roofs and cypresses are also rendered in Cycles, then layered into the cinematic backdrop. The original image supplies the sky, distant backdrop, some foreground foliage and the still fallback. Registered Cycles layers add mountain ridges, travertine steps, planted urns and trailing olive branches. The bust uses the larger marble cutout from the live courtyard, lit for the portico. The banner hangs from two bronze fittings inside the opening. WebGL adds reflected light, cloth, wind and local ripple packets.
+
+In the animated hybrid pool, Cycles renders the arcade a second time with the eye below the water plane. The two mirror textures are upside down relative to the pool. Keep the lens bounds in `render/portico.py` and `public/reflection.js` in sync. The basin layer holds the pads and two viewing angles of the lotus, including the underside between the near leaves. WebGL uses wave normals to sample the reflected view, refracted light and the visible garden. A 128 × 128 texture holds slopes and the concentration of light after refraction. The phone shader skips detailed optics beneath the essay. The cinematic path remains available while the hybrid textures load or if they fail to decode.
+
+Two butterflies and three hoverflies share a 40-pose Cycles sheet, a single instanced draw and the scene clock. The dove uses 81 orthographic exposures with randomized behavior and column occlusion. Its pose drives the tread shadow and a small reflected image in the pool. Only a 288-pixel copy of the pose sheet is uploaded to WebGL for the reflection. The high-resolution stone layer loads on pinch zoom. The browser pans the full scene during pinch zoom. After the gesture settles, the renderer increases the resolution of the whole canvas within its pixel budget. Both previews share the zoom code and tap response.
+
+The compressed assets are checked in. A regular site build needs neither Blender nor FFmpeg. To regenerate the assets from the project root, use Blender 4.5 and FFmpeg. Choose a scratch directory outside the website. Replace BAKES in the commands with that directory.
+
+```
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- wide BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- portrait BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- mirror BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- mirror-tall BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- dove BAKES
+blender -b --factory-startup -t 6 --python-exit-code 1 -P render/bake.py -- pollinators BAKES
+ffmpeg -i BAKES/pollinators.png -c:v libwebp -quality 94 public/pollinators.webp
+ffmpeg -i BAKES/wide.png -vf scale=2800:884 -c:v libwebp -quality 94 public/portico.webp
+ffmpeg -i BAKES/wide.png -vf scale=4060:-2 -c:v libwebp -quality 96 public/portico-hd.webp
+ffmpeg -i BAKES/portrait.png -vf scale=1200:940 -c:v libwebp -quality 94 public/portico-tall.webp
+ffmpeg -i BAKES/portrait.png -vf scale=2160:1692 -c:v libwebp -quality 96 public/portico-tall-hd.webp
+ffmpeg -i BAKES/mirror.png -c:v libwebp -quality 89 public/mirror.webp
+ffmpeg -i BAKES/mirror-tall.png -vf scale=840:-2 -c:v libwebp -quality 89 public/mirror-tall.webp
+ffmpeg -i BAKES/dove.png -c:v libwebp -quality 95 public/columba.webp
+ffmpeg -i public/columba.webp -vf scale=1296:1296:flags=lanczos -c:v libwebp -quality 94 -compression_level 5 public/columba-small.webp
+ffmpeg -i public/shallows.webp -vf scale=1080:720:flags=lanczos -c:v libwebp -quality 90 -compression_level 5 public/shallows-small.webp
 ```
 
-The shared files are `assets/js/site-theme.js` and
-`assets/css/site-theme.css`. Jekyll loads them globally from
-`_includes/head.html`; the book integration script adds root-relative loaders
-to every rendered chapter. No theme service, account, cookie, token, or backend
-is used.
+The main Blender jobs write editable .blend files on a full bake. The two mirror jobs reuse the portico source and output only a PNG. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs sound.test.mjs to check projection, motion, sound transitions and input.
 
-After replacing `book/` with a newly rendered Quarto `_book/`, run the existing
-integration command so both the color theme and highlighting feature are
-restored:
+## Grove and music sources
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/integrate-book-highlight.ps1
+For the valley and pool layers, run the same Blender command with each of `grove`, `grove-tall`, `basin` and `basin-tall`. The portrait layers are downsized to match the phone canvas budget.
+
+```
+ffmpeg -i BAKES/grove.png -c:v libwebp -quality 92 public/grove.webp
+ffmpeg -i BAKES/grove-tall.png -vf scale=1920:1440 -c:v libwebp -quality 90 public/grove-tall.webp
+ffmpeg -i BAKES/basin.png -c:v libwebp -quality 94 public/basin.webp
+ffmpeg -i BAKES/basin-tall.png -vf scale=1728:592 -c:v libwebp -quality 95 public/basin-tall.webp
 ```
 
-Static and browser checks for the theme are available at
-`tests/site-theme-static.test.mjs`, `tests/site-theme.browser.html`, and
-`tests/site-theme-jekyll.browser.html`.
+The recording bank in public/lyre.mp3 contains 11 single harp notes from [Versilian Studios VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp), recorded by Sam Gossner and Simon Dalzell, sample cutting by Elan Hickler/Soundemote. [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE). The KSHarp mf samples from D2 through C5 are trimmed, leveled, faded and packed at six-second offsets as 32 kHz mono audio. No music track is sampled. The browser composes phrases and renders the room and water after the listener opts in.
 
-## Highlight-triggered GitHub collaboration
+## Navigation and reading
 
-Jekyll posts and the rendered Quarto book in `book/` show a compact
-collaboration menu only after a reader selects meaningful article text. The
-single shared implementation supports `article.post-content` for posts and
-`main.content#quarto-document-content` for book chapters. It offers:
+Compass uses the [eight winds in Vitruvius, Book I, chapter 6](https://lexundria.com/vitr/1.6/gw). Its eight destinations are defined by winds in templates.mjs. The /map/ page is the direct fallback. Writing has two views sharing one index, year filter and search. /timeline/ redirects to /archive/?view=timeline. Authors are generated under /authors/. The essay subtitle and original post path are preserved. Giscus is requested near the discussion or on sign-in return. Player embeds on Now load after a click and mute the site soundtrack. The hourglass artwork was created with OpenAI ImageGen.
 
-- **Suggest edit**, which opens a GitHub issue with the rendered page, mapped
-  `.qmd` source path, exact passage, nearby paragraph context, and a place for
-  replacement text.
-- **Discuss passage**, which copies a Markdown discussion template and opens
-  the repository's New Discussion page in the configured category.
-
-No token, API credential, backend, database, framework, or runtime dependency is
-used.
-
-### Configuration
-
-Configuration constants are at the top of
-`assets/js/github-highlight.js`:
-
-| Setting | Current value | Notes |
-|---|---|---|
-| Repository | `mmccoy-01/mmccoy-01.github.io` | Taken from this repository's Git remote. |
-| Public site URL | `https://katalepsara.com/` | Fallback for Jekyll posts; rendered posts also receive their canonical URL as metadata. |
-| Public book URL | `https://katalepsara.com/book/` | Taken from the repository homepage/CNAME and the deployed `/book/` path. |
-| Discussion category | `general` | Discussions are enabled and this category currently exists. |
-| Minimum selection | 8 characters | Short or non-word selections do not show the menu. |
-| Maximum selection | 1,200 characters | Bounds GitHub issue URL size and clipboard content; longer selections show guidance instead of a menu. |
-| Content selectors | Quarto `main.content#quarto-document-content`; Jekyll `article.post-content[role='article']` | Prevents selections elsewhere on the site from triggering the menu. |
-| Issue template | `suggested-edit.yml` | Receives the dynamic source, page, passage, and context fields. |
-| Issue label | `suggested-edit` | Applied automatically by the repository issue form. |
-
-Confirm the public book URL if the canonical deployment changes.
-
-### Jekyll loader and source mapping
-
-`_includes/head.html` conditionally loads
-`assets/css/github-highlight.css` and `assets/js/github-highlight.js` for every
-page whose layout is `post`. It also emits the post's Markdown source path from
-Jekyll's `page.path` and its canonical public URL. Adding another
-`_posts/*.md` file therefore requires no feature-specific HTML or front matter.
-
-Post titles, publication details, cover images, pagination, controls, forms,
-code, and surrounding site navigation are excluded from selection handling.
-
-### Quarto loader and source mapping
-
-The repository contains rendered HTML but does not contain the book's Quarto
-source project, `_quarto.yml`, or `.qmd` files. The integration script therefore
-maps each rendered pathname to the conventional same-path `.qmd` source (for
-example, `chapters/04-introduction.html` to
-`chapters/04-introduction.qmd`) without using displayed chapter titles.
-
-`scripts/integrate-book-highlight.ps1` injects the source path as per-page
-metadata and regenerates `book/page-source-map.json` as a fallback. If any
-rendered pathname differs from its source pathname, add that exception to the
-script's `$sourceOverrides` table.
-
-After each future Quarto render:
-
-1. Copy the rendered `_book/` directory to this repository as `book/`.
-2. From this repository root, run:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/integrate-book-highlight.ps1
-   ```
-
-The script injects references to the same canonical `/assets/` JS and CSS used
-by Jekyll, so no implementation is copied into individual book pages. Each
-rendered HTML page only receives a loader reference and its source-path
-metadata.
-
-For a source project under active maintenance, the preferred long-term setup is
-to load the script during rendering (for example with a Quarto
-`include-after-body`) and emit
-`<meta name="github-highlight-source" content="path/to/chapter.qmd">` from a
-render filter. The JavaScript already gives that metadata precedence over the
-JSON fallback, so dependable source-offset metadata can later replace the issue
-workflow without redesigning the menu.
-
-### GitHub behavior and limitations
-
-[GitHub officially supports URL parameters for opening issues and prefilling
-issue-form fields](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue#creating-an-issue-from-a-url-query).
-The `labels` URL parameter requires the reader to have label permission, so this
-implementation does not use it. Instead,
-`.github/ISSUE_TEMPLATE/suggested-edit.yml` applies the existing
-`suggested-edit` label automatically and defines the structured source, page,
-passage, context, replacement, and explanation fields.
-
-GitHub documents defaults supplied by repository-owned
-[Discussion category forms](https://docs.github.com/en/discussions/managing-discussions-for-your-community/syntax-for-discussion-category-forms),
-but does not document reliable visitor-supplied URL parameters for prefilling a
-new Discussion's title and body. The feature therefore does not send invented
-parameters. It copies a Markdown template containing the title, public URL, and
-selected blockquote, opens
-`/discussions/new?category=general`, and briefly confirms that the reader can
-paste the context into GitHub. It uses `navigator.clipboard.writeText()` on a
-secure origin and falls back to the legacy browser copy command.
-
-Readers who are logged out will be asked to sign in by GitHub. The page cannot
-create an issue, Discussion, commit, or pull request on the reader's behalf. In
-particular, rendered text does not provide dependable `.qmd` offsets, so an
-accepted suggestion must be applied by a maintainer as a source commit or pull
-request.
-
-### Reader interaction
-
-On desktop, select text with the mouse or keyboard. On mobile, long-press and
-adjust the browser's native selection handles; the menu appears after the
-selection settles. The selected range and its text are stored before a menu
-button is activated, so tapping does not discard the passage context.
-
-The fixed menu clamps itself to the visual viewport. It is not shown for
-navigation, headers, footers, controls, forms, or code, and it closes on an
-outside press, Escape, a collapsed selection, substantial scrolling, or page
-navigation. Press Tab while the menu is visible to move keyboard focus into its
-actions. Controls use real buttons, visible focus rings, screen-reader labels,
-and 44 px minimum touch targets. On touch devices, actions activate directly on
-the first touch release and suppress the browser's delayed synthetic click. The
-Discussion action visibly notes that it copies context for the reader to paste.
-
-### Local testing
-
-In the separate Quarto source project, run:
-
-```powershell
-quarto render
-quarto preview
-```
-
-Then test selections near every viewport edge, across multiple lines and
-paragraphs, in excluded content, and with keyboard selection plus Escape. Use
-responsive device emulation as an initial check, then verify native long-press
-selection on iOS Safari and Android Chrome. Also test while logged out of
-GitHub, and deny clipboard permission once to exercise the fallback.
-
-To preview Jekyll posts from this repository on a system with Ruby and the
-bundle installed:
-
-```powershell
-npm install
-npm run dev
-```
-
-The development task builds the checked-in front-end assets, generates the
-Jekyll configuration and theme files, and starts Jekyll with live reload. Use
-`npm run build` for a production build, `npm test` for the static regression
-suite, and `npm run audit` to check the development toolchain for known package
-vulnerabilities. Node.js 20 or newer and Ruby Bundler are required.
-
-The shared implementation and output-only Quarto integration can be checked
-without rebuilding either source system:
-
-```powershell
-node --check assets/js/github-highlight.js
-node tests/github-highlight-static.test.mjs
-node --check assets/js/site-theme.js
-node tests/site-theme-static.test.mjs
-```
-
-For an automated browser smoke test, run Chrome or Edge headlessly against
-`tests/github-highlight.browser.html` and
-`tests/github-highlight-jekyll.browser.html`; confirm that each
-`#test-results` element has `data-status="passed"`.
-
-### Deployment
-
-Render in the source project, copy the contents of its `_book/` directory into
-this website repository's `book/` directory, and run the integration script
-above. Commit the updated `book/` output, shared `assets/`, source map, loader,
-and documentation, then push `main`. GitHub Pages serves the checked-in book at
-`/book/` and Jekyll automatically applies the shared loader to every post. No
-server configuration or secret is required.
-
-## `/now` page
-
-The site-wide navigation links to a modular page at `/now/`. Its writing,
-featured song, personalized Apple Music links, screen notes, “Presently”
-entries all live in `_data/now.json`. Edit that file for a routine update; the
-layout and responsive presentation do not need to change.
-
-The page uses `_layouts/now.html`, `pages/now.html`, `assets/css/now.css`, and
-`assets/js/now.js`. It follows the site's light/dark preference and uses the
-existing header, search, menu, and footer. The Now-specific styles are loaded
-only for this page.
-
-### Update the `/now` page from GitHub
-
-The repository includes one **Update the /now page** Issue Form. It provides
-optional fields for each Workshop card, notes on the current screen item, the
-featured Apple Music song, and a new movie or series. Blank fields preserve the
-committed value. A valid form submitted by the repository owner updates
-`_data/now.json`, runs the site checks, and opens or refreshes a review pull
-request. Merging that pull request publishes the update through the site's
-normal GitHub Pages flow.
-
-The optional On Screen section accepts either an IMDb title URL or an ID such as
-`tt0083399`. It uses that ID to retrieve the title, poster, year, type, director,
-genres, cast, plot, IMDb rating, Metascore, awards, and box office from OMDb. New
-titles appear first. Submitting an existing IMDb ID updates that entry instead
-of creating a duplicate, and the form also offers an explicit option to replace
-the current On Screen list. Viewing status, personal score, date label, and
-personal notes remain author-controlled form fields.
-
-The **Monthly /now reminder** workflow runs on the first day of each month at
-15:00 UTC and creates a single reminder issue containing a link to the form. It
-assigns that issue to the repository owner so GitHub Mobile can send an
-assignment notification. It will not create another while a reminder or update
-remains open. It can also be run manually from the Actions tab. After a form
-produces a pull request, any open monthly reminder is closed automatically.
-
-Before using the forms for the first time, open the repository's **Settings →
-Actions → General → Workflow permissions** and enable **Allow GitHub Actions to
-create and approve pull requests**. The workflows use the repository's built-in
-token, so no personal access token is required. Routine Workshop updates do not
-call a third-party service.
-
-Movie and series lookup requires one repository secret:
-
-1. Request an OMDb API key at <https://www.omdbapi.com/apikey.aspx>.
-2. Open **Settings → Secrets and variables → Actions** in the repository.
-3. Create a repository secret named `OMDB_API_KEY` containing that key.
-
-The key is supplied only to the owner-authorized update step. It is never added
-to `_data/now.json`, sent to the browser, printed in the pull request, or stored
-in the submitted issue.
-
-### Apple Music behavior
-
-The five playlist controls use the supplied personalized Apple Music URLs.
-Selecting one lazy-loads Apple's official embedded web player into a single
-shared panel, so the page never loads five players at once. No playlist opens
-by default. Selecting a Roman-numeral tab opens that playlist; selecting the
-same tab again collapses it, and another selection reopens or switches it. The
-featured song has its own compact, lazy-loaded Apple player. The players
-themselves provide Apple Music navigation, so the page does not add duplicate
-outbound links.
-
-Apple controls the embedded track list, regional availability, sign-in, and
-playback. Apple states that visitors who are not signed in may hear 30-second
-previews, while subscribers may sign in for full playback. Personalized
-playlist embeds can still vary by storefront or Apple account. Playback and
-outbound navigation remain Apple-managed. The page never autoplays audio and
-requires no MusicKit token or secret.
-
-Apple does not document a light/dark theme parameter for its cross-origin
-embedded player, so the site does not invent one. The page passes the active
-site theme as a standards-based `color-scheme` hint and themes the surrounding
-panel, but Apple ultimately controls the contents of its iframe. The hint is
-updated when the site theme toggle changes.
-
-### Featured-song and historical context
-
-The committed JSON is the page's durable source of truth. An optional,
-dependency-free build-time helper looks up the Apple track by its numeric ID
-and refreshes both its displayed and machine-readable catalog release dates:
-
-```powershell
-# Preview a proposed update without changing files
-node scripts/update-now.mjs
-
-# Apply the verified Apple metadata
-node scripts/update-now.mjs --write
-```
-
-For a future song, replace `music.apple_url` in `_data/now.json` and run the
-helper. It reads either a direct `/song/{id}` URL or the `?i={track-id}` form
-used by Apple album links, then updates the stored ID, title, artist, album,
-embed URL, and catalog dates together.
-
-The “In the world then” card reads `release_date_iso` and calls Wikimedia's
-official key-free “On this day” REST feed in the browser. It first looks for an
-event from the release year on the exact release day, then searches outward up
-to seven days. Multiple events are ranked deterministically using broad
-historical signals; the result and its Wikipedia source are cached for 30 days.
-If Wikimedia is unavailable, the card shows a generic release-date message
-rather than a manually maintained historical claim. The date is the Apple
-catalog release date, not a claim about a separate single release.
-
-Run the page's dependency-free checks with:
-
-```powershell
-node --check assets/js/now.js
-node --check scripts/update-now.mjs
-node tests/now-page-static.test.mjs
-```
-
-For a browser smoke test, open `tests/now-page.browser.html` or load it in
-Chrome/Edge headlessly and confirm `#test-results` has
-`data-status="passed"`. The fixture mocks Wikimedia and uses inert player URLs,
-so it is deterministic and makes no external requests.
+Run node --test for the site, motion and audio checks.
