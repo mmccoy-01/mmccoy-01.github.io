@@ -71,7 +71,7 @@ jobs:
           fi
           pr=$(gh pr list --base "$base" --head "$branch" --state open --json url --jq '.[0].url')
           if [ -z "$pr" ]; then
-            gh pr create --draft --base "$base" --head "$branch" --title "Refresh Now on Pages" \
+            gh pr create --draft --base "$base" --head "$branch" --assignee "$GITHUB_REPOSITORY_OWNER" --title "Refresh Now on Pages" \
               --body "Review now/index.html against the approved data. Merge manually to trigger branch publishing."
           else
             echo "Updated $pr"
