@@ -738,8 +738,8 @@ export async function mount(canvas, near = false, hybrid = false) {
   view?.addEventListener('resize', zoomChanged)
   document.addEventListener('visibilitychange', schedule)
   photo.addEventListener('load', queueFit)
-  if (hybrid && !near) {
-    plant(false, 6, 'marble', 'sculpted')
+  if (!near) {
+    if (hybrid) plant(false, 6, 'marble', 'sculpted')
     const sheet = new Image()
     sheet.src = '/pollinators.webp'
     Promise.all([import('./pollinators.js'), sheet.decode()])

@@ -107,6 +107,20 @@ test('cloth stays pinned and its hem remains within the rendered bounds', () => 
   assert.ok(max - min > 0.08 && min > -0.29 && max < 0.29)
 })
 
+test('the first phone flight leaves the flowers early and both insects remain visible in a tall crop', () => {
+  const flight = gardenFlight(() => 0.5)
+  const at = (t) => flight(t, true, 864 / 1821, [.78, 1, .139, 0])
+  const start = at(0)[0]
+  assert.ok(at(3)[0] > start + .09)
+  for (let frame = 0; frame < 600; frame++) {
+    const data = at(frame / 10)
+    for (const j of [0, 8, 16, 24, 32]) {
+      assert.ok(data[j] > .139 && data[j] < .919)
+      assert.ok(data[j + 3] * 800 > (j < 16 ? 18 : 7))
+    }
+  }
+})
+
 test('tap projection, pause, expiration and rapid input', (t) => {
   const host = new EventTarget()
   host.closest = () => null

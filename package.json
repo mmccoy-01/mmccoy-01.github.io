@@ -5,8 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node serve.mjs",
-    "check": "node --test && node validate.mjs",
-    "release": "node build.mjs --release && node --test && node validate.mjs --release",
+    "check": "node --test \"*.test.mjs\" && node validate.mjs",
+    "release": "node build.mjs --release && node --test \"*.test.mjs\" && node validate.mjs --release",
     "check:external": "node verify-external.mjs",
     "preview:release": "node serve.mjs --release"
   },

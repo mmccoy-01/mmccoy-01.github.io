@@ -1,15 +1,11 @@
+import { renderNow, escape, svg } from './automation/render-now.mjs'
+export { escape }
 import { readFileSync } from 'node:fs'
 import { authors, posts, now, aboutHtml } from './content.mjs'
 
 const site = 'Katâlepsāra'
 const support = 'https://ko-fi.com/katalepsara'
 const feature = posts.find((post) => post.url === '/the-world-we-forget-to-feel/')
-export const escape = (value) =>
-  String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
 const date = (value) =>
   new Date(value).toLocaleDateString('en-US', {
     month: 'long',
@@ -17,8 +13,6 @@ const date = (value) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
-const svg = (content, viewBox = '0 0 24 24') =>
-  `<svg aria-hidden="true" viewBox="${viewBox}" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`
 export const arrow = svg('<path d="M3 12h18m-7-7 7 7-7 7"/>')
 const compass = svg(
   '<circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/><path fill="currentColor" d="M17 7l-7 3 4 4z"/>',
@@ -318,66 +312,4 @@ export const map = page(
   'Compass',
   `<section class="reader directory"><h1>Compass</h1>${directory()}</section>`,
 )
-const paragraphs = (lines) => (lines || []).map((line) => `<p>${escape(line)}</p>`).join('')
-const music = now.music
-const player = (item, label) =>
-  `<a class="listen" data-player="${escape(item.embed_url)}" href="${escape(item.apple_url || item.url)}">${svg('<path fill="currentColor" d="M7 4L19 12 7 20z"/>')}${escape(label)}</a>`
-export const current = page(
-  'Now',
-  'Now',
-  `
-  <article class="journal">
-    <div class="study">
-      <div class="study-light" aria-hidden="true"><img src="/study.webp" alt="" fetchpriority="high"><i></i></div>
-      <div class="study-copy"><div class="label">Updated ${escape(now.last_updated)}</div>
-      <h1>Now</h1><p>${escape(now.intro)}</p></div>
-    </div>
-    <div class="meander" aria-hidden="true"></div>
-    <div class="journal-body">
-      <div class="journal-index" aria-label="On this page" role="navigation">
-        <a href="#workshop"><i>I</i> The Workshop</a>
-        <a href="#on-screen"><i>II</i> On Screen</a>
-        <a href="#rotation"><i>III</i> Heavy Rotation</a>
-      </div>
-      <div class="leaves">
-        <section id="workshop"><h2>The <em>Workshop</em></h2>
-          ${now.presently
-            .map(
-              (
-                item,
-              ) => `<section class="dispatch"><h3><span>${escape(item.roman)}</span>${escape(item.label)}</h3>
-          <p>${item.url ? `<a href="${escape(item.url)}">${escape(item.text)}</a>` : escape(item.text)}</p></section>`,
-            )
-            .join('')}
-        </section>
-        <section id="on-screen"><h2>On <em>Screen</em></h2>
-          ${now.screen
-            .map(
-              (item) => `<section class="screen-entry">
-            <div class="film"><img loading="lazy" src="${escape(item.poster)}" alt="${escape(item.title)} poster">
-              <div><div class="meta">${escape(item.date_label || item.status)}</div>
-              <h3>${escape(item.title)}</h3><div>${escape(item.year)} · ${escape(item.type)}</div>
-              <p>${escape(item.genres.join(' · '))}</p>
-              <a class="secondary" href="https://www.imdb.com/title/${escape(item.imdb_id)}/">IMDb ${escape(item.imdb_score)} ↗</a>
-              <p>My rating &nbsp; ${escape(item.personal_score)}</p></div></div>
-              ${paragraphs(item.notes)}
-              <details><summary>About ${escape(item.title)}</summary><p>${escape(item.plot)}</p>
-              <p>Starring ${escape(item.cast.join(', '))}</p><p>${escape(item.awards)}</p></details>
-          </section>`,
-            )
-            .join('')}
-        </section>
-        <section id="rotation"><h2>Heavy <em>Rotation</em></h2>
-          <div class="song"><div class="meta">${escape(music.release_date)}</div><h3>${escape(music.title)}</h3>
-          <p>${escape(music.artist)} · <em>${escape(music.album)}</em></p>
-          ${player(music, 'Listen to ' + music.title)}<a class="secondary" href="${escape(music.apple_url)}">Apple Music ↗</a>
-          <blockquote>${escape(music.note)}</blockquote>${paragraphs(music.interest)}</div>
-          <h3>Playlists</h3>
-          <div class="playlists">${now.playlists.map((item) => player(item, item.title)).join('')}</div>
-        </section>
-        <a class="secondary" href="https://nownownow.com/about">What is a Now page? ↗</a>
-      </div>
-    </div>
-  </article>`,
-  now.intro,
-)
+export const current = page('Now', 'Now', renderNow(now), now.intro)
