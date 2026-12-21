@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
-import { now } from './content.mjs'
-import { current } from './templates.mjs'
-import { updatePage } from './automation/sync-now.mjs'
+import { now } from '../scripts/site/content.mjs'
+import { current } from '../scripts/site/templates.mjs'
+import { updatePage } from '../automation/sync-now.mjs'
 
 const shell = current.replace('</head>', '<link rel="canonical" href="https://katalepsara.com/now/"></head>')
 

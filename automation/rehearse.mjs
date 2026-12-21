@@ -24,7 +24,7 @@ const bridge = 'codex/now-bridge'
 const now = 'now/index.html'
 const data = '_data/now.json'
 console.log('Trial directory', work)
-node(project, 'validate.mjs', '--release')
+node(project, 'scripts/validate.mjs', '--release')
 git(project, 'bundle', 'verify', bundle)
 git(work, 'clone', '--single-branch', '--branch', 'main', bundle, source)
 git(source, 'remote', 'remove', 'origin')

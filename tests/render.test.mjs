@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { frameBudget } from './public/viewport.js'
+import { frameBudget } from '../public/viewport.js'
 
 test('touch screens start lighter and healthy 60 and 90 Hz displays both reach full detail', () => {
   for (const interval of [1000 / 60, 2000 / 90]) {

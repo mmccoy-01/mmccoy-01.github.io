@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { score, ensemble } from './public/soundtrack.js'
+import { score, ensemble } from '../public/soundtrack.js'
 
 test('an hour of music has playable notes within each measure', () => {
   const song = score()

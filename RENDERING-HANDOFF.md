@@ -25,7 +25,7 @@ Use `/hybrid/` as the primary view. Preserve `/` and `/live/` for comparison. Se
 
 ## Verification
 
-Run `node --test`. Check portrait and desktop, pinch and pan at 2× and 3×, reduced motion, tap ripples, pause and resume, and essay navigation. Compare matched before and after crops. Report emulation separately from real-device measurements. Keep logs and screenshots small. The previous pass verified emulated Chrome and same-tab audio continuity. Actual phone frame time remains unmeasured.
+Run `node --test "tests/*.test.mjs"`. Check portrait and desktop, pinch and pan at 2× and 3×, reduced motion, tap ripples, pause and resume, and essay navigation. Compare matched before and after crops. Report emulation separately from real-device measurements. Keep logs and screenshots small. The previous pass verified emulated Chrome and same-tab audio continuity. Actual phone frame time remains unmeasured.
 
 ## Local resources on the current Windows laptop
 

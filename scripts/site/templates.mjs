@@ -1,4 +1,4 @@
-import { renderNow, escape, svg } from './automation/render-now.mjs'
+import { renderNow, escape, svg } from '../../automation/render-now.mjs'
 export { escape }
 import { readFileSync } from 'node:fs'
 import { authors, posts, now, aboutHtml } from './content.mjs'
@@ -23,7 +23,7 @@ const lotus = svg(
   <path d="M9 24 1 22q6 19 25 17m17-15 8-2Q45 41 26 39M12 42q7 3 14-3 7 6 14 3"/>`,
   '0 0 52 48',
 )
-const wordmark = readFileSync('wordmark.svg', 'utf8')
+const wordmark = readFileSync(new URL('./wordmark.svg', import.meta.url), 'utf8')
 const brand = `<a class="brand" href="/" aria-label="${site} home">${lotus}${wordmark}</a>`
 const winds = [
   ['/', 'Home', 'Septentrio', 50, 7],

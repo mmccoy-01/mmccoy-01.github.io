@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { posts, authors } from './content.mjs'
-import { home, archive, map, essay, profile, current, contact, escape } from './templates.mjs'
+import { posts, authors } from '../scripts/site/content.mjs'
+import { home, archive, map, essay, profile, current, contact, escape } from '../scripts/site/templates.mjs'
 
 test('eight distinct Compass headings and direct invitation', () => {
   assert.equal((map.match(/data-direction=/g) || []).length, 8)

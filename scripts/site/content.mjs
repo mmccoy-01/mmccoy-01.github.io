@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import MarkdownIt from 'markdown-it'
 import { parse } from 'yaml'
 
-const folder = new URL('./content/', import.meta.url)
+const folder = new URL('../../content/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n')
 
 // Local, author-controlled Markdown includes videos and book tables.
@@ -99,4 +99,4 @@ if (new Set(posts.map((post) => post.url)).size !== posts.length) {
 
 export const themeHistory = md.render(read('theme-changelog.md'))
 export const aboutHtml = md.render(read('about.md'))
-export const now = JSON.parse(readFileSync(new URL('./_data/now.json', import.meta.url), 'utf8'))
+export const now = JSON.parse(readFileSync(new URL('../../_data/now.json', import.meta.url), 'utf8'))

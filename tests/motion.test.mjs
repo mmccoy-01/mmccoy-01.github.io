@@ -1,12 +1,12 @@
-import { exposure } from './public/dove.js'
-import { terraceBreeze } from './public/terrace.js'
-import { coverProjection, terraceFit } from './public/jacket.js'
+import { exposure } from '../public/dove.js'
+import { terraceBreeze } from '../public/terrace.js'
+import { coverProjection, terraceFit } from '../public/jacket.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { hangingCloth } from './public/banner.js'
-import { frameSize } from './public/viewport.js'
-import { capillarySlopes, poolOptics, reservoir } from './public/water.js'
-import { gardenFlight } from './public/pollinators.js'
+import { hangingCloth } from '../public/banner.js'
+import { frameSize } from '../public/viewport.js'
+import { capillarySlopes, poolOptics, reservoir } from '../public/water.js'
+import { gardenFlight } from '../public/pollinators.js'
 
 test('fine wave slopes are repeatable and do not tilt the reflected horizon', () => {
   const slopes = capillarySlopes()

@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
-    "start": "node serve.mjs",
-    "check": "node --test \"*.test.mjs\" && node validate.mjs",
-    "release": "node build.mjs --release && node --test \"*.test.mjs\" && node validate.mjs --release",
-    "check:external": "node verify-external.mjs",
-    "preview:release": "node serve.mjs --release"
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "check": "node --test \"tests/*.test.mjs\" && node scripts/validate.mjs",
+    "release": "node scripts/build.mjs --release && node --test \"tests/*.test.mjs\" && node scripts/validate.mjs --release",
+    "check:external": "node scripts/verify-external.mjs",
+    "preview:release": "node scripts/serve.mjs --release"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",

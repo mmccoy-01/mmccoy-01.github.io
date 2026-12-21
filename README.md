@@ -12,7 +12,7 @@ Illustrations in the reader use responsive WebP previews. Tapping an illustratio
 
 ## Writing
 
-Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front matter for title, date, and author. The author value is a key from content/authors.json. Add a profile there for each new contributor. The filename determines the URL. Setting draft to true excludes a post. Keep the input author-controlled because it supports HTML. The archive, full-text search, reading estimates, timeline, and feed are generated from the same posts. The featured post and the Ko-fi target are in templates.mjs. The build and the Now workflow read the same approved data in _data/now.json on main. The Now automation proposal and offline rollback exercise are described in [DEPLOYMENT.md](DEPLOYMENT.md).
+Add a Markdown file to content/posts using YYYY-MM-DD-slug.md with YAML front matter for title, date, and author. The author value is a key from content/authors.json. Add a profile there for each new contributor. The filename determines the URL. Setting draft to true excludes a post. Keep the input author-controlled because it supports HTML. The archive, full-text search, reading estimates, timeline, and feed are generated from the same posts. The featured post and the Ko-fi target are in `scripts/site/templates.mjs`. The build and the Now workflow read the same approved data in _data/now.json on main. The Now automation proposal and offline rollback exercise are described in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Origins
 
@@ -52,7 +52,7 @@ ffmpeg -i public/columba.webp -vf scale=1296:1296:flags=lanczos -c:v libwebp -qu
 ffmpeg -i public/shallows.webp -vf scale=1080:720:flags=lanczos -c:v libwebp -quality 90 -compression_level 5 public/shallows-small.webp
 ```
 
-The main Blender jobs write editable .blend files on a full bake. The two mirror jobs reuse the portico source and output only a PNG. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run node --test motion.test.mjs sound.test.mjs to check projection, motion, sound transitions and input.
+The main Blender jobs write editable .blend files on a full bake. The two mirror jobs reuse the portico source and output only a PNG. Append cpu for CPU rendering or draft for a lower resolution trial. Use study in place of dove for a four-pose inspection. Run `node --test tests/motion.test.mjs tests/sound.test.mjs` to check projection, motion, sound transitions and input.
 
 ## Grove and music sources
 
@@ -69,6 +69,6 @@ The recording bank in public/lyre.mp3 contains 11 single harp notes from [Versil
 
 ## Navigation and reading
 
-Compass uses the [eight winds in Vitruvius, Book I, chapter 6](https://lexundria.com/vitr/1.6/gw). Its eight destinations are defined by winds in templates.mjs. The /map/ page is the direct fallback. Writing has two views sharing one index, year filter and search. /timeline/ redirects to /archive/?view=timeline. Authors are generated under /authors/. The essay subtitle and original post path are preserved. Giscus is requested near the discussion or on sign-in return. Player embeds on Now load after a click and mute the site soundtrack. The hourglass artwork was created with OpenAI ImageGen.
+Compass uses the [eight winds in Vitruvius, Book I, chapter 6](https://lexundria.com/vitr/1.6/gw). Its eight destinations are defined by winds in `scripts/site/templates.mjs`. The /map/ page is the direct fallback. Writing has two views sharing one index, year filter and search. /timeline/ redirects to /archive/?view=timeline. Authors are generated under /authors/. The essay subtitle and original post path are preserved. Giscus is requested near the discussion or on sign-in return. Player embeds on Now load after a click and mute the site soundtrack. The hourglass artwork was created with OpenAI ImageGen.
 
-Run node --test for the site, motion and audio checks.
+Run `npm run check` after a build for the site, motion, audio and Now checks.

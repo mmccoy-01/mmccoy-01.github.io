@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, rmSync } f
 import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
-import { authors, posts, themeHistory } from './content.mjs'
+import { authors, posts, themeHistory } from './site/content.mjs'
 import {
   contact,
   page,
@@ -16,14 +16,14 @@ import {
   icon,
   essay,
   escape,
-} from './templates.mjs'
+} from './site/templates.mjs'
 
-import { buildBook } from './book.mjs'
+import { buildBook } from './site/book.mjs'
 
 const origin = 'https://katalepsara.com'
 const release = process.argv.includes('--release')
 const root = release ? 'release' : 'dist'
-const output = new URL('./' + root + '/', import.meta.url)
+const output = new URL('../' + root + '/', import.meta.url)
 rmSync(output, { recursive: true, force: true })
 cpSync('public', output, {
   recursive: true,
@@ -102,7 +102,7 @@ for (const font of [
   cpSync('node_modules/' + font + '/LICENSE', root + '/licenses/' + font.split('/').at(-1) + '.txt')
 }
 await build({
-  entryPoints: { style: 'screen.css', live: 'scene/live.js', dashboard: 'content/dashboard/dashboard.css' },
+  entryPoints: { style: 'styles/screen.css', live: 'scene/live.js', dashboard: 'content/dashboard/dashboard.css' },
   outdir: root,
   format: 'esm',
   bundle: true,
