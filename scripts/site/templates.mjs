@@ -1,4 +1,4 @@
-import { renderNow, escape, svg } from '../../automation/render-now.mjs'
+import { renderNow, escape, svg } from './render-now.mjs'
 export { escape }
 import { readFileSync } from 'node:fs'
 import { authors, posts, now, aboutHtml } from './content.mjs'

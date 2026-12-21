@@ -40,15 +40,15 @@ Run `npm run check:external` separately with network access to check public prov
 | --- | --- |
 | `/PhD_Dashboard/` | The build serves both research tabs, calendars, maps and the lazy HTML panel. Allow reads from api.github.com and raw.githubusercontent.com. Keep the existing data publishing jobs independent. The primary PhD tab needs GitHub. The Chemosciences tab can show its saved October editions when the index is unreachable. |
 | CV | The [canonical PDF](https://katalepsara.com/cv/cv-mfm.pdf) belongs to the separate weekly CV project. Keep the [GitHub Pages project domain mapping](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages) on the same account or explicitly route /cv/ to that publisher before moving hosts. The release validator rejects any files under /cv/. |
-| Now | The source and monthly form share _data/now.json on main. Once the form data PR is approved and merged, the workflow proposes the static page update as a draft against codex/pages. |
+| Now | The source and monthly form share _data/now.json on main. The form opens an assigned draft PR against main. Merging it triggers the regular Pages build. |
 | RSS and bookmarks | Recheck /feed.xml, /timeline/, /staff.html, article aliases, the OPML download and direct chapter URLs. Old category and tag routes lead to the writing archive. |
 | Giscus, Formspree, Google Forms | Confirm permitted domains, sign-in return and delivery using test settings. Keep the original path mapping for Giscus. The contact receipt at /contact/message-sent/ is available for a [Formspree redirect](https://help.formspree.io/articles/form-and-project-settings/thank-you-redirect/). The guest RSVP has a direct link when cookies prevent embedding. |
 | Remote media | Check Cloudinary image transformations and fallback URLs, wedding photography and trailer, embedded audio, external article media and Apple Music. Test failure of a third-party host. |
 | Offsite citations | Corrected the UNSW domain and the stray period in the Dartmouth link. [UNSW](https://www.unsw.edu.au/student/managing-your-studies/academic-skills-support/toolkit/note-taking/reading) served its updated reading page. The corrected Dartmouth address redirected to the [note-taking page](https://academic-skills.dartmouth.edu/learning-resources/learning-strategies/notetaking-listening), which blocked automated requests. Confirm it in a regular browser. |
 
-## Offline handoff, December 20, 2026
+## Archived branch-based cutover, December 20, 2026
 
-The release now publishes from codex/pages at / (root). main holds the new source and the Now automation. archive/jekflix preserves the retired source and original license. GitHub settings were inspected on December 20, 2026. The [successful Pages build #208](https://github.com/mmccoy-01/mmccoy-01.github.io/actions/runs/48098030601) deployed 9a53a32 from main, matching the original backup.
+These notes record the earlier codex/pages setup and its recovery bundles. The current Pages workflow builds from main. GitHub settings were inspected on December 20, 2026. The [successful Pages build #208](https://github.com/mmccoy-01/mmccoy-01.github.io/actions/runs/48098030601) deployed 9a53a32 from main, matching the original backup.
 
 ### Verified GitHub settings and launch conditions
 
@@ -81,36 +81,6 @@ git -C restored-candidate rev-parse HEAD
 ```
 
 The expected original revision is 9a53a32c42512d0142c0a28b7f1c079bb5ef60af. The rehearsal switched to the candidate, back to that commit and again to the candidate. All files matched. Settings, secrets, GitHub account data, domain ownership and hosted comments are outside these bundles.
-
-### Now handoff
-
-- Keep main as the default branch for the existing monthly reminder, owner issue form, OMDb and Apple Music enrichment, tests and data PR. Keep the existing OMDB_API_KEY in the repository's secrets. The draft PR permission was verified in GitHub. No credentials belong in the static branch.
-- The hosted workflow is active on main at 04d7b1c. The original reminder and form were preserved. The [hosted verification](https://github.com/mmccoy-01/mmccoy-01.github.io/actions/runs/50804936191) created [draft PR #48](https://github.com/mmccoy-01/mmccoy-01.github.io/pull/48), confirmed it changed only now/index.html and closed it without merging. Keep the hosted scripts and their counterparts in automation/ in step on future template changes.
-- After a reviewed data PR merges into main, the workflow uses the current codex/pages shell to render only now/index.html into codex/now-preview. That branch is bot-owned. Review the latest draft against main's _data/now.json and merge it yourself into codex/pages. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) skips branch builds for bot commits using GITHUB_TOKEN. If the input reverts to the published version, close any obsolete preview. After a conflicting site update, rerun the workflow from main before reviewing.
-- The offline exercise passed the legacy issue tests, an owner form edit, escaping, repeat execution, data restore and the workflow shell against a file-only Git remote with simulated PR creation and refresh. Hosted execution, notifications, scheduling and metadata requests still require confirmation after activation.
-- Before another full release, compare the current public main commit with the backup. Refresh the backup from a trusted current checkout if it changed. Ensure the working copy includes the latest approved _data/now.json from main. Run npm run release and node automation/rehearse.mjs in this project. Each rehearsal creates a fresh trial, checks data parity and creates a local initial branch. For subsequent updates preserve the existing publishing branch history and review the new tree as a normal commit. Never force-push the candidate over a live branch.
-
-### Rollback decision
-
-If the domain, CV, dashboard, main navigation, Now or a prior article fails after switching, restore the previous verified commit on codex/pages with a normal revert or a restoring commit. Check CNAME, HTTPS, the last successful deployment and the served responses again. To restore the original Jekflix site instead, explicitly allow archive/jekflix in the Pages environment and select its root as the source. Suspend the new Now publishing proposal during recovery. Preserve the old data and issue history. A source switch on GitHub has not been tested.
-
-## Proposed GitHub Pages switch
-
-1. Keep `mmccoy-01/mmccoy-01.github.io` active so existing Discussions, issue forms and the domain stay together. Tag the last published commit and retain the original source branch. Save the current Pages branch, folder, domain and HTTPS settings. Make an independent backup of the old source and served files.
-2. After publication is authorized, put only the contents of the verified `release/` folder at the root of a dedicated publishing branch. Include the existing domain in a root `CNAME` file and keep `.nojekyll`. Check whether an existing workflow could also deploy. Keep this source project separate.
-3. Verify that both main and codex/pages are allowed in the github-pages environment. In Settings → Pages, choose codex/pages and / (root). Confirm the existing domain and HTTPS, then check the homepage, a previous article, comments, CV, dashboard and feed. If any critical check fails, restore the recorded source and settings. Confirm the approved Now data is current before a full release.
-4. If a separate read-only archive is desired, archive a copy. Archiving the active repository freezes collaboration. Reusing a renamed repository’s name can break old redirects.
-
-See [GitHub Pages sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), [domain settings](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) and [repository archival](https://docs.github.com/en/repositories/archiving-a-github-repository/archiving-repositories).
-
-## Cutover and rollback
-
-Prefer a single switch between complete, versioned artifacts on the existing host. Preserve the domain and HTTPS routing. Keep the same origin and path layout for bookmarks and discussion mapping. Preserve any existing custom-domain configuration required by the host. The candidate contains a .nojekyll marker and does not prescribe a new domain configuration.
-
-- Serve directory indexes, the custom 404 with a real 404 status, and correct MIME types for JS modules, CSS, JSON, WebP, SVG, fonts, RSS, XML and audio. Support MP3 byte ranges. Enable compression for text assets.
-- Revalidate HTML, unversioned JS, CSS, images, search indexes, RSS and the sitemap. Only content-hashed module filenames are safe for long immutable caching. Retain the preceding version's hashed chunks through the transition for readers with an open tab.
-- Immediately check the root, one old article, a chapter and its images, search, the dashboard and CV, feed, sitemap and a missing URL. Watch for failed module requests, missing media and unexpected redirects.
-- If navigation, rendering or a critical route fails, restore the previous verified static release on codex/pages. The legacy site is available on archive/jekflix for a separate rollback. Revalidate cached entry points and repeat the same checks. Preserve uploaded content and discussions. Reproduce the failure on a private preview before trying again.
 
 ## Local audit, December 20, 2026
 
