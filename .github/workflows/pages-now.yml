@@ -7,6 +7,11 @@ on:
       - scripts/render-now.mjs
       - scripts/sync-now.mjs
   workflow_dispatch:
+    inputs:
+      verify_draft:
+        description: Verify draft creation without publishing a Now update
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,10 +32,14 @@ jobs:
       - name: Render the approved data into the latest Pages shell
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERIFY_DRAFT: ${{ inputs.verify_draft }}
         run: |
           set -euo pipefail
           base=codex/pages
           branch=codex/now-preview
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            branch="codex/now-verification-$GITHUB_RUN_ID"
+          fi
           git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
           snapshot=$(git rev-parse "origin/$base")
           lease=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
@@ -38,6 +47,9 @@ jobs:
           git worktree add --detach "$target" "$snapshot"
           node scripts/sync-now.mjs "$target"
           cd "$target"
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            printf '\n<!-- Now publishing workflow verification -->\n' >> now/index.html
+          fi
           if git diff --quiet -- now/index.html; then
             echo "Now already matches main. Check for any obsolete preview before merging."
             exit 0
@@ -49,6 +61,14 @@ jobs:
           git commit -m "Refresh Now from approved main data"
           test "$(git ls-remote --heads origin "refs/heads/$base" | cut -f1)" = "$snapshot"
           git push --force-with-lease="refs/heads/$branch:$lease" origin "HEAD:refs/heads/$branch"
+          if [[ "$VERIFY_DRAFT" == true ]]; then
+            pr=$(gh pr create --draft --base "$base" --head "$branch" --title "Verify Now publishing (test only)" \
+              --body "Verifies that the workflow can open a draft without publishing. This test closes automatically.")
+            test "$(gh pr view "$pr" --json isDraft --jq .isDraft)" = true
+            echo "Verified draft: $pr"
+            gh pr close "$pr"
+            exit 0
+          fi
           pr=$(gh pr list --base "$base" --head "$branch" --state open --json url --jq '.[0].url')
           if [ -z "$pr" ]; then
             gh pr create --draft --base "$base" --head "$branch" --title "Refresh Now on Pages" \
@@ -56,3 +76,4 @@ jobs:
           else
             echo "Updated $pr"
           fi
+
