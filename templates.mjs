@@ -175,8 +175,8 @@ export function home(live, hybrid = false) {
       <picture hidden><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
         <img src="/courtyard.webp" alt="">
       </picture>
-    </template>` : ''}
-    <canvas aria-hidden="true"></canvas>
+    </template>
+    ` : ''}<canvas aria-hidden="true"></canvas>
     <div class="intro">
       <div class="label"><i></i>Featured essay</div>
       <h1>${title}</h1>
