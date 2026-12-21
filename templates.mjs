@@ -168,9 +168,14 @@ export function home(live, hybrid = false) {
     'Home',
     `
   <section class="hero" data-scene="${live ? 'live' : hybrid ? 'hybrid' : 'cinematic'}">
-    <picture><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
-      <img fetchpriority="high" src="/courtyard.webp" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
+    <picture><source media="(max-aspect-ratio: 9/10)" srcset="/${hybrid ? 'courtyard-first-tall' : 'portrait'}.webp">
+      <img fetchpriority="high" src="/${hybrid ? 'courtyard-first-wide' : 'courtyard'}.webp" alt="Evening light falls across a pink lotus, a marble bust of Marcus Aurelius and a distant aqueduct beyond the colonnade.">
     </picture>
+    ${hybrid ? `<template class="scene-source">
+      <picture hidden><source media="(max-aspect-ratio: 9/10)" srcset="/portrait.webp">
+        <img src="/courtyard.webp" alt="">
+      </picture>
+    </template>` : ''}
     <canvas aria-hidden="true"></canvas>
     <div class="intro">
       <div class="label"><i></i>Featured essay</div>

@@ -1,3 +1,5 @@
+import { courtyardImages, sceneUrl } from './courtyard-assets.js'
+
 export function courtyard(hero, signal) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const live = hero.dataset.scene === 'live'
@@ -7,6 +9,7 @@ export function courtyard(hero, signal) {
   const canvas = hero.querySelector('canvas')
   const connection = navigator.connection
   let paused = false, unavailable = false
+  let sourcePhoto
   let attached = true
   let near = false
 
@@ -19,21 +22,30 @@ export function courtyard(hero, signal) {
         return
       }
       if (renderer) {
+        target.classList.add('ready')
         renderer.resume()
         return
       }
       const task = (pending = {})
       try {
-        const module = live && !water ? await import('/live.js') : await import('/light.js')
+        const images = !live && !water ? courtyardImages(hybrid) : undefined
+        if (hybrid && !water && !sourcePhoto) {
+          const picture = hero.querySelector('.scene-source').content.firstElementChild.cloneNode(true)
+          sourcePhoto = picture.querySelector('img')
+          hero.append(picture)
+        }
+        const module = live && !water ? await import('/live.js') : await import(sceneUrl('/light.js'))
         if (signal.aborted || task !== pending) return
-        const scene = await module.mount(target, water, !water && hybrid)
+        const scene = await module.mount(target, water, !water && hybrid, images, water ? undefined : sourcePhoto)
         if (signal.aborted || task !== pending) {
           scene.dispose(signal.aborted)
           return
         }
         renderer = scene
-        target.classList.add('ready')
-        if (!paused && attached && (!water || near)) renderer.resume()
+        if (!paused && attached && (!water || near)) {
+          target.classList.add('ready')
+          renderer.resume()
+        }
       } catch (error) {
         if (signal.aborted || task !== pending) return
         failed = true

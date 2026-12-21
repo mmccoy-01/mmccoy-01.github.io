@@ -1,3 +1,4 @@
+import { courtyardImages } from './courtyard-assets.js'
 import { reflectionGLSL } from './reflection.js'
 import { frameBudget, frameSize } from './viewport.js'
 import { rockDove } from './dove.js'
@@ -284,8 +285,7 @@ void main() {
 #ifdef HYBRID
   // Outside the thin contact band the optical surface covers the
   // background entirely. Avoid shading the portico and bust twice.
-  bool optical=mirrored && blooming && built;
-  if(mask<1. || !optical) {
+  if(mask<1.) {
 #endif
     base = texture(plate,materialUV).rgb*(1.+dapple);
     if (zoom>1.01) {
@@ -344,17 +344,13 @@ void main() {
 #endif
   if(p.y>camera.w-.022) {
     vec3 plant = floatingBed(p);
-    vec3 water;
 #ifdef HYBRID
-    if(optical) {
-      water=courtyardWater(p,sun,standard,pixel,plant);
-      base=mix(base,water,mask);
-    } else
+    vec3 water=courtyardWater(p,sun,standard,pixel,plant);
+    base=mix(base,water,mask);
+#else
+    vec3 water=plateWater(p,base,sun.x,standard,pixel);
+    if(plant.z>0.) water=mix(water,textureLod(plate,p+plant.xy,0.).rgb,plant.z);
 #endif
-    {
-      water=plateWater(p,base,sun.x,standard,pixel);
-      if(plant.z>0.) water=mix(water,textureLod(plate,p+plant.xy,0.).rgb,plant.z);
-    }
     color = mix(color,water,mask);
     if (tall) {
       color = afloat(color,p,vec2(.491,.45),.0115,1.2,pixel);
@@ -431,12 +427,16 @@ async function decodePlate(photo) {
   }
 }
 
-export async function mount(canvas, near = false, hybrid = false) {
+export async function mount(canvas, near = false, hybrid = false, images, sourcePhoto) {
   const host = canvas.parentElement
-  const photo = host.querySelector('img')
+  const poster = host.querySelector('img')
+  const photo = sourcePhoto ?? poster
+  const plateReady = decodePlate(photo).then(() => true, () => false)
   if (!near) {
+    images ??= courtyardImages(hybrid)
     // Present the still and text before a cold GPU context can delay paint.
-    await decodePlate(photo)
+    if (poster !== photo) await decodePlate(poster)
+    else if (!await plateReady) throw Error('Courtyard image unavailable')
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }
   const gl = canvas.getContext('webgl2', {
@@ -446,19 +446,19 @@ export async function mount(canvas, near = false, hybrid = false) {
     depth: false,
   })
   if (!gl) throw new Error('Pool lighting requires WebGL 2')
-  const wool = new Image()
-  const atlas = new Image()
-  if (!near) {
-    wool.src = '/standard.webp'
-    const compact = matchMedia('(max-width: 600px) and (pointer: coarse)').matches
-    atlas.src = hybrid ? (compact ? '/columba-small.webp' : '/columba.webp') : '/doves.webp'
-  }
-  const poses = near ? null : atlas.decode().then(() => atlas, () => null)
-  const [program] = await Promise.all([
+  const compact = !near && matchMedia('(max-width: 600px) and (pointer: coarse)').matches
+  const poses = near ? null : images(hybrid ? (compact ? '/columba-small.webp' : '/columba.webp') : '/doves.webp', 'low')
+  const insectAssets = near ? null : Promise.all([
+    import('./pollinators.js'),
+    images('/pollinators.webp'),
+  ]).catch(() => null)
+  const [program, decoded, wool] = await Promise.all([
     linkProgram(gl, near ? shallowsVertex : foliageVertex, near ? common + shallowsFragment : fragment(hybrid)),
-    near ? decodePlate(photo) : null,
-    near ? null : wool.decode(),
+    plateReady,
+    near ? null : images('/standard.webp'),
   ])
+  if (!decoded) throw Error('Courtyard image unavailable')
+  if (!near && !wool) throw Error('Banner texture unavailable')
   gl.useProgram(program)
   let dove
   const trees = near ? null : canopy(gl, program)
@@ -581,17 +581,15 @@ export async function mount(canvas, near = false, hybrid = false) {
     requested = url
     if (loaded === url) {
       gl.uniform1i(location('built'), 1)
-      return
+      return true
     }
     if (!loaded.startsWith(path + '.') && !loaded.startsWith(path + '-hd.'))
       gl.uniform1i(location('built'), 0)
-    const image = new Image()
-    image.src = url
-    try {
-      await image.decode()
-    } catch {
+    // Reuse the preloaded base image. A close-up stays deferred until pinch zoom.
+    const image = await images(url)
+    if (!image) {
       if (!disposed && requested === url && close) return setStone(tall, 1)
-      return
+      return false
     }
     if (disposed || requested !== url) return
     gl.activeTexture(gl.TEXTURE2)
@@ -602,6 +600,7 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.activeTexture(gl.TEXTURE1)
     loaded = url
     gl.uniform1i(location('built'), 1)
+    return true
   }
 
   const layerPaths = new Map()
@@ -611,13 +610,8 @@ export async function mount(canvas, near = false, hybrid = false) {
     if (layerPaths.get(unit) === path) return
     layerPaths.set(unit, path)
     gl.uniform1i(location(flag), 0)
-    const layer = new Image()
-    layer.src = path
-    try {
-      await layer.decode()
-    } catch {
-      return
-    }
+    const layer = await images(path)
+    if (!layer) return false
     if (disposed || layerPaths.get(unit) !== path) return
     gl.activeTexture(gl.TEXTURE0 + unit)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
@@ -626,10 +620,11 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.activeTexture(gl.TEXTURE1)
     gl.uniform1i(location(flag), 1)
+    return true
   }
 
   let lastWidth, lastHeight, lastZoom
-  function resize() {
+  function resize(loadLayers = true) {
     fitPending = false
     const width = host.clientWidth
     const height = host.clientHeight
@@ -670,11 +665,18 @@ export async function mount(canvas, near = false, hybrid = false) {
     gl.uniform1i(location('tall'), tall)
     trees?.fit(tall)
     dove?.fit(tall, crop)
-    setStone(tall, zoom)
-    plant(tall, 3, 'grove', 'planted')
-    plant(tall, 4, 'basin', 'blooming')
-    plant(tall, 9, 'mirror', 'mirrored')
+    if (loadLayers && hybrid && !near) updateLayers(tall, zoom)
     return true
+  }
+
+  function updateLayers(tall, zoom, first = false) {
+    return Promise.all([
+      setStone(tall, zoom),
+      plant(tall, 3, 'grove', 'planted'),
+      plant(tall, 4, 'basin', 'blooming'),
+      plant(tall, 9, 'mirror', 'mirrored'),
+      first ? plant(false, 6, 'marble', 'sculpted') : true,
+    ])
   }
 
   // Image decoders only update textures. This clock composites their
@@ -732,22 +734,32 @@ export async function mount(canvas, near = false, hybrid = false) {
     },
     { threshold: 0.001 },
   )
-  if (resize()) render()
+  if (hybrid && !near) {
+    const initialTall = photo.naturalWidth < photo.naturalHeight
+    const [layers] = await Promise.all([updateLayers(initialTall, 1, true), insectAssets])
+    // The picture may select its other source during startup.
+    const tall = photo.naturalWidth < photo.naturalHeight
+    if (tall !== initialTall) {
+      const reoriented = await updateLayers(tall, 1)
+      if (!reoriented.every(Boolean) || !layers[4]) throw Error('A courtyard layer is unavailable')
+    } else if (!layers.every(Boolean)) {
+      throw Error('A courtyard layer is unavailable')
+    }
+  }
+  const sprites = await insectAssets
+  if (sprites?.[1]) {
+    try {
+      insects = sprites[0].pollinators(gl, program, shader, sprites[1])
+    } catch (error) {
+      console.warn('Garden insects unavailable', error)
+    }
+  }
+  if (resize(false)) render()
   sizeWatch.observe(host)
   inView.observe(near ? canvas.closest('#recent') : host)
   view?.addEventListener('resize', zoomChanged)
   document.addEventListener('visibilitychange', schedule)
   photo.addEventListener('load', queueFit)
-  if (!near) {
-    if (hybrid) plant(false, 6, 'marble', 'sculpted')
-    const sheet = new Image()
-    sheet.src = '/pollinators.webp'
-    Promise.all([import('./pollinators.js'), sheet.decode()])
-      .then(([module]) => {
-        if (!disposed) insects = module.pollinators(gl, program, shader, sheet)
-      })
-      .catch((error) => console.warn('Garden insects unavailable', error))
-  }
   return {
     resume() {
       playing = true

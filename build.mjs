@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { authors, posts, themeHistory } from './content.mjs'
 import {
@@ -33,6 +34,14 @@ cpSync('content/assets', root + '/assets', {
   filter: (path) => !path.endsWith('readings.js'),
 })
 
+// Keep the placeholder, renderer and registered textures from the same release.
+const sceneHash = createHash('sha256')
+for (const dir of ['public', 'scene']) {
+  for (const file of readdirSync(dir).filter((name) => /\.(?:webp|js)$/.test(name)).sort()) {
+    sceneHash.update(dir + '/' + file + '\0').update(readFileSync(join(dir, file)))
+  }
+}
+const sceneRevision = sceneHash.digest('hex').slice(0, 12)
 const sitemap = []
 function metadata(path, html) {
   const comparison = path === '/hybrid/' || path === '/live/'
@@ -69,6 +78,15 @@ function metadata(path, html) {
 function write(path, content) {
   if (content.startsWith('<!doctype html>') && content.includes('name="description"'))
     content = metadata(path, content)
+  if (content.includes('data-scene="hybrid"') || content.includes('data-scene="cinematic"')) {
+    content = content.replace(/"(\/(?:portrait|courtyard|courtyard-first-tall|courtyard-first-wide|shallows|shallows-small)\.webp)(?=[" ,])/g,
+      (_, asset) => '"' + asset + '?v=' + sceneRevision)
+    // A srcset contains two independent URLs.
+    content = content.replace(', /shallows.webp 1536w', ', /shallows.webp?v=' + sceneRevision + ' 1536w')
+  }
+  if (content.includes('<script src="/site.js"')) {
+    content = content.replace('src="/site.js"', 'src="/site.js?v=' + sceneRevision + '"')
+  }
   const filename = join(root, path, path.endsWith('/') ? 'index.html' : '')
   mkdirSync(dirname(filename), { recursive: true })
   writeFileSync(filename, content)
@@ -101,7 +119,8 @@ await build({
   format: 'esm',
   bundle: true,
   splitting: true,
-  external: ['/live.js', '/light.js'],
+  external: ['/live.js'],
+  define: { __SCENE_REVISION__: JSON.stringify(sceneRevision) },
   chunkNames: 'modules/[name]-[hash]',
   minify: true,
   legalComments: 'eof',
