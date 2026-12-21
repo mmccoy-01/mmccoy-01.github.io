@@ -1,5 +1,11 @@
 # Katâlepsāra release plan
 
+## Current publication
+
+GitHub Pages uses GitHub Actions. A push to main builds and validates the release and deploys that artifact to katalepsara.com. The Now form and monthly reminder run on main. Review and merge the assigned draft to publish a Now update. Feature and Now branches are temporary. archive/jekflix holds the old site.
+
+For a rollback, revert the offending commit on main and let the deployment workflow rebuild. Keep archive/jekflix and the verified branch backup for recovery of the older site. The branch-based instructions below record the prior cutover.
+
 The publishing target is the root of https://katalepsara.com. The project builds static files. There is no production connection in these commands. The existing publication remains the rollback source.
 
 ## Build and review

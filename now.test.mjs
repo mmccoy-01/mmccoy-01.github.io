@@ -32,12 +32,14 @@ test('Now data cannot redirect the Apple player or introduce an unsafe link', ()
   assert.throws(() => updatePage(shell, bad))
 })
 
-test('Now publishing proposal watches approved data and targets a separate draft', () => {
-  const workflow = parse(readFileSync('automation/pages-now.yml', 'utf8'))
-  assert.deepEqual(workflow.on.push.branches, ['main'])
-  assert.ok(workflow.on.push.paths.includes('_data/now.json'))
-  const script = workflow.jobs.prepare.steps.at(-1).run
-  assert.match(script, /base=codex\/pages/)
-  assert.match(script, /gh pr create --draft/)
-  assert.doesNotMatch(script, /gh pr merge/)
+test('the form opens a draft and publishing builds only main', () => {
+  const form = parse(readFileSync('.github/workflows/apply-now-update.yml', 'utf8'))
+  const draft = form.jobs.update.steps.find((step) => step.id === 'pull-request').run
+  assert.match(draft, /gh pr create --draft/)
+  assert.match(draft, /--assignee/)
+  assert.doesNotMatch(draft, /gh pr merge/)
+  const pages = parse(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
+  assert.deepEqual(pages.on.push.branches, ['main'])
+  assert.equal(pages.jobs.build.steps.at(-1).with.path, 'release')
+  assert.equal(pages.jobs.deploy.needs, 'build')
 })

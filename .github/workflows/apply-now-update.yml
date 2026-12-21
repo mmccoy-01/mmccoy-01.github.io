@@ -59,11 +59,14 @@ jobs:
 
           pr_url="$(gh pr list --head "$branch" --state open --json url --jq '.[0].url')"
           if [ -z "$pr_url" ]; then
-            pr_url="$(gh pr create \
+            pr_url="$(gh pr create --draft \
               --base "$DEFAULT_BRANCH" \
               --head "$branch" \
+              --assignee "$GITHUB_REPOSITORY_OWNER" \
               --title "Update /now page" \
-              --body "Automated preview from the structured /now form. Closes #${ISSUE_NUMBER}.")"
+              --body "Review this draft and merge it into main to publish the Now page. Closes #${ISSUE_NUMBER}.")"
+          elif [[ "$(gh pr view "$pr_url" --json isDraft --jq .isDraft)" != true ]]; then
+            gh pr ready "$pr_url" --undo
           fi
           echo "url=${pr_url}" >> "$GITHUB_OUTPUT"
 
