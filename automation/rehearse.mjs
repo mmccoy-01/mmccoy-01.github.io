@@ -37,7 +37,7 @@ const tag = 'before-katalepsara-' + old.slice(0, 7)
 git(source, 'tag', tag, old)
 assert.equal(read(join(source, 'CNAME')).trim(), 'katalepsara.com')
 const original = readFileSync(join(source, data))
-assert.deepEqual(JSON.parse(original), JSON.parse(read(join(project, 'content/now.json'))),
+assert.deepEqual(JSON.parse(original), JSON.parse(read(join(project, '_data/now.json'))),
   'The backup and release use different Now data. Reconcile the approved data before packaging.')
 
 // Prepare a proposed change against main without activating any GitHub workflow.

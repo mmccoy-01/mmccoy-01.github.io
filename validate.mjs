@@ -25,7 +25,7 @@ for (const name of readdirSync(root, { recursive: true })) {
 const seo = files.has('/sitemap.xml') || root === 'release'
 const panel = '/PhD_Dashboard/chemosciences-panel.html'
 const required = [
-  '/apple-touch-icon.png', '/assets/img/blog-image.png', '/dashboard.css', '/style.css', '/site.js',
+  '/licenses/jekflix-mit.txt', '/apple-touch-icon.png', '/assets/img/blog-image.png', '/dashboard.css', '/style.css', '/site.js',
   '/feed.xml', '/search.json', '/book/search.json', '/assets/data/chemosciences/index.json',
   '/assets/data/chemosciences/network.json',
 ]

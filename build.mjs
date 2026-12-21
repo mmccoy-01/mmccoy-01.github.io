@@ -138,7 +138,9 @@ for (const [key, author] of Object.entries(authors))
 write('/about/', about)
 write('/contact/', contact)
 write('/CHANGELOG/', page(
-  'Theme changelog', '', '<article class="reader prose">' + themeHistory + '</article>',
+  'Theme changelog', '', '<article class="reader prose">' + themeHistory +
+    '<p>From the <a href="https://github.com/thiagorossener/jekflix-template">Jekflix theme</a> by Thiago Rossener. ' +
+    'The archive adapts the original changelog. <a href="/licenses/jekflix-mit.txt">MIT license and copyright notice</a>.</p></article>',
   'Archived release notes for the previous Katâlepsāra theme.',
 ))
 write(
