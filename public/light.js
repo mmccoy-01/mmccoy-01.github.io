@@ -568,6 +568,25 @@ export async function mount(canvas, near = false, hybrid = false, images, source
     }
   }
 
+  let pokes = 0, scolding
+  function poke(event) {
+    if (!playing || event.target.closest('a,button')) return
+    const bounds = host.getBoundingClientRect()
+    if (!dove?.poke(event.clientX - bounds.left, event.clientY - bounds.top) || ++pokes < 3) return
+    // Let it get away before the scolding.
+    pokes = 0
+    scolding = setTimeout(() => {
+      if (!host.isConnected) return
+      // Follow a real link so the sound carries over for anyone who has it on.
+      const link = document.createElement('a')
+      link.href = '/wildlife/'
+      host.append(link)
+      link.click()
+      link.remove()
+    }, 1300)
+  }
+  if (!near) host.addEventListener('click', poke)
+
   let requested = '', loaded = ''
 
   // Download the close-up render only when it has visible detail to add.
@@ -779,6 +798,8 @@ export async function mount(canvas, near = false, hybrid = false, images, source
       view?.removeEventListener('resize', zoomChanged)
       document.removeEventListener('visibilitychange', schedule)
       photo.removeEventListener('load', queueFit)
+      host.removeEventListener('click', poke)
+      clearTimeout(scolding)
       waves.dispose()
       sprite?.remove()
       if (lose) gl.getExtension('WEBGL_lose_context')?.loseContext()

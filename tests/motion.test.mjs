@@ -1,4 +1,4 @@
-import { exposure } from '../public/dove.js'
+import { exposure, rockDove } from '../public/dove.js'
 import { terraceBreeze } from '../public/terrace.js'
 import { coverProjection, terraceFit } from '../public/jacket.js'
 import { test } from 'node:test'
@@ -226,6 +226,35 @@ test('silk lags the branch and both remain bounded in the breeze', () => {
     lag = Math.max(lag, Math.abs(ribbon - leaves))
   }
   assert(peak > 0.46 && lag > 0.04)
+})
+
+test('a poke sends the dove away and it returns on its own', (t) => {
+  const context = new Proxy({}, {
+    get: (_, key) => key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {},
+    set: () => true,
+  })
+  const sprite = { style: {}, setAttribute() {}, getContext: () => context }
+  globalThis.document = { createElement: () => sprite }
+  t.after(() => delete globalThis.document)
+  for (const [width, height, crop, tall] of [[1280, 800, [1, 1, 0, 0], false], [390, 844, [1, 1, 0, 0], true]]) {
+    for (let run = 0; run < 40; run++) {
+      const dove = rockDove({ clientWidth: width, clientHeight: height, append() {} }, { naturalWidth: 2016 }, true)
+      dove.fit(tall, crop)
+      const place = () => sprite.style.transform.match(/-?[\d.]+(?:e-?\d+)?(?=px)/g).map(Number)
+      let time = 0
+      dove.draw(time)
+      const [x, y] = place()
+      assert.equal(dove.poke(x + 200, y), false)
+      assert.equal(dove.poke(x, y - 5), true)
+      assert.equal(dove.poke(x, y - 5), false, 'one tap counts once')
+      for (; time < 1; time += 1 / 60) dove.draw(time)
+      assert.ok(place()[1] < y - 20, 'already climbing within a second')
+      for (; time < 1.5; time += 1 / 60) dove.draw(time)
+      assert.equal(dove.reflection[6], 0, 'gone')
+      for (; time < 30; time += 1 / 60) dove.draw(time)
+      assert.ok(dove.reflection[6] > 0, 'back again')
+    }
+  }
 })
 
 test('dove unfolds and flares through separate poses at the top of the wingbeat', () => {

@@ -7,7 +7,7 @@ const page = (path) => readFileSync('release/' + path + '/index.html', 'utf8')
 const map = page('map')
 const wedding = page('wedding')
 const now = page('now')
-const dashboard = page('PhD_Dashboard')
+const dashboard = page('phd_dashboard')
 const raw = 'https://raw.githubusercontent.com/mmccoy-01/pubmed/'
 const dates = /^\d{4}-\d{2}-\d{2}$/
 

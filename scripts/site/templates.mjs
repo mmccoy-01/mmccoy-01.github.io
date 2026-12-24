@@ -32,7 +32,7 @@ const winds = [
   ['/now/', 'Now', 'Eurus', 81, 80],
   ['/wedding/', 'Wedding', 'Auster', 50, 93],
   ['/about/', 'About', 'Africus', 19, 80],
-  ['/PhD_Dashboard/', 'PhD dashboard', 'Favonius', 14, 50],
+  ['/phd_dashboard/', 'PhD dashboard', 'Favonius', 14, 50],
   ['/contact/', 'Contact', 'Caurus', 19, 20],
 ]
 const links = [winds[2], winds[3], winds[5]]
@@ -124,6 +124,9 @@ ${
 }
 </body></html>`
 }
+
+export const redirect = (url) =>
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex,follow"><title>${site}</title><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">Continue</a>`
 
 export const icon = lotus
   .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')

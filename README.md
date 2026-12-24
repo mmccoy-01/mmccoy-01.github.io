@@ -11,7 +11,7 @@ The name blends *katâlepsis*, the act of grasping or apprehending, with *saṃs
 - **Writing** — Essays on attention, consciousness, learning, and everyday life. [Browse the archive](https://katalepsara.com/archive/)
 - **Book** — Read the ninth edition of *Katâlepsāra*, a philosophical treatise by Michael F. McCoy III. [Open the book](https://katalepsara.com/book/)
 - **Now** — What’s on Michael’s mind, on his screen, and in rotation. [See what’s current](https://katalepsara.com/now/)
-- **Research** — A PhD literature dashboard with weekly digests, a Chemosciences reading room, and interactive connection maps. [Explore the dashboard](https://katalepsara.com/PhD_Dashboard/)
+- **Research** — A PhD literature dashboard with weekly digests, a Chemosciences reading room, and interactive connection maps. [Explore the dashboard](https://katalepsara.com/phd_dashboard/)
 
 On the homepage, open **Compass** to find your way around. If you’d like sound with the courtyard, use the speaker button to hear the harp and water.
 

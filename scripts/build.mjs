@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
@@ -16,6 +16,7 @@ import {
   icon,
   essay,
   escape,
+  redirect,
 } from './site/templates.mjs'
 
 import { buildBook } from './site/book.mjs'
@@ -46,7 +47,7 @@ const sitemap = []
 function metadata(path, html) {
   const comparison = path === '/hybrid/' || path === '/live/'
   const missing = path === '/404.html'
-  const noindex = comparison || missing || path === '/contact/message-sent/' || path === '/CHANGELOG/'
+  const noindex = comparison || missing || path === '/contact/message-sent/' || path === '/CHANGELOG/' || path === '/wildlife/'
   const url = origin + (comparison ? '/' : path)
   if (!noindex) sitemap.push(url)
   const title = html.match(/<title>(.*?)<\/title>/s)[1]
@@ -108,6 +109,7 @@ await build({
   bundle: true,
   minify: true,
   assetNames: 'fonts/[name]',
+  external: ['/columba.webp'],
   loader: { '.woff2': 'file', '.woff': 'file' },
   legalComments: 'eof',
 })
@@ -148,11 +150,11 @@ write(
   page('Message sent', 'Contact', '<article class="reader"><h1>Message sent</h1><p>Thank you for getting in touch.</p><a class="secondary" href="/">Return home</a></article>'),
 )
 const dashboard = (file) => readFileSync('content/dashboard/' + file, 'utf8')
-write('/PhD_Dashboard/', page(
+write('/phd_dashboard/', page(
   'PhD dashboard', 'PhD dashboard', dashboard('dashboard.html'),
   'Explore the weekly PhD literature digest and Chemosciences Observatory, including past editions and interactive connection maps.',
 ))
-write('/PhD_Dashboard/chemosciences-panel.html', dashboard('chemosciences-panel.html'))
+write('/phd_dashboard/chemosciences-panel.html', dashboard('chemosciences-panel.html'))
 mkdirSync(root + '/wedding', { recursive: true })
 cpSync('content/invitation.html', root + '/wedding/index.html')
 write('/map/', map)
@@ -164,6 +166,15 @@ write(
     '<section class="reader"><h1>Page missing</h1><a class="secondary" href="/archive/">Browse all writing</a></section>',
   ),
 )
+// The courtyard sends visitors here after they poke the pigeon three times.
+write('/wildlife/', page(
+  'Don’t mess with the wildlife', '',
+  '<section class="reader wildlife"><div class="pigeon" role="img" aria-label="An unimpressed pigeon"></div>' +
+    '<div class="label">404 · Pigeon not found</div><h1>Don’t mess with the wildlife</h1>' +
+    '<p>You poked the same pigeon three times. It would like you to think about what you’ve done.</p>' +
+    '<a class="primary" href="/">Apologize and go home</a></section>',
+  'You poked the pigeon three times.',
+))
 posts.forEach((post, index) => write(post.url, essay(post, index)))
 write(
   '/search.json',
@@ -192,7 +203,7 @@ const aliases = {
   '/timeline/': '/archive/?view=timeline',
   '/staff/': '/authors/',
   '/staff.html': '/authors/',
-  '/Chemosciences/': '/PhD_Dashboard/#chemosciences',
+  '/chemosciences/': '/phd_dashboard/#chemosciences',
   '/tags/': '/archive/',
   ...Object.fromEntries(
     ['blog', 'consciousness', 'life', 'philosophy', 'tips', 'tutorial', 'work']
@@ -201,7 +212,7 @@ const aliases = {
   ...Object.fromEntries(
     JSON.parse(readFileSync('content/assets/data/chemosciences/index.json', 'utf8')).runs.map(({ id }) => [
       '/assets/data/chemosciences/' + id + '/digest/',
-      '/PhD_Dashboard/?week=' + id + '#chemosciences',
+      '/phd_dashboard/?week=' + id + '#chemosciences',
     ]),
   ),
   ...Object.fromEntries(
@@ -210,12 +221,17 @@ const aliases = {
   '/writing/': '/archive/',
   '/what-40-books-taught-me-about-doing-a-phd/': '/what-50-books-taught-me-about-doing-a-phd/',
 }
-for (const [path, url] of Object.entries(aliases)) {
-  write(
-    path,
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex,follow"><title>Katâlepsāra</title><meta http-equiv="refresh" content="0;url=${url}"><a href="${url}">Continue</a>`,
-  )
+for (const [path, url] of Object.entries(aliases)) write(path, redirect(url))
+// Keep the former mixed-case addresses working, including ?week= and tab links to the dashboard.
+// On case-insensitive filesystems (Windows, macOS) each is the same folder as its new address, so skip it there.
+const moved = {
+  '/PhD_Dashboard/':
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="robots" content="noindex,follow"><title>Katâlepsāra</title>' +
+    '<script>location.replace("/phd_dashboard/" + location.search + location.hash)</script>' +
+    '<noscript><meta http-equiv="refresh" content="0;url=/phd_dashboard/"></noscript><a href="/phd_dashboard/">Continue</a>',
+  '/Chemosciences/': redirect('/phd_dashboard/#chemosciences'),
 }
+for (const [path, html] of Object.entries(moved)) if (!existsSync(root + path)) write(path, html)
 write('/robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n')
 write('/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

@@ -419,6 +419,31 @@ h3 {
 .reader aside a:hover {
   color: #855825;
 }
+.wildlife p {
+  margin-bottom: 36px;
+}
+.wildlife .label {
+  margin-top: 28px;
+}
+/* Heard, never seen. Keep it on screen and rendered so browsers don't pause it. */
+.rickroll {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 320px;
+  height: 200px;
+  max-width: 100vw;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* The first pose in the courtyard's nine by nine pigeon sheet. */
+.pigeon {
+  width: 220px;
+  aspect-ratio: 1;
+  background: url('/columba.webp') 0 0 / 900% 900%;
+}
 .search {
   margin: 52px 0 16px;
   gap: 16px;
@@ -553,6 +578,82 @@ aside {
 .prose th {
   border: 1px solid var(--line);
   padding: 10px;
+}
+/* Stacked bars written as plain HTML in a post. Each amount is printed below its bar. */
+.stacks {
+  --kept: #b98a1f;
+  --inflation: #3d87c4;
+  --gone: #d0573f;
+  margin: 1.8em 0;
+  padding: 22px 0;
+  border-block: 1px solid var(--line);
+  font:
+    14px/1.45 'DM Sans Variable',
+    sans-serif;
+}
+.stacks figcaption {
+  font-size: 17px;
+  font-weight: 600;
+}
+.stacks small {
+  display: block;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stack-row {
+  margin-top: 20px;
+}
+.stack-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.stack-head span {
+  white-space: nowrap;
+}
+.stack-bar {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  margin: 7px 0;
+}
+.stack-bar i {
+  flex: 1 1 0;
+  background: var(--tone);
+}
+.stack-bar i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.stack-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 13px;
+}
+.stack-key span:before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+.stacks .kept {
+  --tone: var(--kept);
+}
+.stacks .inflation {
+  --tone: var(--inflation);
+}
+.stacks .gone {
+  --tone: var(--gone);
+}
+@media (forced-colors: active) {
+  .stack-bar i,
+  .stack-key span:before {
+    forced-color-adjust: none;
+  }
 }
 .prose td img {
   min-width: 72px;

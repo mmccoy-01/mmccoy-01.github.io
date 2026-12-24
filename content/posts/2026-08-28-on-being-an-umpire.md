@@ -315,7 +315,7 @@ Frank had principles. **Frank had your back.** If you were loyal to him, he was 
 
 That's increasingly rare as people will commonly screw you over because they simply don't give a shit about you. Frank could drive me absolutely insane, but I never felt that he didn't value somebody who showed up for him. He stuck to his principles in a world increasingly absent of principles.
 
-He didn't get to where he was, builidng up an umpire monopoly, without those principles.
+He didn't get to where he was, building up an umpire monopoly, without those principles.
 
 ---
 

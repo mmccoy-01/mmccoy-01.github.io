@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { buildBook } from '../scripts/site/book.mjs'
 import { posts, authors } from '../scripts/site/content.mjs'
 import { home, archive, map, essay, profile, current, contact, escape } from '../scripts/site/templates.mjs'
 
@@ -66,6 +69,26 @@ test('all chapters offer bounded inline images and preserve the originals', () =
   }
 })
 
+test('book parts are named collections with a blurb, not chapters', () => {
+  const pages = new Map()
+  const scratch = mkdtempSync(join(tmpdir(), 'book-'))
+  try {
+    buildBook((path, html) => pages.set(path, html), scratch)
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+  const contents = pages.get('/book/')
+  const parts = JSON.parse(readFileSync('content/book/contents.json', 'utf8')).filter((entry) => entry.part)
+  assert.deepEqual(parts.map((entry) => entry.part), ['Part I', 'Part II', 'Part III'])
+  for (const { file, title, part } of parts) {
+    assert.ok(!contents.includes('href="/book/' + file + '"'))
+    assert.ok(contents.includes('</span> ' + title + '</h3>' + readFileSync('content/book/' + file, 'utf8')))
+    assert.ok(pages.get('/book/' + file).includes('url=/book/#' + part.toLowerCase().replace(' ', '-')))
+  }
+  assert.ok(pages.get('/book/chapters/13-duty-and-death.html').includes('<span class="place"><b>Part III</b> – Duty and Death</span>'))
+  assert.ok(pages.get('/book/chapters/04-introduction.html').includes('<span class="place">Introduction</span>'))
+})
+
 test('contact form retains the live field names and a keyboard-safe spam trap', () => {
   assert.ok(contact.includes('method="post" action="https://formspree.io/f/mleyzkqk"'))
   for (const field of ['name', 'email', 'message']) {
@@ -83,7 +106,7 @@ test('guest RSVP has a direct link to the same form as the embed', () => {
 
 test('the PhD dashboard and CV stay accessible without the Compass dialog', () => {
   for (const html of [map, home(false, true)]) {
-    assert.ok(html.includes('href="/PhD_Dashboard/"'))
+    assert.ok(html.includes('href="/phd_dashboard/"'))
     assert.ok(html.includes('href="https://katalepsara.com/cv/cv-mfm.pdf"'))
     assert.ok(!html.includes('/dashboard.css'))
     assert.ok(!html.includes('api.github.com'))

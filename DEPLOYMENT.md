@@ -29,7 +29,7 @@ Run `npm run check:external` separately with network access to check public prov
 ## Before authorizing publication
 
 1. Record the current hosting configuration, last good published revision and a restorable copy of the served files, including any domain configuration. Establish which process owns updates to the current site. Prevent an old scheduled publish from replacing the new site after cutover. The Now page here is a local snapshot.
-2. Recheck the legacy URL inventory and public feeds at cutover. Preserve the case of /PhD_Dashboard/ and /Chemosciences/. Keep the CV publisher reachable under /cv/. Keep GitHub Discussions on the existing repository and its original article pathnames.
+2. Recheck the legacy URL inventory and public feeds at cutover. Preserve the case of /phd_dashboard/ and /chemosciences/. Linux builds also redirect the former /PhD_Dashboard/ and /Chemosciences/ addresses. Keep the CV publisher reachable under /cv/. Keep GitHub Discussions on the existing repository and its original article pathnames.
 3. Check the release in Safari on a physical iPhone over Wi-Fi and a cellular connection. Try a fresh load, rapid scroll while loading, the first tap, 2× and 3× pinch, landscape rotation, background and return, and several minutes of animation. Check that Reduce Motion and reported Data Saver each keep the courtyard still. Confirm the page stays dark even with a previous light preference. Repeat on an older phone if available.
 4. Check the featured essay and writing filters, book search and resume, sound continuing into an essay, the invitation, comments, embeds, contact validation and print links. Use test endpoints for write operations. Review the actual domain allowlists and Formspree redirect settings in the provider dashboards before publication.
 5. Approve the exact artifact after review. No change to the live repository, domain, DNS, production settings or public files is part of the local release command.
@@ -38,7 +38,7 @@ Run `npm run check:external` separately with network access to check public prov
 
 | Dependency | Check before the switch |
 | --- | --- |
-| `/PhD_Dashboard/` | The build serves both research tabs, calendars, maps and the lazy HTML panel. Allow reads from api.github.com and raw.githubusercontent.com. Keep the existing data publishing jobs independent. The primary PhD tab needs GitHub. The Chemosciences tab can show its saved October editions when the index is unreachable. |
+| `/phd_dashboard/` | The build serves both research tabs, calendars, maps and the lazy HTML panel. Allow reads from api.github.com and raw.githubusercontent.com. Keep the existing data publishing jobs independent. The primary PhD tab needs GitHub. The Chemosciences tab can show its saved October editions when the index is unreachable. |
 | CV | The [canonical PDF](https://katalepsara.com/cv/cv-mfm.pdf) belongs to the separate weekly CV project. Keep the [GitHub Pages project domain mapping](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages) on the same account or explicitly route /cv/ to that publisher before moving hosts. The release validator rejects any files under /cv/. |
 | Now | The source and monthly form share _data/now.json on main. The form opens an assigned draft PR against main. Merging it triggers the regular Pages build. |
 | RSS and bookmarks | Recheck /feed.xml, /timeline/, /staff.html, article aliases, the OPML download and direct chapter URLs. Old category and tag routes lead to the writing archive. |

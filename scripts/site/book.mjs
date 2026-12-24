@@ -1,18 +1,24 @@
 import { cpSync, readdirSync, readFileSync } from 'node:fs'
-import { arrow, escape, page } from './templates.mjs'
+import { arrow, escape, page, redirect } from './templates.mjs'
 
 const read = (file) => readFileSync('content/book/' + file, 'utf8')
-const sections = JSON.parse(read('contents.json')).map((entry) => ({
-  ...entry,
-  url: '/book/' + entry.file,
-}))
-const partLabels = new Map([
-  ['Copyright', 'Opening pages'],
-  ['Navigating Self and Circumstance', 'Part I'],
-  ['The Struggle Against Disruption', 'Part II'],
-  ['Integration and Transcendence', 'Part III'],
-  ['Conclusion', 'Closing pages'],
-])
+// Entries with a part name open a collection of chapters. Their file holds its short blurb.
+const groups = []
+const sections = []
+for (const entry of JSON.parse(read('contents.json'))) {
+  const url = '/book/' + entry.file
+  if (entry.part) {
+    const id = entry.part.toLowerCase().replace(' ', '-')
+    groups.push({ ...entry, url, id, label: entry.part, blurb: read(entry.file), chapters: [] })
+    continue
+  }
+  if (!groups.length) groups.push({ label: 'Opening pages', chapters: [] })
+  if (entry.title === 'Conclusion') groups.push({ label: 'Closing pages', chapters: [] })
+  const group = groups.at(-1)
+  const section = { ...entry, url, group }
+  group.chapters.push(section)
+  sections.push(section)
+}
 function introduction() {
   const store = 'https://www.lulu.com/shop/michael-mccoy/kat%C3%A2leps%C4%81ra/'
   return page(
@@ -41,11 +47,15 @@ function introduction() {
   <section class="wrap" id="contents">
     <div class="section-heading"><h2>Contents</h2><input type="search" id="book-search" aria-label="Search the book" placeholder="Search the book" hidden></div>
     <div id="book-results" aria-live="polite" hidden></div>
-    <div class="chapters">${sections
+    <div class="chapters">${groups
       .map(
-        (section) => `
-      ${section.part ? `<h3 class="label">${section.part}</h3>` : ''}
-      <a href="${section.url}">${escape(section.title)} ${arrow}</a>`,
+        (group) => `
+      ${
+        group.part
+          ? `<div class="part" id="${group.id}"><h3><span class="label">${group.part}</span> ${escape(group.title)}</h3>${group.blurb}</div>`
+          : `<h3 class="label">${group.label}</h3>`
+      }
+      ${group.chapters.map((section) => `<a href="${section.url}">${escape(section.title)} ${arrow}</a>`).join('\n      ')}`,
       )
       .join('')}
     </div>
@@ -69,11 +79,13 @@ function chapter(section, index, body) {
       : ''
   const previous = sections[index - 1]
   const next = sections[index + 1]
+  const { group } = section
   return page(
     section.title,
     'Book',
     `<div class="reading-bar">
     <a href="/book/">Katâlepsāra</a>
+    <span class="place">${group.part ? '<b>' + group.part + '</b> – ' : ''}${escape(section.title)}</span>
     <a href="/book/#contents">Contents</a>
     <span hidden class="type-tools">
       <button aria-label="Decrease text size">A−</button>
@@ -82,7 +94,11 @@ function chapter(section, index, body) {
     <div class="progress"></div>
   </div>
   <article class="reader chapter">
-    <div class="label">${section.group}</div>
+    ${
+      group.part
+        ? `<details class="part"><summary class="label">${group.part} · ${escape(group.title)}</summary>${group.blurb}</details>`
+        : `<div class="label">${group.label}</div>`
+    }
     <h1>${escape(section.title)}</h1>
     ${contents}<div class="prose">${body}</div>
     <aside>
@@ -91,7 +107,7 @@ function chapter(section, index, body) {
       <a class="secondary" href="${previous?.url ?? '/book/'}">← ${escape(previous?.title ?? 'Book cover')}</a>
     </aside>
   </article>`,
-    section.title + ' · ' + section.group + ' of Katâlepsāra. Read the ninth edition of Michael F. McCoy III’s philosophical treatise online.',
+    section.title + ' · ' + group.label + ' of Katâlepsāra. Read the ninth edition of Michael F. McCoy III’s philosophical treatise online.',
   )
 }
 
@@ -126,11 +142,7 @@ function bookImages(root) {
 export function buildBook(write, root) {
   const illustration = bookImages(root)
   const search = []
-  let group
   sections.forEach((section, index) => {
-    section.part = partLabels.get(section.title)
-    group = section.part || group
-    section.group = group
     let number = 0
     const body = read(section.file)
       .replace(/<img src="([^"]+)"[^>]*>/g, illustration)
@@ -148,5 +160,7 @@ export function buildBook(write, root) {
     write(section.url, chapter(section, index, body))
   })
   write('/book/', introduction())
+  // Parts were once separate pages. Send those addresses to the part in the contents.
+  for (const { part, url, id } of groups) if (part) write(url, redirect('/book/#' + id))
   write('/book/search.json', JSON.stringify(search))
 }

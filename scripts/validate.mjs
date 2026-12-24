@@ -1,5 +1,5 @@
 // Offline checks for the generated static site. Run from the project root after building.
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { sep } from 'node:path'
 
 const origin = 'https://katalepsara.com'
@@ -23,7 +23,7 @@ for (const name of readdirSync(root, { recursive: true })) {
   if (path.endsWith('.html')) pages.set(path.replace(/index\.html$/, ''), read(path))
 }
 const seo = files.has('/sitemap.xml') || root === 'release'
-const panel = '/PhD_Dashboard/chemosciences-panel.html'
+const panel = '/phd_dashboard/chemosciences-panel.html'
 const required = [
   '/licenses/jekflix-mit.txt', '/apple-touch-icon.png', '/assets/img/blog-image.png', '/dashboard.css', '/style.css', '/site.js',
   '/feed.xml', '/search.json', '/book/search.json', '/assets/data/chemosciences/index.json',
@@ -31,7 +31,7 @@ const required = [
 ]
 if (seo) required.push('/sitemap.xml', '/robots.txt')
 for (const path of required) check(files.has(path), 'Missing asset ' + path)
-for (const path of ['/', '/404.html', '/book/', '/archive/', '/map/', '/contact/message-sent/', '/PhD_Dashboard/'])
+for (const path of ['/', '/404.html', '/book/', '/archive/', '/map/', '/contact/message-sent/', '/phd_dashboard/', '/wildlife/'])
   check(pages.has(path), 'Missing page ' + path)
 
 if (root === 'release')
@@ -83,7 +83,7 @@ for (const [path, html] of pages) {
   if (description?.length > 200 || title?.length > 85) warnings.add('Long metadata ' + path)
   if (!seo && !url) continue
   const alternate = path === '/hybrid/' || path === '/live/'
-  const unlisted = path === '/contact/message-sent/' || path === '/CHANGELOG/'
+  const unlisted = path === '/contact/message-sent/' || path === '/CHANGELOG/' || path === '/wildlife/'
   if (alternate || unlisted || path === '/404.html') check(hidden, 'Expected noindex ' + path)
   if (path === '/404.html') continue
   check(url === origin + (alternate ? '/' : path), 'Wrong canonical ' + path)
@@ -107,15 +107,20 @@ const touchIcon = files.has('/apple-touch-icon.png') ? readFileSync(root + '/app
 check(touchIcon.toString('hex', 0, 8) === '89504e470d0a1a0a' &&
   touchIcon.readUInt32BE(16) === 180 && touchIcon.readUInt32BE(20) === 180, 'Invalid Apple touch icon')
 
-const dashboard = pages.get('/PhD_Dashboard/') || ''
+const dashboard = pages.get('/phd_dashboard/') || ''
 const map = pages.get('/map/') || ''
-check(map.includes('href="/PhD_Dashboard/"'), 'Compass must open the local dashboard')
+check(map.includes('href="/phd_dashboard/"'), 'Compass must open the local dashboard')
 check(map.includes('href="' + origin + '/cv/cv-mfm.pdf"'), 'Compass must link to the independently published CV')
 check(![...files].some((path) => path.startsWith('/cv/')), 'The CV project owns the /cv/ prefix')
-check(redirects.get('/Chemosciences/') === '/PhD_Dashboard/#chemosciences', 'Missing dashboard shortcut')
+check(redirects.get('/chemosciences/') === '/phd_dashboard/#chemosciences', 'Missing dashboard shortcut')
 check(dashboard.includes('data-panel-url="' + panel + '"') && pages.get(panel)?.includes('id="chemo-dashboard"'),
   'Missing Chemosciences panel')
 check(![dashboard, pages.get(panel)].some((html) => /\{[{%]/.test(html)), 'Unrendered dashboard template')
+// The old addresses can only be built where folder names are case-sensitive, as on the deploy runner.
+if (!existsSync(root + '/PHD_DASHBOARD/')) {
+  check(redirects.get('/PhD_Dashboard/') === '/phd_dashboard/', 'Missing old dashboard address')
+  check(redirects.get('/Chemosciences/') === '/phd_dashboard/#chemosciences', 'Missing old Chemosciences address')
+}
 const snapshots = '/assets/data/chemosciences/'
 if (files.has(snapshots + 'index.json')) {
   const { runs } = JSON.parse(read(snapshots + 'index.json'))
@@ -147,7 +152,7 @@ for (const [path, value] of refs) {
     if (redirects.get(path) === value) check(!redirects.has(target), 'Redirect chain ' + label)
     const fragment = decodeURIComponent(url.hash.slice(1))
     // The tab controller handles these hashes without scrolling the page.
-    if (target === '/PhD_Dashboard/' && ['phd', 'chemosciences'].includes(fragment)) {
+    if (target === '/phd_dashboard/' && ['phd', 'chemosciences'].includes(fragment)) {
       check(ids.get(target)?.has(fragment + '-research-tab'), 'Missing research tab ' + label)
       continue
     }

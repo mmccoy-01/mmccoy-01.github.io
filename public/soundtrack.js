@@ -1,3 +1,5 @@
+import { prepare, rickroll, rickrolled } from './rickroll.js'
+
 // Original modal phrases for one plucked harp, with the lower strings
 // allowed to ring into the next phrase. Recorded notes are six seconds apart.
 const roots = [38, 41, 45, 48, 52, 55, 59, 62, 65, 69, 72]
@@ -207,13 +209,15 @@ export function soundtrack() {
     band,
     interval,
     stop,
-    enabled = false
+    rolled = rickrolled(),
+    enabled = rolled
   function show() {
+    if (rolled || document.querySelector('.wildlife')) prepare()
     const button = document.querySelector('.audio')
     if (!button) return
     button.hidden = false
     button.setAttribute('aria-pressed', String(enabled))
-    button.title = enabled ? 'Mute sound' : 'Play sound'
+    button.title = rolled ? 'Never gonna mute' : enabled ? 'Mute sound' : 'Play sound'
   }
   function enter() {
     show()
@@ -226,7 +230,14 @@ export function soundtrack() {
     band?.fade(false)
     stop = setTimeout(() => context?.suspend().catch(() => {}), 320)
   }
+  function roll() {
+    if (!rolled) turnOff()
+    rolled = enabled = true
+    show()
+    rickroll()
+  }
   async function toggle() {
+    if (rolled) return
     if (enabled) return turnOff()
     clearTimeout(stop)
     try {
@@ -250,10 +261,12 @@ export function soundtrack() {
     }
   }
   document.addEventListener('click', (e) => {
-    if (e.target.closest('button.audio')) toggle()
+    // Leaving the pigeon's page, or trying its sound button, starts it. After a reload, any click does.
+    if (rolled || (document.querySelector('.wildlife') && e.target.closest('a[href],button.audio'))) roll()
+    else if (e.target.closest('button.audio')) toggle()
   })
   window.addEventListener('pagehide', () => {
-    if (enabled) turnOff()
+    if (enabled && !rolled) turnOff()
   })
   enter()
   return {

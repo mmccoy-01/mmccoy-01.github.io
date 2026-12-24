@@ -73,6 +73,33 @@ body:has(.jacket) header {
   font-family: inherit;
   margin: 54px 0 16px;
 }
+.part summary {
+  cursor: pointer;
+}
+.part p {
+  max-width: 34em;
+  margin-top: 14px;
+  font: 21px/1.5 var(--text);
+}
+.chapters .part {
+  margin: 72px 0 20px;
+  scroll-margin-top: 110px;
+}
+.chapters .part h3 {
+  font: italic 500 clamp(32px, 3vw, 50px)/1.15 var(--display);
+}
+.chapters .part p {
+  color: var(--muted);
+}
+.chapters .part .label {
+  display: block;
+  margin-bottom: 12px;
+  font-family: 'DM Sans Variable', sans-serif;
+  font-style: normal;
+}
+.chapter .part summary.label {
+  display: list-item;
+}
 .chapters a,
 #book-results section > a {
   display: flex;
@@ -127,7 +154,17 @@ body:has(.jacket) header {
 }
 .reading-bar a:first-child {
   font: italic 600 24px var(--display);
-  margin-right: auto;
+}
+.reading-bar .place {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reading-bar .place b {
+  font-weight: 600;
+  color: var(--brass);
 }
 .reading-bar .progress {
   position: absolute;
@@ -212,6 +249,19 @@ body:has(.jacket) header {
   }
   .reading-bar a:first-child {
     font-size: 20px;
+    margin-right: auto;
+  }
+  .reading-bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .reading-bar .place {
+    order: 1;
+    flex: 0 0 100%;
+    padding-bottom: 8px;
+  }
+  .chapter .prose :is(section, [id]) {
+    scroll-margin-top: 104px;
   }
   .reading-bar button {
     width: 36px;

@@ -128,6 +128,9 @@ export function rockDove(hero, atlas, modeled = false) {
   let action = { kind: 'rest', start: 0, duration: range(1.8, 4.5) }
   let nextWalk = range(3, 7)
   let departure = range(19, 42)
+  let clock = 0
+  let alarmed = false
+  let shown = null
   let stepsBeforeHop = Math.random() < 0.56 ? 1 : 2
   function fit(portrait, crop) {
     drawnRest = false
@@ -143,6 +146,7 @@ export function rockDove(hero, atlas, modeled = false) {
   }
   function choose(time) {
     const previous = action.kind
+    if (alarmed) return flee(time)
     function start(kind, duration, props) {
       action = { kind, duration, start: time, ...props }
     }
@@ -198,7 +202,31 @@ export function rockDove(hero, atlas, modeled = false) {
     return start('look', range(0.73, 1.75))
   }
 
+  function flee(time) {
+    alarmed = false
+    face = Math.sign(track) || face
+    action = { kind: 'leave', start: time, duration: 1.2, arc: 1.15 }
+  }
+
+  // Startle the bird if a tap, in the hero's own pixels, lands on it.
+  // It's tiny on wide screens, so accept a comfortable fingertip.
+  function poke(x, y) {
+    const { kind } = action
+    if (!shown || alarmed || kind === 'away' || kind === 'leave' || kind === 'land') return false
+    // Leave it alone while it passes behind the column.
+    if (shown.z < 0.46 && Math.abs(shown.x) < 0.62) return false
+    if (Math.hypot(x - shown.left, y - shown.top + 0.29 * bird) > Math.max(26, 0.65 * bird)) return false
+    // A hop lasts half a second. Let it touch down before taking off.
+    if (kind === 'hop') alarmed = true
+    else {
+      track = shown.x
+      flee(clock)
+    }
+    return true
+  }
+
   function draw(time) {
+    clock = time
     if (time >= action.start + action.duration) choose(time)
     const { kind, duration, start, from, steps, arc } = action
     const t = clamp((time - start) / duration)
@@ -284,6 +312,7 @@ export function rockDove(hero, atlas, modeled = false) {
     const scale = (0.92 + 0.16 * z) * size
     const left = px * width - originX
     const top = floor * height - originY - lift * bird
+    shown = { x, z, left, top }
     // Move a small, high-density drawing surface, keeping its texture
     // at native device resolution even during takeoff.
     const unit = 384 / (bird * 3.4)
@@ -399,7 +428,7 @@ export function rockDove(hero, atlas, modeled = false) {
     }
     ctx.restore()
   }
-  return { draw, fit, reflection }
+  return { draw, fit, poke, reflection }
 }
 
 // About four wingbeats per second, varying with the flight path.
