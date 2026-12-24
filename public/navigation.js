@@ -93,10 +93,16 @@ export function readingNavigation(sound, mount) {
       !(
         url.pathname.endsWith('/') ||
         (url.pathname.startsWith('/book/') && url.pathname.endsWith('.html'))
-      ) ||
-      (url.pathname === location.pathname && url.search === location.search)
+      )
     )
       return
+    if (url.pathname === location.pathname && url.search === location.search) {
+      // A link to this same page would reload it and cut the sound off.
+      if (url.hash) return
+      event.preventDefault()
+      window.scrollTo({ top: 0 })
+      return
+    }
     event.preventDefault()
     open(url, false)
   })

@@ -28,11 +28,20 @@ And if I’ve funded the buckets I care about and I have an extra thousand dolla
 
 I graduated in May 2022 and refinanced my private undergrad loans with Citizens on January 24, 2023. The new loan was scheduled to run until January 2038. I worked at CHOP, umpired day after day, and kept paying down the loan through the transition into my PhD. I was 25 when I sent the last $916.06. It took 1,221 days.
 
-| | Original 15-year schedule (estimated) | What I actually paid |
-| --- | ---: | ---: |
-| Principal | $52,129.93 | $52,129.93 |
-| Interest | $36,086.16 | $7,510.82 |
-| Total | $88,216.09 | $59,640.75 |
+<figure class="stacks">
+<figcaption>What a $52,129.93 loan cost me</figcaption>
+<div class="stack-row">
+<div class="stack-head"><b>Original 15-year schedule</b> <span>$88,216.09 paid</span></div>
+<div class="stack-bar" aria-hidden="true"><i class="kept" style="flex-grow:59.1" title="What I borrowed: $52,129.93"></i><i class="gone" style="flex-grow:40.9" title="Interest: $36,086.16"></i></div>
+<div class="stack-key"><span class="kept">$52,129.93 borrowed</span> <span class="gone">$36,086.16 interest</span></div>
+</div>
+<div class="stack-row">
+<div class="stack-head"><b>What I actually paid</b> <span>$59,640.75 paid</span></div>
+<div class="stack-bar" aria-hidden="true"><i class="kept" style="flex-grow:59.1" title="What I borrowed: $52,129.93"></i><i class="gone" style="flex-grow:8.5" title="Interest: $7,510.82"></i><i class="saved" style="flex-grow:32.4" title="Interest I never paid: $28,575.34"></i></div>
+<div class="stack-key"><span class="kept">$52,129.93 borrowed</span> <span class="gone">$7,510.82 interest</span> <span class="saved">$28,575.34 never paid</span></div>
+</div>
+<small>Each full bar is the $88,216.09 I would’ve paid by January 2038. The original schedule is an estimate.</small>
+</figure>
 
 The scheduled payment works out to about $490 a month. I put in about $1,487 a month on average, or about $49 for every day the loan was open. That includes the extra payments. Once the balance hit zero, I was done with the required payment and could decide how much of the extra money I’d been throwing at the loan to save, invest, or spend.
 

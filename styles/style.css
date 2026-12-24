@@ -649,6 +649,14 @@ aside {
 .stacks .gone {
   --tone: var(--gone);
 }
+/* Money that stayed in the pocket: an empty outline, not another cost. */
+.stacks .saved {
+  --tone: transparent;
+}
+.stack-bar .saved,
+.stack-key .saved:before {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
 @media (forced-colors: active) {
   .stack-bar i,
   .stack-key span:before {

@@ -1,6 +1,6 @@
 // The rest of the pigeon joke. Anyone who pokes it three times hears this on
 // every page until they close the tab. The site's sound button can't stop it.
-// Like the wedding page, load the video muted, then unmute it on a click.
+// Load the player ahead of time, but start the song only on a click.
 const video = '2qBlE2-WL60'
 const key = 'katalepsara:rickroll'
 const youtube = 'https://www.youtube.com'
@@ -28,7 +28,7 @@ export function prepare() {
   player.allow = 'autoplay; encrypted-media'
   player.referrerPolicy = 'strict-origin-when-cross-origin'
   player.src = youtube + '/embed/' + video +
-    '?enablejsapi=1&autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=' + video
+    '?enablejsapi=1&controls=0&playsinline=1&loop=1&playlist=' + video
   const report = {}
   window.addEventListener('message', (event) => {
     if (event.origin !== youtube || event.source !== player.contentWindow) return
